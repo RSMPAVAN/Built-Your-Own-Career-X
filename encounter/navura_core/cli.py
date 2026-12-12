@@ -5,12 +5,14 @@ from __future__ import annotations
 import typer
 
 from navura_core.doctor import GREEN, RED, run_checks
+from navura_core.media.cli import app as media_app
 
 app = typer.Typer(help="The Encounter pipeline (Navura Media).", no_args_is_help=True)
 claude_app = typer.Typer(help="Claude task queue (M3).", no_args_is_help=True)
 events_app = typer.Typer(help="Event log (M2).", no_args_is_help=True)
 graph_app = typer.Typer(help="LangGraph episodes (M3).", no_args_is_help=True)
 gpu_app = typer.Typer(help="GPU bridge (M2).", no_args_is_help=True)
+app.add_typer(media_app, name="media", help="Media helpers: watermark, conform, proxy, loudness, assemble, QA.")
 for name, sub in [("claude", claude_app), ("events", events_app), ("graph", graph_app), ("gpu", gpu_app)]:
     app.add_typer(sub, name=name)
 
