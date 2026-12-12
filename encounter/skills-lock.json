@@ -117,6 +117,15 @@
       "source": "blader/humanizer",
       "sourceType": "github"
     },
+    "impeccable": {
+      "commit": "d5d8b7526ed8818e8715ae446ed60dc3d949c900",
+      "computedHash": "180833d1412d29feda256a851b0311b89ee3d20741f0f379b8c7e1553eea26b8",
+      "installMode": "copy",
+      "ref": "d5d8b7526ed8818e8715ae446ed60dc3d949c900",
+      "skillPath": ".claude/skills/impeccable/SKILL.md",
+      "source": "pbakaus/impeccable",
+      "sourceType": "github"
+    },
     "landing-page-copy": {
       "commit": "910545c278d999cff14fd6d543f3df34ec0bbe4d",
       "computedHash": "4f4c28026b1f51867fc8d81cd05e5e0a9e93b7c1136963a978ff6469ed2006fc",
