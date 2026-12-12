@@ -135,6 +135,15 @@
       "source": "alexsmedile/hormozi-skills",
       "sourceType": "github"
     },
+    "last30days": {
+      "commit": "3c8e96b510eff2d42de2b87468ea3210670a10b9",
+      "computedHash": "d54c9ae94dc6bc8e5b2a3fe32e653bfc7977a4d311c07f7599f5612c2fc32ee9",
+      "installMode": "copy",
+      "ref": "3c8e96b510eff2d42de2b87468ea3210670a10b9",
+      "skillPath": "skills/last30days/SKILL.md",
+      "source": "mvanhorn/last30days-skill",
+      "sourceType": "github"
+    },
     "objection-destroyer": {
       "commit": "910545c278d999cff14fd6d543f3df34ec0bbe4d",
       "computedHash": "d5f402649e7fd3daa5bb9fe4a4073f6ffef615048a3d1b7c776b3e00ce858808",

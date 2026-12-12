@@ -72,3 +72,4 @@ One commit each; reason in DECISIONS.md. Revert the commit to remove.
 | coreyhaines31/marketingskills: copywriting copy-editing social video content-strategy product-marketing cold-email prospecting | coreyhaines31/marketingskills | 64d38bd2457a | 2026-12-12 |
 | alexsmedile/hormozi-skills: hormozi-offer offer-angles value-perception bonus-stack pricing-strategy objection-destroyer hormozi-pitch landing-page-copy hormozi-hooks | alexsmedile/hormozi-skills | 910545c278d9 | 2026-12-12 |
 | pbakaus/impeccable: impeccable | pbakaus/impeccable | v4.13.8 (d5d8b7526ed8) | 2026-12-12 |
+| mvanhorn/last30days-skill: last30days | mvanhorn/last30days-skill | 3c8e96b510ef | 2026-12-12 |
