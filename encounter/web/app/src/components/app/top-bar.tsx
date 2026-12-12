@@ -9,14 +9,16 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { formatUsd } from "@/lib/format";
 import { useLive } from "@/lib/live";
+import type { StreamStatus } from "@/api/sse";
 import { useTheme } from "@/lib/theme";
 import { cn } from "@/lib/utils";
 
-export function LiveIndicator() {
-  const { status } = useLive();
+export function LiveIndicator({ status: forced }: { status?: StreamStatus } = {}) {
+  const live = useLive();
+  const status = forced ?? live.status;
   const label = status === "live" ? "Live" : status === "connecting" ? "Connecting…" : "Reconnecting…";
   return (
-    <span role="status" aria-live="polite" className="inline-flex items-center gap-1.5 text-xs" data-testid="live-indicator" data-status={status}>
+    <span role={forced ? undefined : "status"} aria-live={forced ? undefined : "polite"} className="inline-flex items-center gap-1.5 text-xs" data-testid="live-indicator" data-status={status}>
       <span aria-hidden className={cn("size-2 rounded-full", status === "live" ? "bg-state-running" : "bg-state-gpu motion-safe:animate-pulse")} />
       <span className={status === "live" ? "text-muted-foreground" : "text-warn"}>{label}</span>
     </span>
