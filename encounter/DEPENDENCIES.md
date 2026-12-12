@@ -14,8 +14,6 @@ Only what is listed here may be installed (CLAUDE.md). Ask the owner before addi
 | jq | jq-1.8.2 |
 | pnpm | 12.29.0 |
 | lighthouse | 13.8.0 |
-| uv | 0.13.14 (Homebrew; installs the Colab CLI) |
-| Colab CLI (`colab`) | google-colab-cli 0.8.1 via `uv tool install` (own Python 3.12; googlecolab/google-colab-cli@c8e05b653866) |
 | Playwright Chromium | chromium_headless_shell-1259 chromium-1259  |
 
 ## Python (A3 + §14.8)

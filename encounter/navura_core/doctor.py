@@ -141,18 +141,6 @@ def check_runpod() -> tuple[bool, str]:
     return True, "key valid, SSH key present, network volume found"
 
 
-def check_colab() -> tuple[bool, str]:
-    # uv installs tools to ~/.local/bin, which a non-login shell may not have on PATH.
-    colab = shutil.which("colab") or shutil.which("colab", path=str(Path.home() / ".local/bin"))
-    if not colab:
-        return False, "Colab CLI not installed (uv tool install google-colab-cli==0.8.1)"
-    code, out = _cmd(colab, "usage", timeout=30)
-    if code != 0 or "authorization code" in out or "failed to fetch" in out:
-        return False, "not signed in: run `colab usage` in a terminal and paste the code"
-    lines = [l for l in out.splitlines() if l.strip()]
-    return True, lines[-1][:120] if lines else "signed in"
-
-
 def check_login_keys() -> tuple[bool, str]:
     env = read_env()
     missing = [k for k in ("ENC_USER", "ENC_PASSWORD_HASH", "ENC_SESSION_SECRET") if not env.get(k)]
@@ -248,7 +236,6 @@ CHECKS: list[Check] = [
     Check("HF token", 5, _env_keys("HF_TOKEN")),
     Check("ElevenLabs key + credits", 5, check_elevenlabs, network=True),
     Check("RunPod key + SSH key + volume", 6, check_runpod, network=True),
-    Check("Colab CLI + units", 6, check_colab),
     Check("Kaggle token", 6, check_kaggle),
 ]
 

@@ -26,7 +26,6 @@ Already paid: Claude Pro (Claude Code), Google AI Pro (Gemini app for Nano Banan
 | 2 | **Claude Code folder access** | Open Claude Code inside `~/navura/encounter` (never Desktop, Documents or Downloads) | Claude Code can read/write the project |
 | 3 | **ElevenLabs** | elevenlabs.io → Starter → Profile → API keys | `ELEVENLABS_API_KEY` |
 | 4 | **RunPod** | runpod.io → add $10 → Settings → API Keys; Settings → SSH Public Keys → paste `~/.ssh/id_ed25519.pub` (create with `ssh-keygen -t ed25519` if missing); create a **Network Volume** (≈ 50 GB) in one region for model weights | `RUNPOD_API_KEY`, `RUNPOD_NETWORK_VOLUME_ID` |
-| 4b | **Google Colab** (already paid via Google AI Pro) | colab.research.google.com with the same Google account as Gemini → check the compute-unit balance; install the **Colab CLI** and sign in (Claude Code installs it from Google's official instructions) | `colab usage` shows the balance; `COLAB_ENABLED=true` |
 | 5 | **Kaggle** (free fallback) | kaggle.com → Settings → **Phone verification** → API → create token | `~/.kaggle/kaggle.json` (`chmod 600`) |
 | 6 | **Hugging Face** | huggingface.co → Settings → Access Tokens → read token | `HF_TOKEN` (+ `huggingface-cli login`) |
 | 7 | **Google Sheet log** | Create `Navura Media - The Encounter - Logs`; Extensions → Apps Script; paste `Code.gs` (generated in M2, §15.2); deploy as Web app | `SHEETS_LOG_URL`, `SHEETS_LOG_SECRET` |
@@ -107,9 +106,7 @@ SLOTS_CLAUDE=2
 SLOTS_MAC_HEAVY=1
 SLOTS_MAC_LIGHT=2
 SLOTS_GPU=1
-COLAB_ENABLED=true
-COLAB_GPU=L4
-GPU_PROVIDER_ORDER=colab,runpod,kaggle
+GPU_PROVIDER_ORDER=runpod,kaggle
 HF_TOKEN=
 SHEETS_LOG_URL=
 SHEETS_LOG_SECRET=
@@ -134,7 +131,7 @@ Website look approval (gate G-UI, end of M1); gate picks (website → Gate); Nan
 
 ## A9. Verify: `enc doctor`
 
-Built in M0. Checks and prints green/red for: Python, Node 22, ffmpeg, gh auth, `.env` keys present, ElevenLabs key valid (credits left), RunPod key valid + SSH key + network volume, Colab CLI signed in + compute units left, Kaggle token, HF token, Sheets web app reachable (test row; required from M2, since `Code.gs` is generated in M2), disk free > 100 GB, assets present, plugins/skills/MCPs installed. Lines needed by a later milestone show amber until then. The build starts when every line needed for M0–M1 is green.
+Built in M0. Checks and prints green/red for: Python, Node 22, ffmpeg, gh auth, `.env` keys present, ElevenLabs key valid (credits left), RunPod key valid + SSH key + network volume, Kaggle token, HF token, Sheets web app reachable (test row; required from M2, since `Code.gs` is generated in M2), disk free > 100 GB, assets present, plugins/skills/MCPs installed. Lines needed by a later milestone show amber until then. The build starts when every line needed for M0–M1 is green.
 
 ---
 
@@ -142,7 +139,7 @@ Built in M0. Checks and prints green/red for: Python, Node 22, ffmpeg, gh auth, 
 
 ## 0. What we are building (one paragraph)
 
-A local, low-cost pipeline that turns **one intake form** (typed or spoken) into a **realistic 10-minute two-person podcast episode** in a **locked studio** with a **locked anchor (Nithya)**, plus 6–10 vertical shorts, thumbnails and posting copy. Claude Code (Claude Pro) is the only LLM: it researches, writes, plans shots and runs a **two-pick approval gate** with the user at every stage. Heavy GPU steps run on **Google Colab** (compute units included in Google AI Pro), a **rented RunPod GPU**, or Kaggle's free GPU; everything else runs on the **MacBook (M5 chip, 16 GB)**. Paid services: ElevenLabs Starter and RunPod credit only. No Google Cloud project or GCP GPUs (Colab is used through the Google AI Pro plan, not GCP).
+A local, low-cost pipeline that turns **one intake form** (typed or spoken) into a **realistic 10-minute two-person podcast episode** in a **locked studio** with a **locked anchor (Nithya)**, plus 6–10 vertical shorts, thumbnails and posting copy. Claude Code (Claude Pro) is the only LLM: it researches, writes, plans shots and runs a **two-pick approval gate** with the user at every stage. Heavy GPU steps run on a **rented RunPod GPU**, or Kaggle's free GPU; everything else runs on the **MacBook (M5 chip, 16 GB)**. Paid services: ElevenLabs Starter and RunPod credit only. No Google Cloud project, GCP GPUs or Google Colab (owner decision, 2026-12-12).
 
 ---
 
@@ -266,7 +263,7 @@ The other 14 governance files start as short stubs (title + 3–5 lines) created
 
 ## 5. Machine setup
 
-All setup lives in **Part A** at the top (A1–A9). GPU providers: **Google Colab** (first choice: units already paid in Google AI Pro; Colab CLI from the Mac; weights downloaded from Hugging Face at session start or cached on Google Drive), **RunPod** (primary; one RTX 4090 pod per batch, weights on the network volume, pods stopped after every batch or 10 idle minutes) and **Kaggle** (free fallback; private kernels with GPU and internet on, weights saved once as a private dataset).
+All setup lives in **Part A** at the top (A1–A9). GPU providers: **RunPod** (primary; one RTX 4090 pod per batch, weights on the network volume, pods stopped after every batch or 10 idle minutes) and **Kaggle** (free fallback; private kernels with GPU and internet on, weights saved once as a private dataset).
 
 ---
 
@@ -286,7 +283,7 @@ All setup lives in **Part A** at the top (A1–A9). GPU providers: **Google Cola
 | Background removal | rembg | Mac |
 | Anchor reaction loops | LivePortrait (Apple Silicon supported, slow, fine for one-time library) | Mac |
 | Guest-into-studio compositing | Qwen-Image-Edit (via Wan2GP) — fallback: rembg cut-out + colour match on Mac, or a Nano Banana Manual task | RunPod (Kaggle fallback) |
-| Talking shots (photo + audio → lip-synced video) | InfiniteTalk (via Wan2GP; 720p on a rented RTX 4090, 480p low-VRAM on Kaggle) | Colab L4/A100 (first), RunPod, Kaggle (fallback) |
+| Talking shots (photo + audio → lip-synced video) | InfiniteTalk (via Wan2GP; 720p on a rented RTX 4090, 480p low-VRAM on Kaggle) | RunPod (primary), Kaggle (fallback) |
 | Upscale to 1080p | Real-ESRGAN | Mac / RunPod |
 | Archive footage splitting | PySceneDetect | Mac |
 | Titles, lower thirds, logo inserts, photo parallax | HyperFrames (`npx hyperframes`, Node ≥ 22) | Mac |
@@ -421,17 +418,9 @@ enc gate <episode_id> <stage>
 
 ---
 
-## 10. GPU bridge (`encounter/gpu/`): Colab first, RunPod, Kaggle
+## 10. GPU bridge (`encounter/gpu/`): RunPod first, Kaggle fallback
 
-One interface, `submit(job) → poll() → fetch()`, with three providers tried in `GPU_PROVIDER_ORDER` (default `colab,runpod,kaggle`). The Producer moves to the next provider when one has no GPU free, no units/credit left, or fails twice.
-
-**Colab flow** (first choice; units already paid in Google AI Pro):
-1. `colab run --gpu $COLAB_GPU` (L4 by default; A100 for the full-episode batch if units allow) with the job's setup script: install Wan2GP/InfiniteTalk, download weights from Hugging Face (fast inside Google's network) or copy them from Google Drive, then run the job manifest.
-2. Upload inputs and download outputs through the CLI's file copy (or `colab ssh` + rsync); stream the log into `gpu.progress` events.
-3. End the session right after the batch; log `cost.gpu` in compute units (and the $ equivalent at $0.10/unit).
-4. Sessions are temporary (up to 24 h, no guaranteed GPU, no background run on AI Pro), so batches are kept under 3 hours each and every finished shot is downloaded at once; a lost session re-runs only the missing shots.
-5. One episode = one provider and one resolution (§21.2): if an episode starts on Colab L4, it finishes there unless the whole batch is re-run elsewhere.
-M6 runs the same 10-second test on Colab L4 and on RunPod; the owner compares quality, speed and cost, and the order in `GPU_PROVIDER_ORDER` is set from that.
+One interface, `submit(job) → poll() → fetch()`, with two providers tried in `GPU_PROVIDER_ORDER` (default `runpod,kaggle`). The Producer moves to the next provider when one has no GPU free, no credit or quota left, or fails twice. **One episode = one provider and one resolution (§21.2):** an episode that starts on RunPod finishes there unless the whole batch is re-run elsewhere.
 
 **Job manifest** (`gpu_jobs/<job_id>/job.json`): list of `{shot_id, kind (talking|composite|voice_convert|upscale), inputs[], out_name, resolution, seed}`. The job script loops the list, writes outputs and `results.json` with seconds per item (throughput logged to `MODELS.md`).
 
@@ -493,14 +482,14 @@ Each phase starts only when the previous one is done. At the end of every phase 
 
 | Phase | Name | Who | What happens | Done when |
 |---|---|---|---|---|
-| **0** | Buy and accounts | Owner (browser) | Everything in A1 and A2: ElevenLabs Starter, RunPod $10, Colab balance checked, Hugging Face token, Kaggle phone-verified + token, Gemini app logged in | Every key copied somewhere safe (not in chat) |
+| **0** | Buy and accounts | Owner (browser) | Everything in A1 and A2: ElevenLabs Starter, RunPod $10, Hugging Face token, Kaggle phone-verified + token, Gemini app logged in | Every key copied somewhere safe (not in chat) |
 | **1** | Setup | Claude Code + owner | Repo cloned and the work branch checked out (§2.2); installs A3; plugins/skills/MCPs A4; `.env` A5 (keys asked one at a time); `.claude/settings.json` allow/deny lists; `scripts/build_loop.sh`; M0 scaffold; `enc doctor` | `enc doctor` green for everything up to M1 |
 | **2** | Website (frontend) | Claude Code; owner approves the look | M1: every page against the mock API, design rules §20.1, screenshots, Lighthouse | Owner approves at G-UI |
 | **3** | Backend | Claude Code | M2: API, events + live timeline, login, Google Sheets log (owner pastes `Code.gs` into Apps Script), cost ledger, job queue and pools (§23), GPU bridge stubs | Website runs on the real backend; 3-episode stub test passes |
 | **4** | Agents | Claude Code | M3: LangGraph graph, agent company (§19), reviews, Council, gates, Manual tasks | Stub episodes run every agent and gate once, visible on the timeline and in Sheets |
 | **5** | Studio lock | Owner (Nano Banana) + Claude Code | M4: watermark removed; angle plates A1–A6, cutaway, empty wide (Manual tasks); 180-degree and continuity checks | Owner approves at G0; plates hashed and locked |
 | **6** | Voices | Claude Code + owner | M5: Nithya's voice designed (3 candidates), archive voice chain tested, 60 s English dialogue | Owner picks Nithya's voice at G5; voice ID locked |
-| **7** | GPU test + first scene | Claude Code + owner | M6: 10 s talking-shot test on Colab and RunPod, cost model written; M7: 60-second scene (golden test) | Owner rates realism; provider order set; 60 s scene passes §21 |
+| **7** | GPU test + first scene | Claude Code + owner | M6: 10 s talking-shot test on RunPod (Kaggle 480p for comparison), cost model written; M7: 60-second scene (golden test) | Owner rates realism; RunPod top-up or Kaggle decided; 60 s scene passes §21 |
 | **8** | Full episode | Claude Code + owner at gates | M8 reaction library; M9 stages 1–15 for the first guest the owner names | Owner approves the rough cut at G9 |
 | **9** | Packaging, release, polish | Claude Code + owner | M10: Shorts, thumbnails, post copy, label checklist, release-tracker rows, show name; M11: website re-audit, HANDOVER.md | Owner approves at G10 and the Release gate |
 
@@ -845,7 +834,7 @@ Every review is an event (`review.requested`, `review.passed`, `review.changes_r
 
 **Later** (when the need is real): Postiz (gitroomhq/postiz-app, self-hosted scheduler, when posting is automated), Twenty CRM (twentyhq/twenty, when clients arrive), Stripe agent toolkit (invoices), claude-seo / claude-blog (Navura website), Google Analytics and Search Console MCPs, Claude Ads / Meta Ads MCP (when running paid promotion), claude-mem (if HANDOVER.md stops being enough).
 
-**Skip**: Open Generative AI / Open Higgsfield and Generative-Media-Skills (Anil-matcha, SamurAIGPT: a studio UI and skills that call the paid MuAPI service for every generation; we already run the same open models — Wan-based InfiniteTalk, Qwen-Image-Edit — directly on Colab/RunPod, and its text-to-video B-roll breaks the locked-studio realism rule. Kept only as a paid last resort if every open lip-sync model fails M6), Ghost Editor (turns raw camera takes into reels; we don't film raw takes), Motion Skills (overlaps HyperFrames), Three.js skills (3D style breaks the realistic look), karpathy/llm-council and Exa/Firecrawl (paid APIs), ElevenLabs MCP (the pipeline calls the ElevenLabs API directly), Remotion (HyperFrames covers it), n8n / Activepieces / Composio / browser-use (LangGraph already orchestrates; browser-use needs an LLM API), Graphify, Ponytail (overlaps Superpowers), Diagram Design (overlaps Archify), Google Workspace MCP (Sheets goes through Apps Script), Wondel and Hormozi Audit (not needed yet), Knowledge Work plugins, Shopify, Resend, PostHog, AI Marketing packs (overlap Marketing Skills), GEO-SEO / Open SEO / DataForSEO (later, website only).
+**Skip**: Open Generative AI / Open Higgsfield and Generative-Media-Skills (Anil-matcha, SamurAIGPT: a studio UI and skills that call the paid MuAPI service for every generation; we already run the same open models — Wan-based InfiniteTalk, Qwen-Image-Edit — directly on RunPod/Kaggle, and its text-to-video B-roll breaks the locked-studio realism rule. Kept only as a paid last resort if every open lip-sync model fails M6), Ghost Editor (turns raw camera takes into reels; we don't film raw takes), Motion Skills (overlaps HyperFrames), Three.js skills (3D style breaks the realistic look), karpathy/llm-council and Exa/Firecrawl (paid APIs), ElevenLabs MCP (the pipeline calls the ElevenLabs API directly), Remotion (HyperFrames covers it), n8n / Activepieces / Composio / browser-use (LangGraph already orchestrates; browser-use needs an LLM API), Graphify, Ponytail (overlaps Superpowers), Diagram Design (overlaps Archify), Google Workspace MCP (Sheets goes through Apps Script), Wondel and Hormozi Audit (not needed yet), Knowledge Work plugins, Shopify, Resend, PostHog, AI Marketing packs (overlap Marketing Skills), GEO-SEO / Open SEO / DataForSEO (later, website only).
 
 Rule: if an agent needs a skill that isn't listed, the Tech Lead searches for it, writes the reason in DECISIONS.md, and adds it only after the owner approves at the next gate.
 
@@ -973,7 +962,6 @@ The pipeline is not "one input → one output". Each episode is its own LangGrap
 
 | Resource | Slots (default) | Why this number |
 |---|---|---|
-| Colab GPU sessions | 1 (2 if units allow) | Units are shared by all sessions; each session can be a different episode's batch, running alongside a RunPod pod |
 | Claude Code workers | 2 | Every worker draws on the same Claude Pro limit; 2 terminals keep it busy without burning the limit faster than it resets |
 | Mac heavy jobs (F5-TTS, Seed-VC on MPS, Demucs, FFmpeg renders) | 1 heavy + 2 light | 16 GB RAM: two heavy models at once swap to disk and slow everything |
 | RunPod pods | 1 (raise to 2–3 when budget allows) | Each pod costs money; the daily spend cap covers all pods together |
