@@ -161,3 +161,38 @@ def test_mode_auto_real_with_keys_and_explicit_env(tmp_path, monkeypatch):
     assert M.resolve(_RT(tmp_path), EID, ENV).mode == "real"
     assert M.resolve(_RT(tmp_path), "20261212-other", {"ENC_STAGE_MODE": "real"}).mode == "real"
     assert M.resolve(_RT(tmp_path), "20261212-third", {**ENV, "ENC_STAGE_MODE": "stub"}).mode == "stub"
+
+
+def test_qa_failure_regenerates_only_that_shot_with_a_new_seed(world, tmp_path):
+    from .conftest import FakeGpu, talking_clip
+
+    blank = tmp_path / "blank.png"
+    cv2.imwrite(str(blank), empty_plate())
+
+    class FaceLossOnce(FakeGpu):
+        broke = False
+
+        def run_pending(self):
+            jid = super().run_pending()
+            job = self.rt.jobs.get(jid)
+            man = json.loads((self.rt.root / job.payload["folder"] / "job.json").read_text())
+            if not self.broke and any(i["kind"] == "talking" for i in man["items"]):
+                self.broke = True  # the pod returned sh3 with the face lost
+                out = self.rt.root / job.payload["dest"] / "sh3.mp4"
+                wav = self.rt.root / job.payload["folder"] / next(i for i in man["items"] if i["shot_id"] == "sh3")["inputs"][1]
+                talking_clip(blank, wav, out)
+            return jid
+
+    rt, eleven, _ = world()
+    gpu = FaceLossOnce(rt)
+    rt.create_episode(EID, make_brief())
+    Driver(rt, gpu, photos=guest_photos(tmp_path)).drive(EID, until=lambda s: s["stage"] == "review_shots")
+    fails = rt.log.list(episode_id=EID, type="qa.failed")
+    assert [e.payload["shot_id"] for e in fails] == ["sh3"] and "face_similarity" in fails[0].payload["failed"]
+    talking = [json.loads((rt.root / j.payload["folder"] / "job.json").read_text()) for j in gpu.jobs
+               if "talking" in j.payload["folder"]]
+    assert len(talking) == 2 and [i["shot_id"] for i in talking[1]["items"]] == ["sh3"]
+    seed = {i["shot_id"]: i["seed"] for i in talking[0]["items"]}["sh3"]
+    assert talking[1]["items"][0]["seed"] != seed
+    shots = json.loads((rt.root / "episodes" / EID / "shots.json").read_text())["shots"]
+    assert {sh["status"] for sh in shots} == {"qa_pass"}
