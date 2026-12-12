@@ -27,10 +27,10 @@ COLOURS = {"green": typer.colors.GREEN, "amber": typer.colors.YELLOW, "red": typ
 @app.command()
 def doctor(
     milestone: int = typer.Option(1, "--milestone", "-m", help="Target milestone: checks needed by it must be green."),
-    offline: bool = typer.Option(False, "--offline", help="Skip checks that call ElevenLabs or RunPod."),
+    offline: bool = typer.Option(False, "--offline", help="Skip checks that call ElevenLabs, RunPod or Sheets."),
 ) -> None:
-    """Setup and health check (Part A9)."""
-    results = run_checks(milestone, offline)
+    """Setup and health check (Part A9). Online, it sends one test row to the Sheets log."""
+    results = run_checks(milestone, offline, sheets_test_row=not offline)
     width = max(len(r.name) for r in results)
     for r in results:
         mark = {"green": "OK  ", "amber": "LATER", "red": "FAIL"}[r.status]

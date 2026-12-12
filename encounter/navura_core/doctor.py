@@ -151,13 +151,42 @@ def check_kaggle() -> tuple[bool, str]:
     return False, "no ~/.kaggle/kaggle.json or KAGGLE_API_TOKEN"
 
 
-def check_sheets() -> tuple[bool, str]:
+def check_sheets(send_test_row: bool = False, *, transport: httpx.BaseTransport | None = None,
+                 outbox: Path | None = None) -> tuple[bool, str]:
+    """Sheets mirror (§15). With `send_test_row` (plain `enc doctor`, not /health), one test row goes
+    through the real SheetsWriter and outbox, so it keeps the seq order the script dedupes on.
+    The URL and secret never appear in the detail."""
     env = read_env()
     if env.get("SHEETS_LOG_ENABLED", "true").lower() != "true":
         return True, "disabled (SHEETS_LOG_ENABLED=false)"
-    if not env.get("SHEETS_LOG_URL") or not env.get("SHEETS_LOG_SECRET"):
-        return False, "SHEETS_LOG_URL / SHEETS_LOG_SECRET missing (Code.gs comes in M2)"
-    return False, "test-row check is built in M2"
+    url, secret = env.get("SHEETS_LOG_URL"), env.get("SHEETS_LOG_SECRET")
+    if not url or not secret:
+        return False, "SHEETS_LOG_URL / SHEETS_LOG_SECRET missing (see docs/handoff/backend.md: deploy Code.gs)"
+    if not send_test_row:
+        return True, "URL and secret set (enc doctor sends a test row)"
+    from ulid import ULID
+
+    from navura_core.contract import Event
+    from navura_core.events import now_iso
+    from navura_core.sheets_log.writer import DEFAULT_OUTBOX, SheetsWriter
+
+    def clean(text: str) -> str:
+        for s in (url, secret):
+            text = text.replace(s, "***")
+        return text
+
+    w = SheetsWriter.from_env(env, outbox=outbox or DEFAULT_OUTBOX, transport=transport, timeout_s=20)
+    try:
+        w.enqueue(Event(id=str(ULID()), ts=now_iso(), type="doctor.test_row", actor="system",
+                        summary="enc doctor: Sheets mirror test row"))
+        sent = w.flush_once()
+    finally:
+        w.close()
+    if w.last_error:
+        return False, clean(f"test row not confirmed: {w.last_error}; it stays in the outbox and goes out later")
+    if not sent:
+        return False, "the script replied but confirmed no rows (check LOG_SECRET and the deployment)"
+    return True, f"test row confirmed ({sent} row(s) sent from the outbox)"
 
 
 ASSETS = [
@@ -226,14 +255,15 @@ CHECKS: list[Check] = [
 ]
 
 
-def run_checks(target_milestone: int = 1, offline: bool = False) -> list[Result]:
+def run_checks(target_milestone: int = 1, offline: bool = False, *, sheets_test_row: bool = False) -> list[Result]:
+    """`sheets_test_row`: send one real row to the Sheets web app (the CLI does, /health never)."""
     results = []
     for c in CHECKS:
         if offline and c.network:
             results.append(Result(c.name, c.needed_by, AMBER, "skipped (--offline)"))
             continue
         try:
-            ok, detail = c.run()
+            ok, detail = check_sheets(send_test_row=sheets_test_row) if c.run is check_sheets else c.run()
         except Exception as e:  # a broken check must never crash the doctor
             ok, detail = False, f"check error: {type(e).__name__}"
         status = GREEN if ok else (RED if c.needed_by <= target_milestone else AMBER)
