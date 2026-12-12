@@ -112,11 +112,14 @@ def build_core(settings: Settings, services: Services | None = None, **overrides
     ledger = overrides.pop("ledger", None) or CostLedger(log_, cap_usd=env_float(env, "SPEND_CAP_USD_PER_DAY", 3.0))
     queue = JobQueue(conn)
     scheduler = overrides.pop("scheduler", None) or Scheduler(queue, {}, slots=slots_from_env(env), ledger=ledger)
-    bridge = overrides.pop("bridge", None) or GpuBridge(log_, providers_from_env(env), ledger)
+    providers = overrides.pop("providers", None)
+    bridge = overrides.pop("bridge", None) or GpuBridge(
+        log_, providers if providers is not None else providers_from_env(env), ledger,
+        **overrides.pop("bridge_kw", {}))
     sheets = overrides.pop("sheets", None) or SheetsWriter.from_env(env, outbox=root / "data" / "sheets_outbox.jsonl")
     log_.subscribe(sheets.enqueue)
     eleven = overrides.pop("eleven", None) or ElevenLabsClient.from_env(env, ledger=ledger)
-    services = services or local_services(conn, log_, root, episodes)
+    services = services or local_services(conn, log_, root, episodes, transcriber=overrides.pop("transcriber", None))
     return Core(settings=settings, env=env, conn=conn, log=log_, episodes=episodes, ledger=ledger, queue=queue,
                 scheduler=scheduler, bridge=bridge, sheets=sheets, eleven=eleven, services=services,
                 doctor=overrides.pop("doctor", None))
