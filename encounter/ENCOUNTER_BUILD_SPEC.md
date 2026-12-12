@@ -22,7 +22,7 @@ Already paid: Claude Pro (Claude Code), Google AI Pro (Gemini app for Nano Banan
 
 | # | Account / access | How | Result |
 |---|---|---|---|
-| 1 | **GitHub** repo access | Clone `RSMPAVAN/Built-Your-Own-Career-X` (§2.2). `gh auth login` so Claude Code can commit and push to `encounter-v3` | Folder `~/navura` |
+| 1 | **GitHub** repo access | Clone `RSMPAVAN/Built-Your-Own-Career-X` and check out the work branch `https/github.com/RSMPAVAN/AI_podcasting_by_navura` (§2.2). `gh auth login` so Claude Code can commit and push to that branch | Folder `~/navura` |
 | 2 | **Claude Code folder access** | Open Claude Code inside `~/navura/encounter` (never Desktop, Documents or Downloads) | Claude Code can read/write the project |
 | 3 | **ElevenLabs** | elevenlabs.io → Starter → Profile → API keys | `ELEVENLABS_API_KEY` |
 | 4 | **RunPod** | runpod.io → add $10 → Settings → API Keys; Settings → SSH Public Keys → paste `~/.ssh/id_ed25519.pub` (create with `ssh-keygen -t ed25519` if missing); create a **Network Volume** (≈ 50 GB) in one region for model weights | `RUNPOD_API_KEY`, `RUNPOD_NETWORK_VOLUME_ID` |
@@ -171,15 +171,16 @@ A local, low-cost pipeline that turns **one intake form** (typed or spoken) into
 - Branch: `AIPodcasting`
 - Asset folder: `Navura Media AI Podcast/`
 
-### 2.2 New work branch and folder
+### 2.2 Work branch and folder
 
 ```bash
 git clone https://github.com/RSMPAVAN/Built-Your-Own-Career-X.git ~/navura   # NOT in ~/Desktop, ~/Documents or ~/Downloads (macOS permission issues)
 cd ~/navura
-git checkout AIPodcasting
-git checkout -b encounter-v3
-mkdir -p encounter && cp ~/Downloads/ENCOUNTER_BUILD_SPEC.md encounter/
+git checkout "https/github.com/RSMPAVAN/AI_podcasting_by_navura"           # the work branch; it already holds encounter/ENCOUNTER_BUILD_SPEC.md
+git fetch origin AIPodcasting     # assets only: copy the A6 files with `git checkout origin/AIPodcasting -- <file>`
 ```
+
+**Work branch:** `https/github.com/RSMPAVAN/AI_podcasting_by_navura` in `RSMPAVAN/Built-Your-Own-Career-X`. Every commit and push goes there. The branch name has slashes, so always quote it in shell commands. A copy of this spec also sits on `main` of `RSMPAVAN/AI_podcasting_by_navura`, which is not built in.
 
 All new code lives in **`encounter/`** (no spaces in any path). Old folders stay untouched.
 
@@ -493,7 +494,7 @@ Each phase starts only when the previous one is done. At the end of every phase 
 | Phase | Name | Who | What happens | Done when |
 |---|---|---|---|---|
 | **0** | Buy and accounts | Owner (browser) | Everything in A1 and A2: ElevenLabs Starter, RunPod $10, Colab balance checked, Hugging Face token, Kaggle phone-verified + token, Gemini app logged in | Every key copied somewhere safe (not in chat) |
-| **1** | Setup | Claude Code + owner | Repo cloned and branch `encounter-v3` (§2.2); installs A3; plugins/skills/MCPs A4; `.env` A5 (keys asked one at a time); `.claude/settings.json` allow/deny lists; `scripts/build_loop.sh`; M0 scaffold; `enc doctor` | `enc doctor` green for everything up to M1 |
+| **1** | Setup | Claude Code + owner | Repo cloned and the work branch checked out (§2.2); installs A3; plugins/skills/MCPs A4; `.env` A5 (keys asked one at a time); `.claude/settings.json` allow/deny lists; `scripts/build_loop.sh`; M0 scaffold; `enc doctor` | `enc doctor` green for everything up to M1 |
 | **2** | Website (frontend) | Claude Code; owner approves the look | M1: every page against the mock API, design rules §20.1, screenshots, Lighthouse | Owner approves at G-UI |
 | **3** | Backend | Claude Code | M2: API, events + live timeline, login, Google Sheets log (owner pastes `Code.gs` into Apps Script), cost ledger, job queue and pools (§23), GPU bridge stubs | Website runs on the real backend; 3-episode stub test passes |
 | **4** | Agents | Claude Code | M3: LangGraph graph, agent company (§19), reviews, Council, gates, Manual tasks | Stub episodes run every agent and gate once, visible on the timeline and in Sheets |
@@ -886,7 +887,7 @@ Subagents share the same Claude Pro limit. So: the Council runs at 3 gates only;
 
 ### 20.4 Definition of done (every milestone)
 
-Acceptance check passes; tests green; Playwright screenshots attached to the milestone event; Code Reviewer approved; DIFFS.md and HANDOVER.md updated; committed and pushed to `encounter-v3`.
+Acceptance check passes; tests green; Playwright screenshots attached to the milestone event; Code Reviewer approved; DIFFS.md and HANDOVER.md updated; committed and pushed to the work branch (§2.2).
 
 ---
 
@@ -942,7 +943,7 @@ These close the gaps that make AI video look fake or illogical. QA & Standards a
 - **Content-addressed cache:** every generated artifact is keyed by a hash of its inputs and settings, so nothing is generated twice and a re-run after a crash costs nothing.
 - **Local resource limits (16 GB Mac):** one heavy local job at a time (a job semaphore); audio models that don't fit move to RunPod; the dev server and Playwright aren't run during heavy audio jobs.
 - **Security:** API bound to `127.0.0.1`; `/artifacts` refuses path traversal and serves only files inside `episodes/` and `library/`; uploads checked for type and size; the Sheets secret and session secret rotated with `enc auth new-secret`.
-- **CI:** GitHub Actions (free) runs pytest, the frontend build, type checks and a Playwright smoke test on every push to `encounter-v3`; GPU jobs are tested with recorded fixtures.
+- **CI:** GitHub Actions (free) runs pytest, the frontend build, type checks and a Playwright smoke test on every push to the work branch (§2.2); GPU jobs are tested with recorded fixtures.
 - **Observability:** every request and job carries a correlation ID shown on the timeline; failures show the exact failing step, input hashes and log tail.
 
 ---
