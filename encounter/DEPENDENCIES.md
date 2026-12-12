@@ -79,3 +79,4 @@ One commit each; reason in DECISIONS.md. Revert the commit to remove.
 | VoltAgent/awesome-claude-code-subagents (6 engineering templates) | VoltAgent/awesome-claude-code-subagents | ed74d115b7fb | 2026-12-12 |
 | msitarzewski/agency-agents (14 content/growth templates) | msitarzewski/agency-agents | dca2ec4dfad6 | 2026-12-12 |
 | context7 (MCP) | upstash/context7 | @upstash/context7-mcp@4.9.9 | 2026-12-12 |
+| playwright (MCP) | microsoft/playwright-mcp | @playwright/mcp@0.0.87 | 2026-12-12 |
