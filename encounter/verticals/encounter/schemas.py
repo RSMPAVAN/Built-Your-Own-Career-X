@@ -168,6 +168,8 @@ class Shot(BaseModel):
     duration: float = Field(gt=0)
     transition: Literal["cut", "j_cut", "l_cut"] = "cut"
     status: ShotStatus = "todo"
+    jl_offset: float = 0.0  # J/L cut lead/lag in seconds (read by navura_core/media/timeline.py)
+    clip: str | None = None  # path to the generated clip, set by shot_gen
 
     @model_validator(mode="after")
     def _talking_rule(self) -> "Shot":

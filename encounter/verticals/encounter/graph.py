@@ -261,6 +261,7 @@ class Nodes:
             for sh in shots.shots:
                 if sh.id in targets:
                     sh.status = "generated"
+                    sh.clip = self.epath(state, f"clips/{sh.id}.mp4")
                     clips[sh.id] = {"path": self.epath(state, f"clips/{sh.id}.mp4"),
                                     "attempt": state.retry_counts.get(sh.id, 0), "stub": True}
             ev.progress(f"generated {len(targets)} shot(s)", shots=sorted(targets))

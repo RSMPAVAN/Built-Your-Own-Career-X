@@ -23,6 +23,9 @@ def test_talking_shot_max_ten_seconds():
         shot(end=5, duration=8)  # duration must equal end - start
     with pytest.raises(ValidationError):
         shot(line_id=None)
+    sh = shot()
+    assert sh.jl_offset == 0.0 and sh.clip is None
+    assert shot(jl_offset=-0.4, clip="episodes/e/clips/sh1.mp4").jl_offset == -0.4
 
 
 def line(**kw):
