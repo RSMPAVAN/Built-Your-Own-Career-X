@@ -52,6 +52,7 @@ export async function request<T>(
 ): Promise<T> {
   const headers: Record<string, string> = { Accept: "application/json" };
   let body: BodyInit | undefined;
+  if (method === "POST") headers["Idempotency-Key"] = newKey();
   if (opts.json !== undefined) {
     headers["Content-Type"] = "application/json";
     body = JSON.stringify(opts.json);
@@ -80,6 +81,10 @@ export async function request<T>(
 }
 
 const enc = encodeURIComponent;
+
+function newKey(): string {
+  return typeof crypto !== "undefined" && "randomUUID" in crypto ? crypto.randomUUID() : `${Date.now()}-${Math.random().toString(36).slice(2)}`;
+}
 
 export const api = {
   health: (signal?: AbortSignal) => request<Health>("GET", "/health", { signal }),
@@ -114,6 +119,7 @@ export const api = {
   },
   doneManualTask: (id: string) => request<ManualTask>("POST", `/manual-tasks/${enc(id)}/done`),
 
+  event: (id: string, signal?: AbortSignal) => request<Event>("GET", `/events/${enc(id)}`, { signal }),
   events: (q: { episode_id?: string; since?: string; type?: string; limit?: number } = {}, signal?: AbortSignal) =>
     request<Event[]>("GET", "/events", { query: q, signal }),
 
@@ -131,6 +137,7 @@ export function artifactUrl(path: string, episodeId?: string | null): string {
   return `${API_BASE}/artifacts/${enc(ep)}/${rest.split("/").map(enc).join("/")}`;
 }
 
-export function streamUrl(episodeId?: string | null): string {
-  return buildUrl("/events/stream", { episode_id: episodeId ?? undefined });
+/** SSE url; `lastEventId` resumes after a reconnect (same as the Last-Event-ID header). */
+export function streamUrl(episodeId?: string | null, lastEventId?: string | null): string {
+  return buildUrl("/events/stream", { episode_id: episodeId ?? undefined, last_event_id: lastEventId ?? undefined });
 }

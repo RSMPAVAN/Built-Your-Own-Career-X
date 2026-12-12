@@ -34,6 +34,7 @@ describe("request", () => {
     const [url, init] = spy.mock.calls[0];
     expect(url).toBe("/api/episodes/20261208-vivekananda/gates/g3_script/pick");
     expect(init?.method).toBe("POST");
+    expect((init?.headers as Record<string, string>)["Idempotency-Key"]).toBeTruthy();
     expect(JSON.parse(String(init?.body))).toEqual({ option_id: "B", quick_accept: false });
     expect((init?.headers as Record<string, string>)["Content-Type"]).toBe("application/json");
   });
@@ -86,5 +87,6 @@ describe("artifactUrl / streamUrl", () => {
   it("filters the stream by episode", () => {
     expect(streamUrl("e1")).toBe("/api/events/stream?episode_id=e1");
     expect(streamUrl()).toBe("/api/events/stream");
+    expect(streamUrl(null, "01ABC")).toBe("/api/events/stream?last_event_id=01ABC");
   });
 });

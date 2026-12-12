@@ -1,7 +1,7 @@
 // Live event stream (spec §14.4 `GET /events/stream`, §20.1 live/reconnecting indicator).
 // The browser's EventSource retries on its own and sends Last-Event-ID; when it gives up
-// (readyState CLOSED) we reconnect with exponential backoff and backfill the gap from
-// `GET /events?since=` so no event is lost. Duplicate ids are dropped.
+// (readyState CLOSED) we reconnect with exponential backoff, passing `last_event_id` so the
+// server replays what we missed (contract: same as the Last-Event-ID header). Duplicate ids are dropped.
 import type { Event } from "./types";
 
 export type StreamStatus = "connecting" | "live" | "reconnecting";
@@ -15,11 +15,10 @@ export interface EventSourceLike {
 }
 
 export interface StreamOptions {
-  url: string;
+  /** Stream url; called with the last delivered event id on every (re)connect. */
+  url: (lastEventId: string | null) => string;
   onEvent: (event: Event) => void;
   onStatus?: (status: StreamStatus) => void;
-  /** Fetch events after `sinceTs` (ascending or descending; we sort). */
-  backfill?: (sinceTs: string) => Promise<Event[]>;
   factory?: (url: string) => EventSourceLike;
   baseDelayMs?: number;
   maxDelayMs?: number;
@@ -38,7 +37,7 @@ export function connectEventStream(opts: StreamOptions): () => void {
   const max = opts.maxDelayMs ?? 15000;
   const seen = new Set<string>();
   const seenOrder: string[] = [];
-  let lastTs: string | null = null;
+  let lastId: string | null = null;
   let attempt = 0;
   let disconnected = false;
   let disposed = false;
@@ -58,33 +57,20 @@ export function connectEventStream(opts: StreamOptions): () => void {
     seen.add(ev.id);
     seenOrder.push(ev.id);
     if (seenOrder.length > SEEN_LIMIT) seen.delete(seenOrder.shift()!);
-    if (!lastTs || ev.ts > lastTs) lastTs = ev.ts;
+    lastId = ev.id;
     opts.onEvent(ev);
-  };
-
-  const runBackfill = async () => {
-    if (!opts.backfill || !lastTs) return;
-    try {
-      const missed = await opts.backfill(lastTs);
-      [...missed].sort((a, b) => (a.ts < b.ts ? -1 : a.ts > b.ts ? 1 : 0)).forEach(deliver);
-    } catch {
-      // the next reconnect tries again
-    }
   };
 
   const open = () => {
     if (disposed) return;
     setStatus(attempt === 0 && !disconnected ? "connecting" : "reconnecting");
-    const source = factory(opts.url);
+    const source = factory(opts.url(lastId));
     es = source;
     source.onopen = () => {
       if (disposed || es !== source) return;
       attempt = 0;
       setStatus("live");
-      if (disconnected) {
-        disconnected = false;
-        void runBackfill();
-      }
+      disconnected = false;
     };
     source.addEventListener("event", (msg) => {
       if (disposed || es !== source) return;

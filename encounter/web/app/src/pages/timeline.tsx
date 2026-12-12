@@ -6,6 +6,8 @@ import {
 import { ArrowRight, Activity, Search, X } from "lucide-react";
 import { useCallback, useMemo, useRef } from "react";
 import { Link, useNavigate, useParams, useSearchParams } from "react-router";
+import { useQuery } from "@tanstack/react-query";
+import { api } from "@/api/client";
 import { useEpisode, useEpisodes, useEvents } from "@/api/queries";
 import type { Actor, Event } from "@/api/types";
 import { PIPELINE, isGateId } from "@/api/types";
@@ -95,7 +97,15 @@ export default function TimelinePage() {
     getRowId: (e) => e.id,
   });
   const rows = table.getRowModel().rows.map((r) => r.original);
-  const selected = rows.find((e) => e.id === selectedId) ?? (events.data ?? []).find((e) => e.id === selectedId) ?? null;
+  const loaded = rows.find((e) => e.id === selectedId) ?? (events.data ?? []).find((e) => e.id === selectedId) ?? null;
+  // Deep links (e.g. the Sheets "Event ID" column) may point at an event outside the loaded page.
+  const single = useQuery({
+    queryKey: ["event", selectedId],
+    queryFn: ({ signal }) => api.event(selectedId!, signal),
+    enabled: !!selectedId && !!events.data && !loaded,
+    staleTime: Infinity,
+  });
+  const selected = loaded ?? single.data ?? null;
   const filtered = columnFilters.length > 0;
 
   const rowRefs = useRef(new Map<string, HTMLButtonElement>());

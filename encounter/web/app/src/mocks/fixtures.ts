@@ -283,7 +283,7 @@ function gate(partial: Partial<Gate> & Pick<Gate, "episode_id" | "gate_id" | "op
   const [name, quick] = GATES[partial.gate_id];
   return {
     name, status: "open", quick_accept_allowed: quick, user_pick: null, claude_pick: null,
-    claude_reason: null, agreed: null, rounds: [], final: null, quick_accept: false, decided_at: null,
+    claude_reason: null, agreed: null, rounds: [], final: null, quick_accept: false, attempt: 1, decided_at: null,
     ...partial,
   };
 }
@@ -349,15 +349,21 @@ export function amulG8(): Gate {
 
 // ---- Claude tasks -----------------------------------------------------------------
 
+/** .claude/agents/<name> per task kind (§19). */
+export const AGENT_FOR: Record<string, string> = {
+  research: "researcher", slices: "head-writer", script: "head-writer", script_qa: "script-editor",
+  shot_plan: "editor", gate_pick: "showrunner", gate_reply: "showrunner", council: "showrunner", review: "qa-standards",
+};
+
 export function seedClaudeTasks(): ClaudeTask[] {
   const t = (p: Partial<ClaudeTask> & Pick<ClaudeTask, "id" | "episode_id" | "stage" | "kind" | "status" | "instructions" | "created_at">): ClaudeTask => ({
-    input: {}, output: null, claimed_at: null, completed_at: null, ...p,
+    input: {}, output: null, claimed_at: null, completed_at: null, ...p, agent: p.agent ?? AGENT_FOR[p.kind] ?? null,
   });
   return [
     t({ id: "ct_09", episode_id: EP.amul, stage: "qa", kind: "review", status: "pending", created_at: minutesAgo(6),
       instructions: "Review the QA report for batch 2 shots 1–14. Flag any clip where the eyeline breaks the 180-degree line or the mic placement differs from the plate.",
       input: { qa_report: amulPath("qa/batch2_partial.json"), shots: 14 } }),
-    t({ id: "ct_08", episode_id: EP.amul, stage: "frames", kind: "review", status: "claimed", created_at: minutesAgo(19), claimed_at: minutesAgo(4),
+    t({ id: "ct_08", episode_id: EP.amul, stage: "frames", kind: "review", agent: "continuity-supervisor", status: "claimed", created_at: minutesAgo(19), claimed_at: minutesAgo(4),
       instructions: "Continuity Supervisor: check 48 composited frames against plate_master for light direction, table props and outfit.",
       input: { frames_dir: amulPath("frames/"), reference: "assets/locked/studio/plate_master.png" } }),
     t({ id: "ct_07", episode_id: EP.kalam, stage: "g1_brief", kind: "gate_pick", status: "done", created_at: minutesAgo(22), claimed_at: minutesAgo(22), completed_at: minutesAgo(21),

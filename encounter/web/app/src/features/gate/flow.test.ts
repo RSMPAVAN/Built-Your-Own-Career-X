@@ -21,6 +21,7 @@ const base: Gate = {
   rounds: [],
   final: null,
   quick_accept: false,
+  attempt: 1,
   opened_at: "2026-12-12T04:00:00Z",
   decided_at: null,
 };
@@ -91,6 +92,11 @@ describe("gateUiReducer", () => {
     expect(gateUiReducer(s, { type: "select", optionId: "A" }).selected).toBe("B"); // locked while pending
     s = gateUiReducer(s, { type: "failure", message: "Network" });
     expect(s).toMatchObject({ selected: "B", pending: null, error: "Network" });
+  });
+  it("resets everything when a redo reopens the gate", () => {
+    let s = gateUiReducer(initialGateUi, { type: "select", optionId: "A" });
+    s = gateUiReducer(s, { type: "note", text: "shorter" });
+    expect(gateUiReducer(s, { type: "reset" })).toEqual(initialGateUi);
   });
   it("clears the why draft only after it was sent", () => {
     let s = gateUiReducer(initialGateUi, { type: "why", text: "hook is stronger" });

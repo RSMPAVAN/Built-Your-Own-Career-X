@@ -130,3 +130,26 @@ test("timeline filters live in the URL and survive reload", async ({ page }) => 
   await page.reload();
   await expect(page.getByRole("radio", { name: "Claude" })).toHaveAttribute("aria-checked", "true");
 });
+
+test("gate: send back for a redo needs a note, then the gate reopens as attempt 2", async ({ page }) => {
+  await prepare(page);
+  await page.goto(G3);
+  await page.getByRole("radio", { name: "Option A" }).click();
+  await page.getByRole("button", { name: "Pick A" }).click();
+  await page.getByRole("button", { name: "Send back for a redo" }).click();
+  await expect(page.getByRole("alert")).toContainText("Write what to change");
+  await page.getByLabel(/^Note/).fill("Cold open under 15 seconds; keep the Chicago ovation.");
+  await page.getByRole("button", { name: "Send back for a redo" }).click();
+  await expect(page.getByText("Sent back for a redo")).toBeVisible();
+  await expect(page.getByText("Attempt 2")).toBeVisible({ timeout: 10_000 });
+  await expect(page.getByRole("button", { name: "Choose an option" })).toBeVisible();
+});
+
+test("timeline: a deep link to an event opens its detail", async ({ page, request }) => {
+  await prepare(page);
+  await page.goto("/timeline");
+  const id = await page.getByTestId("event-feed").locator("[data-event-id]").nth(3).getAttribute("data-event-id");
+  await page.goto(`/timeline?event=${id}`);
+  await expect(page.getByRole("complementary", { name: "Event detail" }).getByText("Payload")).toBeVisible();
+  expect(request).toBeTruthy();
+});

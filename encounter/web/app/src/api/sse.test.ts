@@ -51,7 +51,7 @@ describe("connectEventStream", () => {
     const statuses: StreamStatus[] = [];
     const got: string[] = [];
     connectEventStream({
-      url: "/api/events/stream",
+      url: () => "/api/events/stream",
       factory: (u) => new FakeES(u),
       onStatus: (s) => statuses.push(s),
       onEvent: (e) => got.push(e.id),
@@ -67,7 +67,7 @@ describe("connectEventStream", () => {
 
   it("shows reconnecting while the browser retries on its own", () => {
     const statuses: StreamStatus[] = [];
-    connectEventStream({ url: "u", factory: (u) => new FakeES(u), onStatus: (s) => statuses.push(s), onEvent: () => {} });
+    connectEventStream({ url: () => "u", factory: (u) => new FakeES(u), onStatus: (s) => statuses.push(s), onEvent: () => {} });
     const es = FakeES.all[0];
     es.open();
     es.fail(false);
@@ -77,10 +77,10 @@ describe("connectEventStream", () => {
     expect(statuses.at(-1)).toBe("live");
   });
 
-  it("reconnects with backoff after a hard close and backfills the gap", async () => {
+  it("reconnects with backoff after a hard close and resumes from the last event id", () => {
     const got: string[] = [];
-    const backfill = vi.fn(async () => [ev("D", "2026-12-12T10:00:03Z"), ev("C", "2026-12-12T10:00:02Z"), ev("B", "2026-12-12T10:00:01Z")] as Event[]);
-    connectEventStream({ url: "u", factory: (u) => new FakeES(u), onEvent: (e) => got.push(e.id), backfill });
+    connectEventStream({ url: (last) => (last ? `u?last_event_id=${last}` : "u"), factory: (u) => new FakeES(u), onEvent: (e) => got.push(e.id) });
+    expect(FakeES.all[0].url).toBe("u");
     FakeES.all[0].open();
     FakeES.all[0].emit(ev("A", "2026-12-12T10:00:00Z"));
     FakeES.all[0].emit(ev("B", "2026-12-12T10:00:01Z"));
@@ -91,6 +91,7 @@ describe("connectEventStream", () => {
     expect(FakeES.all).toHaveLength(1);
     vi.advanceTimersByTime(1);
     expect(FakeES.all).toHaveLength(2);
+    expect(FakeES.all[1].url).toBe("u?last_event_id=B");
 
     // second attempt fails too: next delay is 2 s
     FakeES.all[1].fail(true);
@@ -99,15 +100,16 @@ describe("connectEventStream", () => {
     vi.advanceTimersByTime(1);
     expect(FakeES.all).toHaveLength(3);
 
+    // the server replays from B; B is dropped as a duplicate
     FakeES.all[2].open();
-    await vi.runAllTimersAsync();
-    expect(backfill).toHaveBeenCalledWith("2026-12-12T10:00:01Z");
-    expect(got).toEqual(["A", "B", "C", "D"]);
+    FakeES.all[2].emit(ev("B", "2026-12-12T10:00:01Z"));
+    FakeES.all[2].emit(ev("C", "2026-12-12T10:00:02Z"));
+    expect(got).toEqual(["A", "B", "C"]);
   });
 
   it("ignores events from a stale source and stops after dispose", () => {
     const got: string[] = [];
-    const stop = connectEventStream({ url: "u", factory: (u) => new FakeES(u), onEvent: (e) => got.push(e.id) });
+    const stop = connectEventStream({ url: () => "u", factory: (u) => new FakeES(u), onEvent: (e) => got.push(e.id) });
     const es = FakeES.all[0];
     es.open();
     stop();
@@ -120,7 +122,7 @@ describe("connectEventStream", () => {
 
   it("skips malformed frames", () => {
     const got: string[] = [];
-    connectEventStream({ url: "u", factory: (u) => new FakeES(u), onEvent: (e) => got.push(e.id) });
+    connectEventStream({ url: () => "u", factory: (u) => new FakeES(u), onEvent: (e) => got.push(e.id) });
     const es = FakeES.all[0];
     es.open();
     es.listeners.event[0]({ data: "{not json" });

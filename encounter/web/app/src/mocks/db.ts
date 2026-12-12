@@ -99,10 +99,19 @@ export function subscribe(db: MockDb, l: Listener): () => void {
 
 export function listEvents(db: MockDb, q: { episode_id?: string | null; since?: string | null; type?: string | null; limit?: number }): Event[] {
   const limit = Math.min(q.limit ?? 200, 1000);
-  return db.events
-    .filter((e) => (!q.episode_id || e.episode_id === q.episode_id) && (!q.since || e.ts > q.since) && (!q.type || e.type === q.type))
+  // `since` is an event id (ULID) like the backend; anything newer in log order is returned.
+  const cut = q.since ? db.events.findIndex((e) => e.id === q.since) : -1;
+  const pool = cut >= 0 ? db.events.slice(0, cut) : q.since ? db.events.filter((e) => e.ts > q.since!) : db.events;
+  return pool
+    .filter((e) => (!q.episode_id || e.episode_id === q.episode_id) && (!q.type || e.type === q.type))
     .slice(0, limit)
     .map(clone);
+}
+
+/** Events after `lastId` in emit order (oldest first) for SSE resume. */
+export function eventsAfter(db: MockDb, lastId: string): Event[] {
+  const cut = db.events.findIndex((e) => e.id === lastId);
+  return cut > 0 ? db.events.slice(0, cut).reverse().map(clone) : [];
 }
 
 // ---- episodes ---------------------------------------------------------------------
@@ -262,7 +271,7 @@ export function whyGate(db: MockDb, episodeId: string, gateId: string, text: str
   emit(db, { episode_id: episodeId, stage: gateId, type: "gate.why", actor: "user", summary: `You said why at ${g.name}.`, payload: { text: text.trim() } });
   const taskId = `ct_${ulid().slice(-6).toLowerCase()}`;
   db.claudeTasks.unshift({
-    id: taskId, episode_id: episodeId, stage: gateId, kind: "gate_reply", status: "claimed",
+    id: taskId, episode_id: episodeId, stage: gateId, kind: "gate_reply", agent: "showrunner", status: "claimed",
     instructions: `Reply to the owner's reason at ${g.name} with evidence; one argument, no repeats.`,
     input: { user_pick: g.user_pick, claude_pick: g.claude_pick, why: text.trim() }, output: null,
     created_at: new Date().toISOString(), claimed_at: new Date().toISOString(), completed_at: null,
@@ -295,6 +304,7 @@ export function decideGate(db: MockDb, episodeId: string, gateId: string, body: 
   const g = findGate(db, episodeId, gateId);
   if (g.status === "decided") throw new MockHttpError(409, "already_decided", `${g.name} is already decided.`);
   if (g.status === "open") throw new MockHttpError(409, "pick_first", "Pick blind before deciding.", "Claude's pick is revealed after yours.");
+  if (body.final === "redo") return redoGate(db, g, body.note ?? "");
   if (!g.options.some((o) => o.option_id === body.final)) throw new MockHttpError(400, "unknown_option", "That option is not on this gate.");
   g.final = body.final;
   g.status = "decided";
@@ -311,6 +321,35 @@ export function decideGate(db: MockDb, episodeId: string, gateId: string, body: 
     emit(db, { episode_id: episodeId, stage: next[0], type: "stage.started", summary: `${next[0].replace("_", " ")} started.` });
   }
   return view(g);
+}
+
+/** "redo" (v1.1): the note goes back to the stage node; the gate reopens later with attempt + 1. */
+function redoGate(db: MockDb, g: Gate, note: string): Gate {
+  if (!note.trim()) throw new MockHttpError(422, "note_required", "Write what to change before sending it back.", "Your note goes to the stage that made these options.");
+  const idx = PIPELINE.indexOf(g.gate_id);
+  const stageNode = PIPELINE[idx - 1] ?? "intake";
+  const decidedAt = new Date().toISOString();
+  emit(db, { episode_id: g.episode_id, stage: g.gate_id, type: "gate.decided", actor: "user", summary: `${g.name} sent back for a redo.`, payload: { final: "redo", note, attempt: g.attempt } });
+  setStage(db, g.episode_id, stageNode, isGateId(stageNode) ? "waiting_owner" : "waiting_claude", "claude");
+  emit(db, { episode_id: g.episode_id, stage: stageNode, type: "graph.resumed", summary: `Back to ${stageNode} with your note.`, payload: { note } });
+  const snapshot = view({ ...g, status: "decided", final: "redo", decided_at: decidedAt });
+  Object.assign(g, { status: "decided", final: "redo", decided_at: decidedAt });
+  later(db, db.replyDelayMs * 2, () => {
+    Object.assign(g, {
+      status: "open", attempt: g.attempt + 1, user_pick: null, agreed: null, rounds: [], final: null, quick_accept: false,
+      decided_at: null, opened_at: new Date().toISOString(),
+      options: g.options.map((o) => ({ ...o, summary: `${o.summary} (revised: ${note.slice(0, 60)})` })),
+    });
+    setStage(db, g.episode_id, g.gate_id, "waiting_owner", "owner");
+    emit(db, { episode_id: g.episode_id, stage: g.gate_id, type: "gate.opened", summary: `${g.name} reopened (attempt ${g.attempt}) with revised options.`, payload: { attempt: g.attempt } });
+  });
+  return snapshot;
+}
+
+export function getEvent(db: MockDb, id: string): Event {
+  const e = db.events.find((x) => x.id === id);
+  if (!e) throw new MockHttpError(404, "event_not_found", `No event ${id}.`);
+  return clone(e);
 }
 
 // ---- Claude and manual tasks ------------------------------------------------------

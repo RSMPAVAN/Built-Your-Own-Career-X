@@ -53,6 +53,7 @@ export default function ClaudeTasksPage() {
       },
       { accessorKey: "status", header: "Status", cell: ({ getValue }) => { const s = STATUS[getValue<TaskState>()]; return <Badge variant="outline" className={cn("font-normal", s.cls)}>{s.label}</Badge>; } },
       { accessorKey: "kind", header: "Kind", cell: ({ getValue }) => <span className="font-mono text-xs" translate="no">{getValue<string>()}</span> },
+      { accessorKey: "agent", header: "Agent", cell: ({ getValue }) => getValue<string | null>() ? <span className="font-mono text-xs" translate="no">{getValue<string>()}</span> : <span className="text-muted-foreground">Any</span> },
       { accessorKey: "episode_id", header: "Episode", cell: ({ row }) => <Link className="hover:underline underline-offset-4" to={`/episodes/${row.original.episode_id}`}>{name(row.original.episode_id)}</Link> },
       { accessorKey: "stage", header: "Stage", cell: ({ getValue }) => stageLabel(getValue<string>()) },
       { accessorKey: "instructions", header: "Instructions", cell: ({ getValue }) => <span className="line-clamp-2 min-w-[16rem] whitespace-normal">{getValue<string>()}</span> },

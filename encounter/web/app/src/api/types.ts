@@ -1,4 +1,5 @@
-// Mirror of navura_core/contract.py (spec §14.3–14.6, §23). Field names and unions match exactly.
+// Mirror of navura_core/contract.py v1.1 (spec §14.3–14.6, §23). Field names and unions match exactly;
+// contract.test.ts checks every model's fields against the backend's OpenAPI snapshot (openapi.snapshot.json).
 // In M2 this file is generated from the FastAPI OpenAPI schema; until then keep it in lockstep
 // with contract.py by hand. Do not add fields here that the contract does not have.
 
@@ -178,6 +179,7 @@ export interface Gate {
   rounds: GateRound[];
   final: string | null;
   quick_accept: boolean;
+  attempt: number; // increases when a "redo" reopens the gate (v1.1)
   opened_at: string;
   decided_at: string | null;
 }
@@ -192,9 +194,11 @@ export interface GateWhy {
 }
 
 export interface GateDecide {
-  final: string;
+  final: string; // an option_id, or "redo" (then note is required) to send the stage back (v1.1)
   note?: string | null;
 }
+
+export const REDO = "redo";
 
 // ---- Claude and manual tasks (§14.1, §14.6) ----------------------------------------
 
@@ -205,6 +209,7 @@ export interface ClaudeTask {
   episode_id: string;
   stage: string;
   kind: string; // research | slices | script | script_qa | shot_plan | gate_pick | gate_reply | review | council
+  agent: string | null; // .claude/agents/<name> that should do it (§19, v1.1)
   status: TaskState;
   instructions: string;
   input: Record<string, unknown>;

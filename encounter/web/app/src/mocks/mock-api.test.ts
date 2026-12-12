@@ -4,7 +4,7 @@ import { setupServer } from "msw/node";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { ApiError, api } from "@/api/client";
 import { GATES, PIPELINE } from "@/api/types";
-import { createDb, disposeDb, simulateTick, subscribe, type MockDb } from "./db";
+import { createDb, disposeDb, emit, eventsAfter, simulateTick, subscribe, type MockDb } from "./db";
 import { EP } from "./fixtures";
 import { createHandlers } from "./handlers";
 
@@ -118,6 +118,40 @@ describe("gate protocol (§9)", () => {
     const err = await api.runEpisode(EP.vivek).catch((e) => e);
     expect(err.status).toBe(409);
     expect(err.code).toBe("gate_open");
+  });
+});
+
+describe("contract v1.1", () => {
+  it("redo needs a note, reopens the gate with attempt + 1", async () => {
+    await api.pickGate(EP.vivek, "g3_script", { option_id: "A", quick_accept: false });
+    const noNote = await api.decideGate(EP.vivek, "g3_script", { final: "redo" }).catch((e) => e);
+    expect(noNote.code).toBe("note_required");
+    const sent = await api.decideGate(EP.vivek, "g3_script", { final: "redo", note: "Shorter cold open, under 15 s." });
+    expect(sent).toMatchObject({ status: "decided", final: "redo", attempt: 1 });
+    expect((await api.episode(EP.vivek)).stage).toBe("script_qa");
+    await new Promise((r) => setTimeout(r, 60));
+    const reopened = await api.gate(EP.vivek, "g3_script");
+    expect(reopened).toMatchObject({ status: "open", attempt: 2, user_pick: null, claude_pick: null });
+  });
+
+  it("serves one event by id and 404s an unknown id", async () => {
+    const [first] = await api.events({ limit: 1 });
+    expect((await api.event(first.id)).summary).toBe(first.summary);
+    const err = await api.event("01NOPE").catch((e) => e);
+    expect(err.status).toBe(404);
+  });
+
+  it("resumes the stream after a given event id, oldest first", () => {
+    const a = emit(db, { type: "stage.progress", summary: "a" });
+    const b = emit(db, { type: "stage.progress", summary: "b" });
+    const c = emit(db, { type: "stage.progress", summary: "c" });
+    expect(eventsAfter(db, a.id).map((e) => e.id)).toEqual([b.id, c.id]);
+  });
+
+  it("tags Claude tasks with the agent that should do them", async () => {
+    const tasks = await api.claudeTasks();
+    expect(tasks.find((t) => t.id === "ct_01")?.agent).toBe("researcher");
+    expect(tasks.find((t) => t.id === "ct_08")?.agent).toBe("continuity-supervisor");
   });
 });
 

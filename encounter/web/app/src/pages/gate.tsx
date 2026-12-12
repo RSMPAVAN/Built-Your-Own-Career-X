@@ -1,14 +1,14 @@
 // Gate (§14.6 page 4, §9): options side by side -> blind pick -> reveal Claude's pick and reason ->
 // "why" box -> Claude's reply (≤ 2 rounds) -> Decide. Quick accept only where the gate allows it.
 // Works at 390 px: options stack, the action bar sticks to the bottom.
-import { Check, CheckCheck, Loader2, MessageSquare } from "lucide-react";
-import { useReducer } from "react";
+import { Check, CheckCheck, Loader2, MessageSquare, RotateCcw } from "lucide-react";
+import { useEffect, useReducer } from "react";
 import { Link, useParams } from "react-router";
 import { toast } from "sonner";
 import { ApiError } from "@/api/client";
 import { useDecideGate, useEpisode, useGate, usePickGate, useWhyGate } from "@/api/queries";
 import type { Gate, GateId, GateOption } from "@/api/types";
-import { GATES, isGateId } from "@/api/types";
+import { GATES, REDO, isGateId } from "@/api/types";
 import { ArtifactPreview, artifactKind, fileName } from "@/components/app/artifact-preview";
 import { MicButton } from "@/components/app/mic";
 import { PageHeader } from "@/components/app/page";
@@ -145,6 +145,11 @@ export default function GatePage() {
   const why = useWhyGate(id, gid);
   const decide = useDecideGate(id, gid);
 
+  const attempt = gateQ.data?.attempt;
+  useEffect(() => {
+    if (attempt) dispatch({ type: "reset" }); // a redo reopened the gate: start the pick fresh
+  }, [attempt]);
+
   if (!valid) return <EmptyState title="Unknown gate" action={<Button asChild size="sm"><Link to="/inbox">Go to the gate inbox</Link></Button>}>{gateId} is not a gate.</EmptyState>;
 
   const gate = gateQ.data;
@@ -182,11 +187,16 @@ export default function GatePage() {
     why.mutate(ui.why.trim(), { onSuccess: () => dispatch({ type: "success" }), onError: fail });
   };
   const doDecide = (final: string) => {
+    if (final === REDO && !ui.note.trim()) {
+      dispatch({ type: "failure", message: "Write what to change in the note; it goes back to the stage that made these options." });
+      document.getElementById("note")?.focus();
+      return;
+    }
     dispatch({ type: "submit", what: "decide" });
     decide.mutate({ final, note: ui.note.trim() || null }, {
       onSuccess: () => {
         dispatch({ type: "success" });
-        toast.success(`${name} decided: ${final}.`);
+        toast.success(final === REDO ? `${name} sent back with your note.` : `${name} decided: ${final}.`);
       },
       onError: fail,
     });
@@ -205,6 +215,7 @@ export default function GatePage() {
           <span className="flex flex-wrap items-center gap-2">
             {name}
             {gate && step !== "decided" && <Badge className="bg-gold text-gold-foreground">Your turn</Badge>}
+            {gate && gate.attempt > 1 && <Badge variant="outline" className="tnum font-normal">Attempt {gate.attempt}</Badge>}
           </span>
         }
         description={
@@ -319,7 +330,7 @@ export default function GatePage() {
                         </RadioGroup>
                       )}
                       <div className="space-y-1.5">
-                        <Label htmlFor="note" className="text-[13px]">Note for the next stage <span className="font-normal text-muted-foreground">(optional)</span></Label>
+                        <Label htmlFor="note" className="text-[13px]">Note <span className="font-normal text-muted-foreground">(optional to decide; required to send back)</span></Label>
                         <Textarea id="note" name="note" rows={2} value={ui.note} onChange={(e) => dispatch({ type: "note", text: e.target.value })} placeholder="Keep the Kanyakumari image for slice 2…" className="text-[13px]" />
                       </div>
                       <div className="flex flex-wrap items-center gap-3">
@@ -327,15 +338,22 @@ export default function GatePage() {
                           {ui.pending === "decide" && <Loader2 aria-hidden className="animate-spin" />}
                           Decide {final}
                         </Button>
+                        <Button variant="ghost" onClick={() => doDecide(REDO)} disabled={!!ui.pending}>
+                          <RotateCcw aria-hidden /> Send back for a redo
+                        </Button>
                         {!gate.agreed && <p className="text-xs text-muted-foreground">If you're still split, your pick wins.</p>}
                       </div>
                     </div>
                   )}
                   {step === "decided" && (
                     <div className="space-y-2 border-t pt-4 text-[13px]">
-                      <p className="font-medium">Decided: {gate.final}{gate.quick_accept ? " (quick accept)" : ""}</p>
+                      <p className="font-medium">{gate.final === REDO ? "Sent back for a redo" : `Decided: ${gate.final}${gate.quick_accept ? " (quick accept)" : ""}`}</p>
                       {gate.decided_at && <p className="text-muted-foreground"><Time iso={gate.decided_at} /></p>}
-                      <p className="text-muted-foreground">Logged to DECISIONS.md and the graph resumed.</p>
+                      <p className="text-muted-foreground">
+                        {gate.final === REDO
+                          ? `The stage reruns with your note; ${name} reopens here as attempt ${gate.attempt + 1}.`
+                          : "Logged to DECISIONS.md and the graph resumed."}
+                      </p>
                       <div className="flex gap-2 pt-1">
                         <Button asChild size="sm" variant="outline"><Link to={`/episodes/${id}`}>Open timeline</Link></Button>
                         <Button asChild size="sm" variant="ghost"><Link to="/inbox">Back to inbox</Link></Button>

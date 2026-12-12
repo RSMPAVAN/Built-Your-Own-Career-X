@@ -61,7 +61,8 @@ export type GateUiAction =
   | { type: "submit"; what: NonNullable<GateUiState["pending"]> }
   | { type: "success" }
   | { type: "failure"; message: string }
-  | { type: "reset_why" };
+  | { type: "reset_why" }
+  | { type: "reset" };
 
 export const initialGateUi: GateUiState = { selected: null, why: "", final: null, note: "", pending: null, error: null };
 
@@ -83,6 +84,8 @@ export function gateUiReducer(state: GateUiState, action: GateUiAction): GateUiS
       return { ...state, pending: null, error: action.message };
     case "reset_why":
       return { ...state, why: "" };
+    case "reset":
+      return initialGateUi;
   }
 }
 

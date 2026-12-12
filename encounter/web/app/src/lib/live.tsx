@@ -4,7 +4,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from "react";
 import { useNavigate } from "react-router";
 import { toast } from "sonner";
-import { api, streamUrl } from "@/api/client";
+import { streamUrl } from "@/api/client";
 import { addEventToCache, qk } from "@/api/queries";
 import { connectEventStream, type StreamStatus } from "@/api/sse";
 import type { Event } from "@/api/types";
@@ -44,10 +44,9 @@ export function LiveProvider({ children }: { children: ReactNode }) {
       notify(ev, (to) => navRef.current(to));
     };
     return connectEventStream({
-      url: streamUrl(),
+      url: (last) => streamUrl(null, last),
       onEvent,
       onStatus: setStatus,
-      backfill: (since) => api.events({ since, limit: 500 }),
     });
   }, [qc]);
 

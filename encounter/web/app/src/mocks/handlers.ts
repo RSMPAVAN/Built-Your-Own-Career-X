@@ -3,7 +3,7 @@ import { HttpResponse, bypass, delay, http, sse } from "msw";
 import type { ClaudeTaskComplete, EpisodeCreate, Event, GateDecide, GatePick, GateWhy, Transcript } from "@/api/types";
 import {
   MockHttpError, completeClaudeTask, createEpisode, decideGate, doneManual, getEpisode, getGate, listEpisodes,
-  listEvents, listGates, pickGate, runEpisode, simulateTick, subscribe, uploadManual, whyGate, type MockDb,
+  listEvents, listGates, getEvent, eventsAfter, pickGate, runEpisode, simulateTick, subscribe, uploadManual, whyGate, type MockDb,
 } from "./db";
 import { artifactJson } from "./artifacts";
 
@@ -147,6 +147,8 @@ export function createHandlers(db: MockDb, opts: HandlerOptions) {
         // `event: event`, `id: <ULID>`, `data: <Event JSON>` (contract)
         client.send({ event: "event", id: ev.id, data: ev } as never);
       };
+      const lastId = new URL(request.url).searchParams.get("last_event_id") ?? request.headers.get("Last-Event-ID");
+      if (lastId) eventsAfter(db, lastId).forEach(send);
       const unsub = subscribe(db, send);
       let n = 0;
       const timer = setInterval(() => {
@@ -169,6 +171,11 @@ export function createHandlers(db: MockDb, opts: HandlerOptions) {
           limit: q.get("limit") ? Number(q.get("limit")) : undefined,
         }),
       );
+    })),
+
+    http.get<{ id: string }>(P("/api/events/:id"), guard(async ({ params }) => {
+      await wait();
+      return HttpResponse.json(getEvent(db, params.id));
     })),
 
     http.get(P("/api/claude-tasks"), guard(async ({ request }) => {
