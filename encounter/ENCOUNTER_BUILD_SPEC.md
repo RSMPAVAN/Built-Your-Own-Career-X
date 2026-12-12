@@ -480,6 +480,8 @@ Superseded by §14 (events, Manual tasks). No LLM calls from the web app: it rea
 
 ## 13. Start the build: 10 phases, one after another (owner decision: serial, not parallel)
 
+> **Update 2026-12-12 (owner):** the code for M1 (website), M2 (backend), M3 (agents) and the M4–M8 media/GPU code is now built **in parallel** by four agents, each in its own worktree, against the shared contract `navura_core/contract.py`; ownership and rules in `docs/handoff/README.md`. Owner-only steps (gates, keys, Manual tasks, GPU trial) still follow the phase order.
+
 Each phase starts only when the previous one is done. At the end of every phase Claude Code commits, pushes, updates HANDOVER.md and stops to show the result; the owner says "next phase" to continue. Paste the prompt in each phase into Claude Code (started in `~/navura/encounter` with `claude --permission-mode acceptEdits`, after `caffeinate -dims &`).
 
 | Phase | Name | Who | What happens | Done when |
