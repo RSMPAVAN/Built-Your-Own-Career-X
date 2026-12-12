@@ -62,6 +62,7 @@ function notify(ev: Event, go: (to: string) => void) {
     const to = `/episodes/${ev.episode_id}/gates/${ev.stage}`;
     toast(ev.summary, { action: { label: "Open gate", onClick: () => go(to) } });
   } else if (ev.type === "gate.reply" && ev.episode_id && ev.stage) {
+    if (location.pathname === `/episodes/${ev.episode_id}/gates/${ev.stage}`) return; // shown inline
     toast("Claude replied at the gate.", { description: String(ev.payload.text ?? "").slice(0, 120) });
   } else if (ev.status === "error" || ev.type === "stage.failed") {
     toast.error(ev.summary);
