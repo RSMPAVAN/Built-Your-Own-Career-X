@@ -99,3 +99,18 @@ export function bytes(n: number): string {
   if (n < 1024 ** 3) return `${(n / 1024 ** 2).toFixed(1)} MB`;
   return `${(n / 1024 ** 3).toFixed(2)} GB`;
 }
+
+const istDayKey = new Intl.DateTimeFormat("en-CA", { timeZone: TZ, year: "numeric", month: "2-digit", day: "2-digit" });
+const istDayLabel = new Intl.DateTimeFormat("en-IN", { timeZone: TZ, weekday: "short", day: "numeric", month: "short" });
+
+/** IST calendar day key (YYYY-MM-DD) for grouping. */
+export function istDay(iso: string): string {
+  return istDayKey.format(new Date(iso));
+}
+
+export function istDayHeading(iso: string, now: number = Date.now()): string {
+  const d = istDay(iso);
+  if (d === istDay(new Date(now).toISOString())) return "Today";
+  if (d === istDay(new Date(now - 86_400_000).toISOString())) return "Yesterday";
+  return istDayLabel.format(new Date(iso));
+}
