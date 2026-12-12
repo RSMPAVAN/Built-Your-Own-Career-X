@@ -1,5 +1,14 @@
 {
   "skills": {
+    "agent-reach": {
+      "commit": "3bf3f00078d32d023b3ee150906e7cd006312e8a",
+      "computedHash": "871e4c85834be6bbfccd9e71a4c9c61b308cd33dca7fa7ad58022cd387d600b6",
+      "installMode": "copy",
+      "ref": "3bf3f00078d32d023b3ee150906e7cd006312e8a",
+      "skillPath": "agent_reach/skill/SKILL.md",
+      "source": "Panniantong/Agent-Reach",
+      "sourceType": "github"
+    },
     "bonus-stack": {
       "commit": "910545c278d999cff14fd6d543f3df34ec0bbe4d",
       "computedHash": "37768ba98501d898724a51d324a309632d8b21947d410dfe1e7d3b3c5dfac35e",
