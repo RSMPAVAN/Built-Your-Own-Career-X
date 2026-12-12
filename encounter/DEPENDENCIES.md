@@ -66,3 +66,4 @@ One commit each; reason in DECISIONS.md. Revert the commit to remove.
 | vercel-labs/agent-skills: web-design-guidelines | vercel-labs/agent-skills | 18e8440f8e9e | 2026-12-12 |
 | Leonxlnx/taste-skill: design-taste-frontend | Leonxlnx/taste-skill | 952435f63ace | 2026-12-12 |
 | nextlevelbuilder/ui-ux-pro-max-skill: ui-ux-pro-max | nextlevelbuilder/ui-ux-pro-max-skill | 24355cfcc529 | 2026-12-12 |
+| blader/humanizer: humanizer | blader/humanizer | a32f24407364 | 2026-12-12 |
