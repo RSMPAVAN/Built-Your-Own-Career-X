@@ -52,3 +52,13 @@ def test_set_env_value_keeps_other_lines(tmp_path):
     assert env == {"A": "1", "ENC_SESSION_SECRET": "s3", "B": "two words", "NEW": "x"}
     assert "# enc auth new-secret" in p.read_text()
     assert oct(p.stat().st_mode & 0o777) == "0o600"
+
+
+def test_login_keys_reject_plain_password(tmp_path, monkeypatch):
+    env = tmp_path / ".env"
+    env.write_text("ENC_USER=owner\nENC_PASSWORD_HASH=hunter2\nENC_SESSION_SECRET=" + "x" * 64 + "\n")
+    monkeypatch.setattr(doctor, "read_env", lambda: read_env(env))
+    ok, detail = doctor.check_login_keys()
+    assert not ok and "bcrypt" in detail and "hunter2" not in detail
+    set_env_value("ENC_PASSWORD_HASH", auth.hash_password("pw"), env)
+    assert doctor.check_login_keys()[0]

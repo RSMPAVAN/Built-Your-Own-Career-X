@@ -41,7 +41,7 @@ class Result:
 
 def _cmd(*args: str, timeout: float = 15) -> tuple[int, str]:
     try:
-        p = subprocess.run(args, capture_output=True, text=True, timeout=timeout)
+        p = subprocess.run(args, capture_output=True, text=True, timeout=timeout, stdin=subprocess.DEVNULL)
         return p.returncode, (p.stdout + p.stderr).strip()
     except (FileNotFoundError, subprocess.TimeoutExpired) as e:
         return 127, str(e)
@@ -142,10 +142,28 @@ def check_runpod() -> tuple[bool, str]:
 
 
 def check_colab() -> tuple[bool, str]:
-    if not shutil.which("colab"):
-        return False, "Colab CLI not installed"
-    code, out = _cmd("colab", "usage")
-    return code == 0, out.splitlines()[0] if code == 0 and out else "run: colab login"
+    # uv installs tools to ~/.local/bin, which a non-login shell may not have on PATH.
+    colab = shutil.which("colab") or shutil.which("colab", path=str(Path.home() / ".local/bin"))
+    if not colab:
+        return False, "Colab CLI not installed (uv tool install google-colab-cli==0.8.1)"
+    code, out = _cmd(colab, "usage", timeout=30)
+    if code != 0 or "authorization code" in out or "failed to fetch" in out:
+        return False, "not signed in: run `colab usage` in a terminal and paste the code"
+    lines = [l for l in out.splitlines() if l.strip()]
+    return True, lines[-1][:120] if lines else "signed in"
+
+
+def check_login_keys() -> tuple[bool, str]:
+    env = read_env()
+    missing = [k for k in ("ENC_USER", "ENC_PASSWORD_HASH", "ENC_SESSION_SECRET") if not env.get(k)]
+    if missing:
+        return False, "missing: " + ", ".join(missing)
+    h = env["ENC_PASSWORD_HASH"]
+    if not (h.startswith(("$2a$", "$2b$", "$2y$")) and len(h) == 60):
+        return False, "ENC_PASSWORD_HASH is not a bcrypt hash: run `enc auth set-password`"
+    if len(env["ENC_SESSION_SECRET"]) < 32:
+        return False, "ENC_SESSION_SECRET too short: run `enc auth new-secret`"
+    return True, "user, bcrypt hash and session secret present"
 
 
 def check_kaggle() -> tuple[bool, str]:
@@ -224,7 +242,7 @@ CHECKS: list[Check] = [
     Check("gh auth", 0, check_gh_auth),
     Check("Disk free > 100 GB", 0, check_disk),
     Check("Plugins / skills / MCPs (A4)", 0, check_plugins),
-    Check(".env login keys (ENC_*)", 2, _env_keys("ENC_USER", "ENC_PASSWORD_HASH", "ENC_SESSION_SECRET")),
+    Check(".env login keys (ENC_*)", 2, check_login_keys),
     Check("Sheets web app", 2, check_sheets),
     Check("Assets (A6)", 4, check_assets),
     Check("HF token", 5, _env_keys("HF_TOKEN")),
