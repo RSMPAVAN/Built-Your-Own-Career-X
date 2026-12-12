@@ -120,9 +120,27 @@ def build_core(settings: Settings, services: Services | None = None, **overrides
     log_.subscribe(sheets.enqueue)
     eleven = overrides.pop("eleven", None) or ElevenLabsClient.from_env(env, ledger=ledger)
     services = services or local_services(conn, log_, root, episodes, transcriber=overrides.pop("transcriber", None))
+    scheduler.register("gpu_batch", gpu_batch_handler(bridge, root))
     return Core(settings=settings, env=env, conn=conn, log=log_, episodes=episodes, ledger=ledger, queue=queue,
                 scheduler=scheduler, bridge=bridge, sheets=sheets, eleven=eleven, services=services,
                 doctor=overrides.pop("doctor", None))
+
+
+def gpu_batch_handler(bridge: GpuBridge, root: Path):
+    """Scheduler job kind `gpu_batch` (pool gpu). Payload: {folder, dest, kaggle_kernel_dir?}, paths
+    relative to the project root. Runs in a worker thread and heartbeats the lease while it polls."""
+    from navura_core.gpu_bridge import load_job
+
+    def handler(job, ctx):
+        p = job.payload
+        kdir = root / p["kaggle_kernel_dir"] if p.get("kaggle_kernel_dir") else None
+        gjob = load_job(safe_join(root, p["folder"]), kdir, estimate_usd=job.estimate_usd)
+        res = bridge.run_job(gjob, safe_join(root, p["dest"]), heartbeat=ctx.heartbeat)
+        return {"provider": res.provider, "files": [str(f.relative_to(root)) for f in res.files
+                                                     if f.is_relative_to(root)],
+                "gpu_seconds": res.gpu_seconds, "usd": res.usd}
+
+    return handler
 
 
 # ---- access guard (pure ASGI, so SSE streams pass straight through) ---------------------

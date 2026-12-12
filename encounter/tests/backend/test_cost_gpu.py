@@ -299,3 +299,23 @@ def test_kaggle_quota_is_unavailable(tmp_path):
 def test_providers_from_env_order():
     ps = providers_from_env({"GPU_PROVIDER_ORDER": "kaggle,runpod", "KAGGLE_USERNAME": "me"})
     assert [p.name for p in ps] == ["kaggle", "runpod"]
+
+
+def test_scheduler_gpu_batch_handler_end_to_end(make_app, root):
+    import asyncio
+
+    from navura_core.gpu_bridge.base import GpuItem as Item
+
+    app = make_app()
+    core = app.state.core
+    j = GpuJob(job_id="jobx", episode_id="20261212-alpha", folder=root / "gpu_jobs" / "jobx",
+               items=[Item(shot_id="s1", kind="talking", inputs=[], out_name="s1.mp4")])
+    j.folder.mkdir(parents=True)
+    j.write_manifest()
+    q = core.queue.enqueue("gpu_batch", "gpu", episode_id="20261212-alpha",
+                           payload={"folder": "gpu_jobs/jobx", "dest": "episodes/20261212-alpha/clips/raw"})
+    core.scheduler.poll_s = 0.01
+    asyncio.run(core.scheduler.drain(timeout=10))
+    done = core.queue.get(q.id)
+    assert done.status == "done" and done.result["provider"] == "runpod"
+    assert done.result["files"] == ["episodes/20261212-alpha/clips/raw/jobx.mp4"]
