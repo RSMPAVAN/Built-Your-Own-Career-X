@@ -25,3 +25,7 @@ One line per milestone or plugin commit: `<date> <hash> <message>`.
 2026-12-12 cc83412 chore(deps): add playwright (MCP) (@playwright/mcp@0.0.87)
 2026-12-12 5941f0d chore(deps): add shadcn (MCP) (shadcn@4.24.1)
 2026-12-12 89bd78d chore(deps): add aiwithremy/claude-skills-llm-council: llm-council (55ee36e89e0f)
+2026-12-12 5284326 chore(deps): add uv and the Google Colab CLI (0.8.1)
+2026-12-12 b5549be fix(m0): doctor rejects a non-bcrypt password hash, finds colab in ~/.local/bin
+2026-12-12 33e1237 chore(m0): permission allow/ask/deny lists in .claude/settings.json
+2026-12-12 885700d feat(m0): scripts/build_loop.sh restarts a phase after a usage reset

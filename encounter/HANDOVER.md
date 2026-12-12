@@ -16,10 +16,12 @@ Read at the start of every session; update at the end.
 - Agent Reach: skill only; its CLI (stealth browser, copies Chrome logins) needs owner approval before install.
 - last30days: no browser cookies or ScrapeCreators sign-up without the owner (C1).
 - Do not use skill-creator's `improve_description.py` (needs ANTHROPIC_API_KEY; CLAUDE.md forbids LLM keys).
-- Phase 1 items still open: `.claude/settings.json` allow/deny lists, `scripts/build_loop.sh`, Colab CLI.
+- Phase 1 also done: Colab CLI 0.8.1 (uv), `.claude/settings.json` allow/ask/deny, `scripts/build_loop.sh <phase>`, `ENC_SESSION_SECRET` regenerated (64 chars).
 
 ## Waiting on the owner
-- `gh auth login` (only red line in `enc doctor`; needed to push).
+- `enc auth set-password` (ENC_PASSWORD_HASH is not a bcrypt hash; needed by M2).
+- `colab usage` in a terminal: open the link, paste the code (Colab sign-in).
+- Push of the work branch (gh is logged in as RSMPAVAN).
 - `ELEVENLABS_API_KEY` in `.env` is the key's ID, not the key: paste the `sk_…` key (M5).
 - Approve the 3 project MCP servers when Claude Code asks at the next session start.
 - A6 asset files; Sheets web app (M2).
