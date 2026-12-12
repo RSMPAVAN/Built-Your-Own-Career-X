@@ -115,3 +115,16 @@ Exact pins; lockfile `web/app/pnpm-lock.yaml`.
 | typescript | 5.9.3 |
 | vite | 7.3.8 |
 | vitest | 3.2.7 |
+
+## Face checks for QA (owner choice 2026-12-12: MediaPipe + face_recognition)
+
+| Package | Version | Note |
+|---|---|---|
+| mediapipe | 1.4.0 | installed `--no-deps` so it uses the existing `opencv-python` (its `opencv-contrib-python` would be a second, clashing cv2) |
+| face_recognition | 1.3.0 | installed `--no-deps`; uses `dlib-bin` |
+| dlib-bin | 20.0.1.post1 | prebuilt dlib for arm64, no compile |
+| face_recognition_models | 0.3.0 | needs `pkg_resources` |
+| setuptools | 80.9.0 | pinned below 81 because face_recognition_models imports `pkg_resources` |
+| absl-py, flatbuffers, sounddevice | 2.5.1, 25.12.19, 0.5.6 | mediapipe's own deps |
+
+`pip check` reports two expected mismatches (mediapipe wants opencv-contrib-python; face_recognition wants the name `dlib`); both are satisfied by the packages above. Verified: Nithya w1 vs w2 face distance 0.275 (same person < 0.6); empty studio plate has no face.

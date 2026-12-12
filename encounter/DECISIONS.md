@@ -41,3 +41,5 @@ Non-gate decisions (dependencies, architecture) use `<date> DECISION <topic> rea
 2026-12-12 DECISION no-launchd reason="Owner: no launchd server or nightly backup for now; start with `enc web`. Plists stay in the repo"
 2026-12-12 DECISION m5-downloads reason="Owner approved the free faster-whisper and Demucs weight downloads when M5 starts"
 2026-12-12 DECISION web-deps reason="M1 website stack per §14.1, exact pins in web/app/package.json + pnpm-lock.yaml"
+2026-12-12 DECISION face-model reason="Owner: MediaPipe (landmarks, lip-sync) + face_recognition/dlib (identity vs anchor refs) for QA, free for commercial use; InsightFace rejected (non-commercial model licence)"
+2026-12-12 DECISION logo reason="Owner will supply a transparent Navura logo PNG for the website (dark mode)"
