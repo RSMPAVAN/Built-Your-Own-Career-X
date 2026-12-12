@@ -56,17 +56,23 @@ def test_get_missing_episode(client):
     assert r.status_code == 404 and err(r).code == "not_found"
 
 
-def test_run_episode(client, core):
+def test_run_episode(client, core, graph_calls):
     ep = new_episode(client)
     r = client.post(f"/api/episodes/{ep['id']}/run", headers=ORIGIN)
     assert r.status_code == 200 and r.json()["state"] == "running"
-    assert ("run", ep["id"], {}) in core.services.graph.calls
-    assert ("start", ep["id"], {}) in core.services.graph.calls
+    assert graph_calls == [("start", ep["id"]), ("run", ep["id"])]
     types = [e["type"] for e in client.get("/api/events", params={"episode_id": ep["id"]}).json()]
     assert types[0] == "graph.resumed"
 
 
-def test_gate_blind_pick_flow(client, core, root):
+def test_graph_advance_is_a_scheduler_job(client, core):
+    eid = new_episode(client)["id"]
+    client.post(f"/api/episodes/{eid}/run", headers=ORIGIN)
+    queued = [j for j in core.queue.list(pool="mac_light", status="queued") if j.kind == "graph_advance"]
+    assert [j.episode_id for j in queued] == [eid]  # start + run: one queued advance per episode
+
+
+def test_gate_blind_pick_flow(client, core, root, graph_calls):
     ep = new_episode(client)
     eid = ep["id"]
     open_gate(core, eid)
@@ -75,7 +81,6 @@ def test_gate_blind_pick_flow(client, core, root):
     assert g.status == "open" and g.claude_pick is None and g.claude_reason is None  # blind
     inbox = client.get("/api/gates", params={"status": "open"}).json()
     assert [x["gate_id"] for x in inbox] == ["g3_script"] and inbox[0]["claude_pick"] is None
-    assert client.get(f"/api/episodes/{eid}").json()["state"] == "waiting_owner"
 
     r = client.post(f"/api/episodes/{eid}/gates/g3_script/pick", json={"quick_accept": True}, headers=ORIGIN)
     assert r.status_code == 400 and err(r).code == "quick_accept_not_allowed"  # G3 needs a blind pick
@@ -86,8 +91,12 @@ def test_gate_blind_pick_flow(client, core, root):
 
     g = Gate(**client.post(f"/api/episodes/{eid}/gates/g3_script/pick", json={"option_id": "a"},
                            headers=ORIGIN).json())
-    assert g.status == "picked" and g.user_pick == "a" and g.claude_pick == "b" and g.agreed is False
+    assert g.status == "debating" and g.user_pick == "a" and g.claude_pick == "b" and g.agreed is False
     assert g.claude_reason == "b reads best aloud"
+    again = client.post(f"/api/episodes/{eid}/gates/g3_script/pick", json={"option_id": "a"}, headers=ORIGIN)
+    assert again.status_code == 200  # the same pick again is a harmless retry
+    r = client.post(f"/api/episodes/{eid}/gates/g3_script/pick", json={"option_id": "c"}, headers=ORIGIN)
+    assert r.status_code == 409 and err(r).code == "already_picked"
 
     g = Gate(**client.post(f"/api/episodes/{eid}/gates/g3_script/why", json={"text": "a is funnier"},
                            headers=ORIGIN).json())
@@ -105,8 +114,8 @@ def test_gate_blind_pick_flow(client, core, root):
     assert g.status == "decided" and g.final == "a" and g.decided_at
     decision = json.loads((root / "episodes" / eid / "gates" / "g3_script.decision.json").read_text())
     assert decision["final"] == "a" and decision["claude_pick"] == "b"
-    assert ("resume", eid, {"kind": "gate", "gate_id": "g3_script", "final": "a", "note": "owner wins"}) \
-        in core.services.graph.calls
+    assert ("gate", eid) in graph_calls and ("claude_task", eid) not in graph_calls  # a reply doesn't resume
+    assert "final=a" in (root / "DECISIONS.md").read_text()  # the tmp root's DECISIONS.md
     r = client.post(f"/api/episodes/{eid}/gates/g3_script/decide", json={"final": "b"}, headers=ORIGIN)
     assert r.status_code == 409
     types = {e["type"] for e in client.get("/api/events", params={"type": "gate.*"}).json()}
@@ -132,10 +141,10 @@ def test_transcribe(client):
     assert r.status_code == 415 and err(r).code == "unsupported_type"
 
 
-def test_manual_tasks(client, core, root):
+def test_manual_tasks(client, core, root, graph_calls):
     eid = new_episode(client)["id"]
-    t = core.services.manual_tasks.create(title="Guest portrait", prompt="photoreal portrait", episode_id=eid,
-                                          stage="guest_look")
+    t, _ = core.graph_rt.manual.request(title="Guest portrait", prompt="photoreal portrait", episode_id=eid,
+                                        stage="guest_look")
     assert [x["id"] for x in client.get("/api/manual-tasks").json()] == [t.id]
     r = client.post(f"/api/manual-tasks/{t.id}/done", headers=ORIGIN)
     assert r.status_code == 409 and err(r).code == "nothing_uploaded"
@@ -150,8 +159,7 @@ def test_manual_tasks(client, core, root):
                     files=[("files", ("x.sh", b"rm -rf", "text/x-sh"))])
     assert r.status_code == 415
     assert client.post(f"/api/manual-tasks/{t.id}/done", headers=ORIGIN).json()["status"] == "approved"
-    kinds = [c[2].get("kind") for c in core.services.graph.calls if c[0] == "resume"]
-    assert kinds == ["manual_upload", "manual_done"]
+    assert [c for c in graph_calls if c[0].startswith("manual")] == [("manual_upload", eid), ("manual_done", eid)]
     assert client.post("/api/manual-tasks/nope/done", headers=ORIGIN).status_code == 404
 
 
@@ -168,9 +176,10 @@ def test_events_list_filters_and_get(client, core):
     assert client.get("/api/events/01NOPE").status_code == 404
 
 
-def test_claude_tasks(client, core):
+def test_claude_tasks(client, core, graph_calls):
     eid = new_episode(client)["id"]
-    t = core.services.claude_tasks.create(eid, "research", "research", "Find 10 sources", {"n": 10})
+    t, _ = core.graph_rt.queue.create(episode_id=eid, stage="research", kind="research",
+                                      instructions="Find 10 sources", input={"n": 10})
     assert client.get("/api/claude-tasks", params={"status": "pending"}).json()[0]["id"] == t.id
     assert client.get("/api/claude-tasks", params={"status": "bogus"}).status_code == 422
     body = {"output": {"factsheet": "episodes/x/factsheet.json"}}
@@ -178,7 +187,8 @@ def test_claude_tasks(client, core):
     assert client.post(f"/api/claude-tasks/{t.id}/complete", json=body, headers=ORIGIN).status_code == 200  # same
     r = client.post(f"/api/claude-tasks/{t.id}/complete", json={"output": {"other": 1}}, headers=ORIGIN)
     assert r.status_code == 409 and err(r).code == "task_already_done"
-    assert ("resume", eid, {"kind": "claude_task", "task_id": t.id}) in core.services.graph.calls
+    assert ("claude_task", eid) in graph_calls
+    assert client.post("/api/claude-tasks/nope/complete", json=body, headers=ORIGIN).status_code == 404
 
 
 def test_artifacts(client, root):

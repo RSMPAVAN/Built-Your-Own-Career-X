@@ -101,7 +101,7 @@ class EpisodeStore:
                 cost += float(json.loads(p).get("usd") or 0)
             except (ValueError, TypeError):
                 pass
-        le = self.conn.execute("SELECT * FROM events WHERE episode_id=? ORDER BY id DESC LIMIT 1",
+        le = self.conn.execute("SELECT * FROM events WHERE episode_id=? ORDER BY rowid DESC LIMIT 1",
                                (r["id"],)).fetchone()
         return Episode(
             id=r["id"], guest_name=r["guest_name"], format=r["format"], stage=r["stage"], state=r["state"],
