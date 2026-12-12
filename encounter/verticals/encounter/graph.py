@@ -354,6 +354,15 @@ class Nodes:
         return {"stage": "package", "artifacts": {**state.artifacts, "package": pkg}}
 
     def release(self, state: s.EpisodeState) -> dict:
+        if self.real(state):  # M10 builds the release tracker; until then the owner ticks the checklist
+            with self.step(state, "release") as ev:
+                ev.emit("stage.progress", "Release checklist is manual until M10: tick it at the Release gate",
+                        status="warn", payload={"owner_action": "check labels, audio rights and sources before posting"})
+                rel = self.write(ev, self.epath(state, "release.json"),
+                                 {"checklist": {"labels": None, "content_id_safe_audio": None,
+                                                "sources_in_description": None},
+                                  "scheduled_for": None, "manual": True, "stub": False}, "qa-standards")
+            return {"stage": "release", "artifacts": {**state.artifacts, "release": rel}}
         with self.step(state, "release") as ev:
             rel = self.write(ev, self.epath(state, "release.json"),
                              {"checklist": {"labels": True, "content_id_safe_audio": True, "sources_in_description": True},

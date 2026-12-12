@@ -124,8 +124,9 @@ class GraphDriver:
                 same = self.rt.gates.attempt(episode_id, p["gate_id"]) == p.get("attempt", 1)
                 return {"gate_id": p["gate_id"]} if g.status == "decided" and same else None
             if "manual_task_id" in p:
-                return {"manual_task_id": p["manual_task_id"]} \
-                    if self.rt.manual.get(p["manual_task_id"]).status != "requested" else None
+                status = self.rt.manual.get(p["manual_task_id"]).status
+                ok = status == "approved" if p.get("need") == "approved" else status != "requested"
+                return {"manual_task_id": p["manual_task_id"]} if ok else None
             if "job_id" in p:
                 j = self.jobs.get(p["job_id"])
                 return {"job_id": p["job_id"]} if j and j.status in ("done", "failed") else None

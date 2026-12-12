@@ -128,7 +128,8 @@ def wait_manual_approved(rt: GraphRuntime, *, episode_id: str, stage: str, title
     mt = wait_manual(rt, episode_id=episode_id, stage=stage, title=title, prompt=prompt, key=key,
                      reference_paths=reference_paths, kind=kind)
     while need_approval and mt.status != "approved":
-        interrupt({"waiting_on": "owner", "episode_id": episode_id, "manual_task_id": mt.id, "stage": stage})
+        interrupt({"waiting_on": "owner", "episode_id": episode_id, "manual_task_id": mt.id, "stage": stage,
+                   "need": "approved"})  # GraphDriver.ready waits for Done, not just the upload
         mt = rt.manual.get(mt.id)
     return mt
 

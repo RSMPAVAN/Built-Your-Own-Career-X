@@ -80,4 +80,6 @@ def test_real_episode_end_to_end(world, tmp_path):
     for f in ("guest/reference_set/manifest.json", "studio.json", "frames/manifest.json", "out/rough_cut.json",
               "out/package.json"):
         assert json.loads((ed / f).read_text()).get("stub") is False, f
+    rel = json.loads((ed / "release.json").read_text())
+    assert rel["manual"] is True and rel["checklist"]["labels"] is None  # no ticked boxes nobody checked
     assert not rt.log.list(episode_id=EID, type="stage.failed")

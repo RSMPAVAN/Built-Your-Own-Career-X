@@ -196,3 +196,19 @@ def test_qa_failure_regenerates_only_that_shot_with_a_new_seed(world, tmp_path):
     assert talking[1]["items"][0]["seed"] != seed
     shots = json.loads((rt.root / "episodes" / EID / "shots.json").read_text())["shots"]
     assert {sh["status"] for sh in shots} == {"qa_pass"}
+
+
+def test_driver_waits_for_done_when_a_stage_needs_approval(world, tmp_path):
+    from web.api.graph_services import GraphDriver
+
+    rt, _, gpu = world(plates=False)
+    drv = GraphDriver(rt, None, rt.jobs)
+    mt, _ = rt.manual.request(title="plates", prompt="p", episode_id=EID, stage="studio_adapter", key="k1")
+    p = {"waiting_on": "owner", "manual_task_id": mt.id, "need": "approved"}
+    f = tmp_path / "A1_wide.png"
+    cv2.imwrite(str(f), anchor_plate())
+    rt.manual.upload(mt.id, [f])
+    assert drv.ready(EID, p) is None  # uploaded is not enough
+    assert drv.ready(EID, {k: v for k, v in p.items() if k != "need"}) == {"manual_task_id": mt.id}
+    rt.manual.approve(mt.id)
+    assert drv.ready(EID, p) == {"manual_task_id": mt.id}

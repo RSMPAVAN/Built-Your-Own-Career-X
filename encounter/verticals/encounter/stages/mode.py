@@ -1,7 +1,7 @@
 """Stage mode switch (M9): `stub` (placeholder artifacts, no spend) or `real` (the §8 stage bodies).
 
 Resolution order, once per episode:
-1. `GraphRuntime(options={"stage_mode": ...})` (tests, simulate.py): not pinned.
+1. `GraphRuntime(options={"stage_mode": ...})` (tests): not pinned.
 2. Under pytest: `stub` (not pinned, no event; checked before .env so tests never spend).
 3. `ENC_STAGE_MODE=stub|real` in the environment / .env: pinned.
 4. Otherwise `real` when the paid prerequisites exist (ElevenLabs key, NITHYA_VOICE_ID, a GPU
