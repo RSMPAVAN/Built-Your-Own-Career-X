@@ -74,3 +74,4 @@ One commit each; reason in DECISIONS.md. Revert the commit to remove.
 | pbakaus/impeccable: impeccable | pbakaus/impeccable | v4.13.8 (d5d8b7526ed8) | 2026-12-12 |
 | mvanhorn/last30days-skill: last30days | mvanhorn/last30days-skill | 3c8e96b510ef | 2026-12-12 |
 | Panniantong/Agent-Reach: agent-reach | Panniantong/Agent-Reach | 3bf3f00078d3 | 2026-12-12 |
+| JuliusBrussee/caveman: caveman | JuliusBrussee/caveman | c5fea1e0b4f1 | 2026-12-12 |
