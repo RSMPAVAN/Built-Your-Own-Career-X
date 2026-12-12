@@ -99,17 +99,20 @@ export default function TimelinePage() {
   const filtered = columnFilters.length > 0;
 
   const rowRefs = useRef(new Map<string, HTMLButtonElement>());
+  const selRef = useRef(selectedId);
+  selRef.current = selectedId;
   const move = useCallback(
     (d: 1 | -1) => {
       if (!rows.length) return;
-      const i = rows.findIndex((e) => e.id === selectedId);
+      const i = rows.findIndex((e) => e.id === selRef.current);
       const next = rows[Math.max(0, Math.min(rows.length - 1, i < 0 ? 0 : i + d))];
+      selRef.current = next.id; // keypresses faster than a render still advance
       setParam("event", next.id);
       const el = rowRefs.current.get(next.id);
       el?.focus({ preventScroll: true });
       el?.scrollIntoView({ block: "nearest" });
     },
-    [rows, selectedId, setParam],
+    [rows, setParam],
   );
   useJK(move);
 

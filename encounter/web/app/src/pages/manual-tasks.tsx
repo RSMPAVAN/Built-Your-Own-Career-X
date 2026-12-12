@@ -107,7 +107,7 @@ function TaskCard({ task, episodeName, highlighted }: { task: ManualTask; episod
               {upload.isPending ? <Loader2 aria-hidden className="animate-spin" /> : <Upload aria-hidden />}
               {upload.isPending ? "Uploading…" : files.length ? `Upload ${files.length} file${files.length > 1 ? "s" : ""}` : "Upload"}
             </Button>
-            {task.status === "uploaded" && (
+            {task.status === "uploaded" && !upload.isPending && pendingUploads.length === 0 && (
               <Button size="sm" variant="outline" onClick={doDone} disabled={done.isPending} className="max-sm:flex-1">
                 {done.isPending ? <Loader2 aria-hidden className="animate-spin" /> : <CheckCheck aria-hidden />}
                 Approve and resume
