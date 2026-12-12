@@ -44,3 +44,5 @@ Non-gate decisions (dependencies, architecture) use `<date> DECISION <topic> rea
 2026-12-12 DECISION face-model reason="Owner: MediaPipe (landmarks, lip-sync) + face_recognition/dlib (identity vs anchor refs) for QA, free for commercial use; InsightFace rejected (non-commercial model licence)"
 2026-12-12 DECISION logo reason="Owner will supply a transparent Navura logo PNG for the website (dark mode)"
 2026-12-12 project G-UI user=approved claude=approved final=approved agreed=true reason="Owner tested the real site (8787) and the sample site (5173): UI and process look good"
+2026-12-12 M4 G0-watermark user=approve claude=approve final=approve agreed=true reason="All 9 anchor refs cleaned; faint traces only in w02/w04 backgrounds"
+2026-12-12 DECISION first-outfit reason="Owner: first angle-plate set uses the grey blazer (3 refs incl. seated)"

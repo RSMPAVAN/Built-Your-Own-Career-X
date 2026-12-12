@@ -28,3 +28,17 @@ Hashes and the Nithya voice ID are added here when locked (M4 plates at G0, M5 v
 - `assets/locked/brand/logo_mark.png` 0264a136cfe161a7d443458ff4d1121f12cf155f74c2df22ca46e468adcb9244
 
 Anchor refs `w1–w10` (no w6) stay in `assets/raw/` until M4 removes the watermark; angle plates are hashed at G0.
+
+### Anchor refs (watermark removed, approved by owner 2026-12-12; sha256)
+
+Outfits: teal silk saree w01–w02 · rust kurta w03–w04 · maroon saree w05 · maroon embroidered kurta w07 · grey blazer w08–w10 (w08 ≈ w10). First angle-plate set: **grey blazer**.
+
+- `assets/locked/anchor/w01.png` 2847cca199f255c203b73c0d04532b6b1c34b98e5adfeeddec44e19e2e5a3e28
+- `assets/locked/anchor/w02.png` 32db9ce89e3cdcbf80a65685225ec523c527c2d3f524cb806ecdde083c089631
+- `assets/locked/anchor/w03.png` dc6ce0c61da8de831c3c6d3d26e9cc51270adcc88e511de3805d21bdb6065296
+- `assets/locked/anchor/w04.png` de945e1c57a7c0f466272df3183a9a051d6cbaccbce974e303cde9603b21f67d
+- `assets/locked/anchor/w05.png` 299d00db278e1e24978b72a94ae03c80b7a227a95c62e7edeaca2b4f2cd6bc1c
+- `assets/locked/anchor/w07.png` c12d0c01a643ca6559a0aa2324d634810ac931420f21347f83bca85881b2ee38
+- `assets/locked/anchor/w08.png` f2a067d86376ca72c7f210e66393ad8f0aad8a47c681cebd06500de490ba162f
+- `assets/locked/anchor/w09.png` 4ee1286f0123212072d4b35be00265a96092cbd517705c0774bc4468539cf594
+- `assets/locked/anchor/w10.png` f2a067d86376ca72c7f210e66393ad8f0aad8a47c681cebd06500de490ba162f
