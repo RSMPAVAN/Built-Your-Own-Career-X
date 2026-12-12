@@ -20,10 +20,13 @@ Read at the start of every session; update at the end.
 
 ## Waiting on the owner
 - `enc auth set-password` (ENC_PASSWORD_HASH is not a bcrypt hash; needed by M2).
-- `ELEVENLABS_API_KEY` in `.env` is the key's ID, not the key: paste the `sk_…` key (M5).
 - Approve the 3 project MCP servers when Claude Code asks at the next session start.
-- A6 asset files; Sheets web app (M2).
+- Nithya voice files (`nithya_voice_ref.mp4`, `nithya_voice_ref_trim.wav`) → `assets/locked/voice/` before M5; Sheets web app (M2).
+- `.env` / `.env.example`: remove `COLAB_*` lines, `GPU_PROVIDER_ORDER=runpod,kaggle`.
 
 ## GPU providers (2026-12-12)
 - Google Colab removed (owner). GPU order: RunPod first, Kaggle free fallback. Possible third provider: Modal free Starter plan; owner to decide.
 - Work branch renamed to `ENCOUNTER_PODCAST` (owner) and pushed; the old remote branch is left as it was.
+
+## Next: Phase 2 / M1
+Plan: `docs/plans/m1-frontend.md` (brand tokens sampled from the logo). Start at step 1 (scaffold `web/app`).
