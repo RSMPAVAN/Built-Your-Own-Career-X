@@ -87,7 +87,7 @@ export default function DesignPage() {
     <div className="space-y-6">
       <PageHeader title="Design system" description="Every token, component and state on the site. Components are shadcn/ui; tokens live in index.css as CSS variables." className="pb-0" />
       <nav aria-label="Sections" className="flex flex-wrap gap-x-3 gap-y-1 text-[13px]">
-        {SECTIONS.map(([id, label]) => <a key={id} href={`#${id}`} className="text-teal-text underline-offset-4 hover:underline">{label}</a>)}
+        {SECTIONS.map(([id, label]) => <a key={id} href={`#${id}`} className="inline-flex min-h-6 items-center text-teal-text underline-offset-4 hover:underline">{label}</a>)}
       </nav>
 
       <Block id="tokens" title="Tokens">

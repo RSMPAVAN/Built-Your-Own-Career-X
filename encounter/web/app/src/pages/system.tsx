@@ -167,10 +167,10 @@ export default function SystemPage() {
         <Panel title="Channel metrics (weekly, §18.3)">
           <dl className="divide-y">
             <Row label="Subscribers">{formatInt(m.subscribers ?? 0)}</Row>
-            <div className="space-y-1 py-1">
-              <Row label="Long-form watch hours">{formatInt(m.watch_hours ?? 0)} <span className="text-muted-foreground">/ 8,000</span></Row>
-              <Progress value={((m.watch_hours ?? 0) / 8000) * 100} aria-label="Watch hours toward 8,000" className="h-1.5" />
-            </div>
+            <Row label="Long-form watch hours">
+              {formatInt(m.watch_hours ?? 0)} <span className="text-muted-foreground">/ 8,000</span>
+              <Progress value={((m.watch_hours ?? 0) / 8000) * 100} aria-label="Watch hours toward 8,000" className="ml-auto mt-1.5 h-1.5 w-32" />
+            </Row>
             <Row label="Shorts views">{formatInt(m.shorts_views ?? 0)}</Row>
             <Row label="Average view duration">{Math.floor((m.avg_view_duration_s ?? 0) / 60)}:{String(Math.round((m.avg_view_duration_s ?? 0) % 60)).padStart(2, "0")}</Row>
             <Row label="Shorts swipe-away rate">{(m.shorts_swipe_away_pct ?? 0).toFixed(1)}%</Row>

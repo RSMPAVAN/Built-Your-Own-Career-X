@@ -1,5 +1,4 @@
 // Stage bar (§14.6): every node and gate in graph order, coloured by state, labelled for screen readers.
-import { Link } from "react-router";
 import type { StageStatus } from "@/api/types";
 import { isGateId } from "@/api/types";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
@@ -7,7 +6,7 @@ import { STATE_LABELS, stageLabel } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { STATE_STYLE } from "./state";
 
-export function StageBar({ stages, episodeId, compact = false, className }: { stages: StageStatus[]; episodeId?: string; compact?: boolean; className?: string }) {
+export function StageBar({ stages, compact = false, className }: { stages: StageStatus[]; episodeId?: string; compact?: boolean; className?: string }) {
   const doneCount = stages.filter((s) => s.state === "done").length;
   return (
     <div className={cn("w-full", className)}>
@@ -25,23 +24,15 @@ export function StageBar({ stages, episodeId, compact = false, className }: { st
               )}
             />
           );
-          const linkable = gate && episodeId && s.state !== "todo" && !compact;
           return (
             <li key={s.stage} className={cn("h-full", gate ? "flex-[0.6]" : "flex-1")}>
               <Tooltip>
                 <TooltipTrigger asChild>
-                  {linkable ? (
-                    <Link to={`/episodes/${episodeId}/gates/${s.stage}`} aria-label={label} className="block h-full focus-visible:outline-offset-1">
-                      {seg}
-                    </Link>
-                  ) : (
-                    <span className="block h-full" aria-label={label} role="img" tabIndex={compact ? -1 : 0}>
-                      {seg}
-                    </span>
-                  )}
+                  <span className="block h-full" aria-hidden>{seg}</span>
                 </TooltipTrigger>
                 <TooltipContent>{label}</TooltipContent>
               </Tooltip>
+              <span className="sr-only">{label}</span>
             </li>
           );
         })}

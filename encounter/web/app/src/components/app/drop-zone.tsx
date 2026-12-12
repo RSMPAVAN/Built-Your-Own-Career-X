@@ -55,6 +55,7 @@ export function DropZone({
           multiple
           accept={accept}
           className="sr-only"
+          aria-label={label}
           disabled={disabled}
           aria-describedby={hint ? `${id}-hint` : undefined}
           onChange={(e) => {

@@ -39,7 +39,7 @@ export function ErrorState({ error, onRetry, title = "Couldn't load this", class
 
 export function RowsSkeleton({ rows = 4, className }: { rows?: number; className?: string }) {
   return (
-    <div className={cn("space-y-2", className)} aria-busy="true" aria-label="Loading…">
+    <div className={cn("space-y-2", className)} role="status" aria-busy="true" aria-label="Loading…">
       {Array.from({ length: rows }, (_, i) => (
         <Skeleton key={i} className="h-14 w-full" />
       ))}
