@@ -180,28 +180,36 @@ def check_assets() -> tuple[bool, str]:
 
 
 # Part A4 items: (label, how to detect)
+# One skill per A4 pack (the rest of each pack is listed in skills-lock.json).
 SKILL_DIRS = [
-    "web-design-guidelines", "impeccable", "humanizer", "caveman", "last30days",
+    "skill-creator", "frontend-design", "web-design-guidelines", "impeccable",
+    "design-taste-frontend", "ui-ux-pro-max", "humanizer", "hook-generator", "viral-hooks",
+    "copywriting", "last30days", "agent-reach", "hormozi-offer", "caveman", "hyperframes",
 ]
 MCP_SERVERS = ["context7", "playwright", "shadcn"]
-PLUGINS = ["superpowers", "skill-creator", "frontend-design"]
+PLUGINS = ["superpowers"]
 
 
 def check_plugins() -> tuple[bool, str]:
     claude = PROJECT_ROOT / ".claude"
     missing: list[str] = []
     skills = {p.name for p in (claude / "skills").glob("*") if p.is_dir()}
-    missing += [f"skill:{s}" for s in SKILL_DIRS if not any(s in n for n in skills)]
+    missing += [f"skill:{s}" for s in SKILL_DIRS if s not in skills]
+    lock = PROJECT_ROOT / "skills-lock.json"
+    locked = json.loads(lock.read_text()).get("skills", {}) if lock.exists() else {}
+    missing += [f"skill:{s} (in skills-lock.json, not on disk)" for s in locked if s not in skills]
     mcp = PROJECT_ROOT / ".mcp.json"
     servers = json.loads(mcp.read_text()).get("mcpServers", {}) if mcp.exists() else {}
     missing += [f"mcp:{s}" for s in MCP_SERVERS if s not in servers]
     settings = claude / "settings.json"
     enabled = json.loads(settings.read_text()).get("enabledPlugins", {}) if settings.exists() else {}
     missing += [f"plugin:{p}" for p in PLUGINS if not any(k.split("@")[0] == p and v for k, v in enabled.items())]
-    if not any((claude / "agents").glob("*.md")):
-        missing.append("agents")
+    # Agent templates until M3 rewrites them into .claude/agents/<role>.md (§19).
+    templates = PROJECT_ROOT / "verticals/encounter/agents/templates"
+    if not any((claude / "agents").glob("*.md")) and len(list(templates.glob("*.md"))) < 2:
+        missing.append("agent templates")
     n = len(skills)
-    return not missing, f"{n} skills, {len(servers)} MCP servers" + ("" if not missing else "; missing: " + ", ".join(missing))
+    return not missing, f"{n} skills, {len(servers)} MCP servers, {sum(bool(v) for v in enabled.values())} plugins" + ("" if not missing else "; missing: " + ", ".join(missing))
 
 
 CHECKS: list[Check] = [
