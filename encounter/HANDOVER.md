@@ -4,7 +4,7 @@ Read at the start of every session; update at the end.
 
 ## Last session (2026-12-12): Phase 1 setup + M0
 - A3 installs done (Homebrew, `.venv` Python 3.11 with every A3 package, pnpm, Lighthouse, Playwright Chromium).
-- M0 scaffold: layout §3, 15 governance files, `enc` CLI (`doctor`, `auth set-password/new-secret`; later commands stubbed with their milestone), 36 tests green.
+- M0 scaffold: layout §3, 15 governance files, `enc` CLI (`doctor`; later commands stubbed with their milestone), 36 tests green.
 - A4 installed at project scope, each pinned (DEPENDENCIES.md, `skills-lock.json`, `.mcp.json`) and in its own commit (DIFFS.md):
   superpowers plugin; 43 skills from 14 packs; HyperFrames CLI + `render/`; MCPs context7, playwright, shadcn; 20 agent templates in `verticals/encounter/agents/templates/` (moved to `.claude/agents/` in M3).
 - Telemetry off: `DO_NOT_TRACK`, `IMPECCABLE_NO_TELEMETRY`, `HYPERFRAMES_NO_TELEMETRY` in `.claude/settings.json`.
@@ -16,13 +16,12 @@ Read at the start of every session; update at the end.
 - Agent Reach: skill only; its CLI (stealth browser, copies Chrome logins) needs owner approval before install.
 - last30days: no browser cookies or ScrapeCreators sign-up without the owner (C1).
 - Do not use skill-creator's `improve_description.py` (needs ANTHROPIC_API_KEY; CLAUDE.md forbids LLM keys).
-- Phase 1 also done: `.claude/settings.json` allow/ask/deny, `scripts/build_loop.sh <phase>`, `ENC_SESSION_SECRET` regenerated (64 chars).
+- Phase 1 also done: `.claude/settings.json` allow/ask/deny, `scripts/build_loop.sh <phase>`.
 
 ## Waiting on the owner
-- `enc auth set-password` (ENC_PASSWORD_HASH is not a bcrypt hash; needed by M2).
 - Approve the 3 project MCP servers when Claude Code asks at the next session start.
 - Nithya voice files (`nithya_voice_ref.mp4`, `nithya_voice_ref_trim.wav`) → `assets/locked/voice/` before M5; Sheets web app (M2).
-- `.env` / `.env.example`: remove `COLAB_*` lines, `GPU_PROVIDER_ORDER=runpod,kaggle`.
+- `.env` / `.env.example`: remove `COLAB_*` and `ENC_*` lines, `GPU_PROVIDER_ORDER=runpod,kaggle`.
 
 ## GPU providers (2026-12-12)
 - Google Colab removed (owner). GPU order: RunPod first, Kaggle free fallback. Possible third provider: Modal free Starter plan; owner to decide.
@@ -30,3 +29,4 @@ Read at the start of every session; update at the end.
 
 ## Next: Phase 2 / M1
 Plan: `docs/plans/m1-frontend.md` (brand tokens sampled from the logo). Start at step 1 (scaffold `web/app`).
+- No website login (owner, 2026-12-12): no password, sessions or `enc auth`; localhost only + same-origin check (§14.5).

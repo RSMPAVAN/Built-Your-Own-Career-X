@@ -17,7 +17,7 @@ M0 verified 2026-12-12: pytest 36 passed; `enc doctor` green for M0–M1 except 
 ## Phase 1 — Setup (§13)
 - [x] Repo cloned, work branch `ENCOUNTER_PODCAST` (renamed 2026-12-12)
 - [x] A3 installs · [x] A4 plugins/skills/MCPs (pinned, one commit each)
-- [x] `.env` keys present (owner) · [x] `ENC_SESSION_SECRET` from `enc auth new-secret` · [ ] `ENC_PASSWORD_HASH` from `enc auth set-password` (owner, needed by M2)
+- [x] `.env` keys present (owner) · no website login (owner decision 2026-12-12)
 - [x] `.claude/settings.json` allow/ask/deny · [x] `scripts/build_loop.sh` · [x] M0 scaffold
 - [x] `enc doctor` green for everything up to M1 (9 green, 0 red; 2026-12-12)
 - [x] 6 `colab` rules removed from `.claude/settings.json`

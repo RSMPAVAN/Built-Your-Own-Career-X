@@ -9,7 +9,7 @@ description = "The Encounter: AI podcast pipeline (Navura Media)"
 requires-python = ">=3.11,<3.12"
 # Exact versions: requirements.lock. Allowed list: DEPENDENCIES.md.
 dependencies = [
-  "typer", "pydantic", "httpx", "bcrypt", "itsdangerous", "python-ulid",
+  "typer", "pydantic", "httpx", "python-ulid",
   "fastapi", "uvicorn[standard]", "sse-starlette", "jinja2", "python-multipart",
   "langgraph", "langgraph-checkpoint-sqlite", "langchain-core",
   "kaggle", "runpod", "elevenlabs", "huggingface_hub",

@@ -65,7 +65,6 @@ ImageIO==2.38.2
 iniconfig==2.3.1
 inquirerpy==0.3.4
 invoke==3.0.3
-itsdangerous==2.2.0
 Jinja2==3.1.6
 jmespath==1.1.0
 joblib==1.6.0

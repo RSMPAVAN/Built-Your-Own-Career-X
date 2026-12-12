@@ -50,7 +50,7 @@ npm i -g @anthropic-ai/claude-code
 cd ~/navura/encounter && python3.11 -m venv .venv && source .venv/bin/activate
 pip install -U pip
 pip install kaggle runpod elevenlabs huggingface_hub typer pydantic fastapi "uvicorn[standard]" sse-starlette \
-  jinja2 python-multipart itsdangerous bcrypt python-ulid httpx langgraph langgraph-checkpoint-sqlite langchain-core \
+  jinja2 python-multipart python-ulid httpx langgraph langgraph-checkpoint-sqlite langchain-core \
   opencv-python pillow numpy "rembg[cpu]" faster-whisper whisperx yt-dlp demucs auto-editor scenedetect pytest pytest-asyncio
 # Frontend toolchain (Node 22)
 npm i -g pnpm lighthouse
@@ -93,9 +93,6 @@ Telemetry off for every tool that has it (`DO_NOT_TRACK`, `IMPECCABLE_NO_TELEMET
 ## A5. `.env` (never committed; `ENV.template.md` lists names only)
 
 ```
-ENC_USER=owner
-ENC_PASSWORD_HASH=            # enc auth set-password
-ENC_SESSION_SECRET=           # enc auth new-secret
 ELEVENLABS_API_KEY=
 NITHYA_VOICE_ID=              # filled at gate G5 in M5
 RUNPOD_API_KEY=
@@ -226,7 +223,7 @@ encounter/
 │  └─ guests/<guest_slug>/   # refs, voice, reference set, reused forever
 ├─ episodes/<episode_id>/    # one folder per episode (schema §7)
 ├─ navura_core/              # shared by every vertical (§16): events, gates, claude_queue, graph_runtime,
-│                            #   gpu_bridge, cost_ledger, sheets_log, auth, media/, voice/, cli (`enc`)
+│                            #   gpu_bridge, cost_ledger, sheets_log, media/, voice/, cli (`enc`)
 ├─ verticals/encounter/      # this show: schemas.py, stages/, graph.py, agents config, templates
 │                            #   agents/templates/: A4 agent templates until M3 moves them to .claude/agents/
 ├─ gpu_jobs/
@@ -458,7 +455,7 @@ Pages:
 3. **Gate view** — options side by side (images, audio players, video players, text diffs), blind pick buttons, then reveal panel with Claude's reason and a "why" textbox.
 4. **Episode board** — stage status per episode, links to outputs.
 
-Superseded by §14 (login, events, Manual tasks). No LLM calls from the web app: it reads/writes files; Claude Code does the thinking.
+Superseded by §14 (events, Manual tasks). No LLM calls from the web app: it reads/writes files; Claude Code does the thinking.
 
 ---
 
@@ -468,7 +465,7 @@ Superseded by §14 (login, events, Manual tasks). No LLM calls from the web app:
 |---|---|---|
 | **M0** | Scaffold + setup check | Layout §3 (with the `navura_core/` + `verticals/encounter/` split, §16); 15 governance files; `CLAUDE.md` §4; `.gitignore` covers `.env`, `.venv`, `episodes/*/clips`, `*.wav`, `node_modules`; Part A plugins/skills/MCPs installed and pinned; `enc --help` and **`enc doctor`** run; pytest green |
 | **M1** | **Frontend first** | Every page in §14.6 built in React against a **typed mock API** (MSW or fixtures that match the §14.4 OpenAPI contract), including live-timeline simulation, gate flow, Manual tasks upload, System page, light and dark themes, phone layout for gates. Passes the design rules in §20.1: Playwright screenshots of every page at 1440 px and 390 px reviewed by the Design Critic agent (Impeccable + Taste) with zero open findings; Lighthouse accessibility ≥ 95; owner approves the look at gate G-UI |
-| **M2** | **Backend** | FastAPI implements the §14.4 contract exactly (OpenAPI generated, frontend types generated from it); SQLite events + SSE; login (§14.5); Sheets mirror (§15); cost ledger and spend cap; GPU bridge and ElevenLabs client with health checks (stubbed jobs); frontend switched from mocks to the real API with no UI changes; restart-resume works; job queue, pools and scheduler pass the 3-episode test (§23.5); pytest + Playwright end-to-end green |
+| **M2** | **Backend** | FastAPI implements the §14.4 contract exactly (OpenAPI generated, frontend types generated from it); SQLite events + SSE; localhost-only access with the same-origin check (§14.5); Sheets mirror (§15); cost ledger and spend cap; GPU bridge and ElevenLabs client with health checks (stubbed jobs); frontend switched from mocks to the real API with no UI changes; restart-resume works; job queue, pools and scheduler pass the 3-episode test (§23.5); pytest + Playwright end-to-end green |
 | **M3** | **Agents** | LangGraph graph (§14.2) with stub stage nodes; Claude task queue; gate protocol; Manual tasks; agent company (§19): agent files, reviewer nodes, Council at G3/G9/Release; dry run on a stub episode where every agent, reviewer and gate fires once and appears on the timeline and in Sheets; then two stub episodes side by side (§23.5) |
 | **M4** | Lock assets | Only the A6 files used; watermark removed on `w*.png`; angle plates A1–A6, cutaway and empty wide made from `plate_master.png` + anchor refs (via Nano Banana Manual tasks), approved at gate G0, hashed in `CONSTRAINTS.md`; every plate passes the 180-degree, eyeline, mic-placement and light-direction checks (§21.1–21.2) |
 | **M5** | Voices | Nithya's voice designed with ElevenLabs from her clip's style, 3 candidates, owner picks at G5, voice ID locked; 3 English test lines; a 60 s two-speaker dialogue in English; the archive-guest chain (§8, stage 8) runs end to end on one public-domain recording; costs logged |
@@ -490,7 +487,7 @@ Each phase starts only when the previous one is done. At the end of every phase 
 | **0** | Buy and accounts | Owner (browser) | Everything in A1 and A2: ElevenLabs Starter, RunPod $10, Hugging Face token, Kaggle phone-verified + token, Gemini app logged in | Every key copied somewhere safe (not in chat) |
 | **1** | Setup | Claude Code + owner | Repo cloned and the work branch checked out (§2.2); installs A3; plugins/skills/MCPs A4; `.env` A5 (keys asked one at a time); `.claude/settings.json` allow/deny lists; `scripts/build_loop.sh`; M0 scaffold; `enc doctor` | `enc doctor` green for everything up to M1 |
 | **2** | Website (frontend) | Claude Code; owner approves the look | M1: every page against the mock API, design rules §20.1, screenshots, Lighthouse | Owner approves at G-UI |
-| **3** | Backend | Claude Code | M2: API, events + live timeline, login, Google Sheets log (owner pastes `Code.gs` into Apps Script), cost ledger, job queue and pools (§23), GPU bridge stubs | Website runs on the real backend; 3-episode stub test passes |
+| **3** | Backend | Claude Code | M2: API, events + live timeline, Google Sheets log (owner pastes `Code.gs` into Apps Script), cost ledger, job queue and pools (§23), GPU bridge stubs | Website runs on the real backend; 3-episode stub test passes |
 | **4** | Agents | Claude Code | M3: LangGraph graph, agent company (§19), reviews, Council, gates, Manual tasks | Stub episodes run every agent and gate once, visible on the timeline and in Sheets |
 | **5** | Studio lock | Owner (Nano Banana) + Claude Code | M4: watermark removed; angle plates A1–A6, cutaway, empty wide (Manual tasks); 180-degree and continuity checks | Owner approves at G0; plates hashed and locked |
 | **6** | Voices | Claude Code + owner | M5: Nithya's voice designed (3 candidates), archive voice chain tested, 60 s English dialogue | Owner picks Nithya's voice at G5; voice ID locked |
@@ -509,7 +506,7 @@ Each phase starts only when the previous one is done. At the end of every phase 
 
 ---
 
-## 14. Agent graph, event log, tracking website and login (M1 frontend, M2 backend, M3 agents)
+## 14. Agent graph, event log and tracking website (M1 frontend, M2 backend, M3 agents)
 
 This replaces the simpler web app in §11. §11's pages still exist, now inside this site.
 
@@ -524,7 +521,7 @@ This replaces the simpler web app in §11. §11's pages still exist, now inside 
 | Backend API | **FastAPI** + Uvicorn | REST + Server-Sent Events (SSE). Binds to `127.0.0.1:8787` only |
 | Event store | **SQLite** (`data/encounter.db`, WAL mode) | Append-only `events` table + tables for episodes, gates and claude_tasks |
 | Website | **React + TypeScript + Vite**, **Tailwind CSS**, **shadcn/ui** (Radix primitives), **TanStack Query** (server state), **TanStack Table** (event lists), `EventSource` for live SSE, **lucide** icons, **Inter** font. Served by FastAPI in production build; `pnpm dev` while building | Pages in §14.6; design rules in §20 |
-| Auth | Single user, session cookie | §14.5 |
+| Access | No login (owner decision): localhost only + same-origin check | §14.5 |
 
 ### 14.2 Graph
 
@@ -549,7 +546,6 @@ Every node runs inside one wrapper, `with step(episode_id, stage) as ev:`, that 
 
 | Type | When |
 |---|---|
-| `auth.login` / `auth.logout` / `auth.failed` | Login page |
 | `episode.created` | Brief saved |
 | `stage.started` / `stage.progress` / `stage.completed` / `stage.failed` | Node wrapper |
 | `data.handoff` | A node passes an artifact to the next: `{from, to, path, bytes, sha256, schema}` |
@@ -564,11 +560,10 @@ Every node runs inside one wrapper, `with step(episode_id, stage) as ev:`, that 
 
 Never put secrets, tokens or passwords in an event.
 
-### 14.4 API (all under `/api`, all need the session cookie except login and health)
+### 14.4 API (all under `/api`; no login, see §14.5)
 
 | Method + path | Does |
 |---|---|
-| `POST /auth/login` · `POST /auth/logout` · `GET /auth/me` | Session |
 | `GET /health` | Liveness, DB, RunPod and Kaggle reachable, ElevenLabs key valid, disk free, spend today vs cap |
 | `POST /episodes` | Create from a brief (form or voice), start the graph thread |
 | `GET /episodes` · `GET /episodes/{id}` | List and detail, with current stage and state |
@@ -582,44 +577,42 @@ Never put secrets, tokens or passwords in an event.
 | `GET /events?episode_id=&since=&type=` | History |
 | `GET /events/stream?episode_id=` | Live SSE feed |
 | `GET /claude-tasks?status=pending` · `POST /claude-tasks/{id}/complete` | Queue (the CLI uses these too) |
-| `GET /artifacts/{episode_id}/{path}` | Authenticated file serving (images, audio, video, JSON) |
+| `GET /artifacts/{episode_id}/{path}` | File serving (images, audio, video, JSON), only inside `episodes/` and `library/` |
 
-### 14.5 Login (single user now, multi-user later)
+### 14.5 Access (no login — owner decision, 2026-12-12)
 
-- `.env`: `ENC_USER`, `ENC_PASSWORD_HASH` (bcrypt, made with `enc auth set-password`), `ENC_SESSION_SECRET`.
-- Signed `HttpOnly`, `SameSite=Strict` session cookie, 12-hour expiry. 5 failed logins → 15-minute lockout. CSRF token on every POST from the site.
-- Server binds to `127.0.0.1` only. For phone access later: Cloudflare Tunnel plus Cloudflare Access (free tier) in front, never an open port.
-- **Future multi-user:** add a `users` table and a `owner_id` on episodes. Keep every query filtered by the current user from day 1, so the change is small.
+- **No password, no login page, no session.** The owner is the only user, on their own Mac.
+- The server binds to `127.0.0.1` only, so nothing outside the Mac can reach it.
+- **Same-origin check** (protects against other websites in the same browser calling `localhost`): every request that changes something (`POST`, `PUT`, `DELETE`) must carry an `Origin` header equal to the site's own (`http://127.0.0.1:8787`, or the Vite dev server in development); the server also rejects any `Host` other than `127.0.0.1:8787` / `localhost:8787` (DNS-rebinding guard). No cookies, no tokens; the owner never sees it.
+- For phone access later: Cloudflare Tunnel with Cloudflare Access (free tier) in front, which brings its own sign-in; never an open port.
+- **Future multi-user (client mode, §16.2):** add login then, plus a `users` table and an `owner_id` on episodes.
 
 ### 14.6 Website pages
 
-1. **Login**
-2. **Episodes** — cards with the current stage, the last event and a Run button.
-3. **New episode** — the intake form from §7.2: typed fields, a mic button per field, a "Speak the full brief" recorder and uploads.
-4. **Episode timeline** (main screen) — a live vertical event feed (SSE), filterable by stage, type and actor. Click an event to see its JSON payload and to preview its artifacts inline (image, audio, video, JSON, diff). A stage bar on top shows done, running, waiting for you, waiting for Claude, and failed.
-5. **Gate** — options side by side, blind pick, then the reveal panel, the "why" box, Claude's reply when it arrives, and Decide.
-6. **Claude tasks** — pending and done tasks with their inputs and outputs. This is also how you see what Claude Code is working on.
-7. **Manual tasks** — Nano Banana jobs: prompt with a copy button, reference images to download, a drop zone to upload results (several at once), and a status. Upload resumes the paused graph (`interrupt()` → `Command(resume=…)`). Events: `manual.requested`, `manual.uploaded`, `manual.approved`. Also used for anything else only the owner can do.
-8. **System** — health, GPU seconds and $ spent today and this week vs the cap (from `gpu.*` and `cost.*` events), ElevenLabs credits left, disk use, last errors, and the channel metrics in §18.3.
+1. **Episodes** — cards with the current stage, the last event and a Run button.
+2. **New episode** — the intake form from §7.2: typed fields, a mic button per field, a "Speak the full brief" recorder and uploads.
+3. **Episode timeline** (main screen) — a live vertical event feed (SSE), filterable by stage, type and actor. Click an event to see its JSON payload and to preview its artifacts inline (image, audio, video, JSON, diff). A stage bar on top shows done, running, waiting for you, waiting for Claude, and failed.
+4. **Gate** — options side by side, blind pick, then the reveal panel, the "why" box, Claude's reply when it arrives, and Decide.
+5. **Claude tasks** — pending and done tasks with their inputs and outputs. This is also how you see what Claude Code is working on.
+6. **Manual tasks** — Nano Banana jobs: prompt with a copy button, reference images to download, a drop zone to upload results (several at once), and a status. Upload resumes the paused graph (`interrupt()` → `Command(resume=…)`). Events: `manual.requested`, `manual.uploaded`, `manual.approved`. Also used for anything else only the owner can do.
+7. **System** — health, GPU seconds and $ spent today and this week vs the cap (from `gpu.*` and `cost.*` events), ElevenLabs credits left, disk use, last errors, and the channel metrics in §18.3.
 
 ### 14.7 CLI additions
 
 ```
 enc web                      # start the API and website on 127.0.0.1:8787
-enc auth set-password        # write the bcrypt hash to .env
 enc claude next              # print the oldest pending Claude task (JSON + instructions)
 enc claude done <task_id> <result.json>
 enc events tail [--episode]  # live events in the terminal
 enc graph run <episode_id>   # the same as the Run button
 enc doctor                   # setup and health check (Part A9)
-enc auth new-secret          # create ENC_SESSION_SECRET
 enc gpu status               # running pods, today's spend
 enc gpu stop-all             # kill switch: stop every RunPod pod now
 ```
 
 ### 14.8 Dependencies to add (DEPENDENCIES.md)
 
-`langgraph`, `langgraph-checkpoint-sqlite`, `langchain-core`, `langchain-groq` (optional), `fastapi`, `uvicorn[standard]`, `sse-starlette`, `itsdangerous`, `bcrypt`, `python-ulid`, `jinja2`, `python-multipart`, `httpx` (Sheets writer and tests); `gspread` and `google-auth` only if the optional service-account writer is used.
+`langgraph`, `langgraph-checkpoint-sqlite`, `langchain-core`, `langchain-groq` (optional), `fastapi`, `uvicorn[standard]`, `sse-starlette`, `python-ulid`, `jinja2`, `python-multipart`, `httpx` (Sheets writer and tests); `gspread` and `google-auth` only if the optional service-account writer is used.
 
 ---
 
@@ -678,8 +671,8 @@ The Encounter is vertical 1 of 10. Everything not specific to podcasts goes into
 ```
 navura_core/        # shared by every vertical
   events.py  gates.py  claude_queue.py  graph_runtime.py  sheets_log.py
-  gpu_bridge.py  cost_ledger.py  auth.py  media/ (ffmpeg, upscale, watermark)
-  voice/ (yt-dlp, demucs, whisper, clone)  web/ (site shell, timeline, gate UI, login)
+  gpu_bridge.py  cost_ledger.py  media/ (ffmpeg, upscale, watermark)
+  voice/ (yt-dlp, demucs, whisper, clone)  web/ (site shell, timeline, gate UI)
 verticals/
   encounter/        # this spec: stages, schemas, skills, GPU job scripts, templates
   <next_vertical>/  # same shape
@@ -698,7 +691,7 @@ Wherever this spec says `encounter/<module>` for a shared piece (events, gates, 
 | Platform toggles at upload | Packaging writes a checklist per platform into `post_copy.md`, including YouTube's altered or synthetic content setting, so uploads follow each platform's current rules and reach isn't throttled | M10 |
 | Analytics loop | After posting, pull views and watch time at 48 hours (manually at first, YouTube Analytics API later) into the release tracker; after 4 weeks, re-rank posting slots from real data | after M10 |
 | Upload automation | YouTube Data API upload with schedule time from the release tracker (free quota); Instagram stays manual until a supported route is chosen | later |
-| Client mode | Multi-user login (§14.5), per-client workspaces, client gate view (they approve gates 3, 9 and 10 only), invoice row in Sheets | later |
+| Client mode | Login added then (§14.5), multi-user, per-client workspaces, client gate view (they approve gates 3, 9 and 10 only), invoice row in Sheets | later |
 
 ---
 
@@ -867,7 +860,7 @@ Subagents share the same Claude Pro limit. So: the Council runs at 3 gates only;
 ### 20.2 Backend
 
 - Contract first: the OpenAPI schema is the source of truth; frontend types are generated from it; breaking changes need a version bump.
-- Every endpoint: input validation (pydantic), auth check, structured error (`code`, `message`, `hint`), an event, and a test.
+- Every endpoint: input validation (pydantic), same-origin check on writes, structured error (`code`, `message`, `hint`), an event, and a test.
 - Idempotent writes (request IDs), no blocking calls in request handlers (long work goes to the graph or GPU bridge), timeouts and retries with backoff on every external call (ElevenLabs, RunPod, Kaggle, Sheets).
 - Structured JSON logs; secrets never logged; `enc doctor` covers every dependency.
 
@@ -936,7 +929,7 @@ These close the gaps that make AI video look fake or illogical. QA & Standards a
 - **Reproducible:** model weights pinned by Hugging Face revision; the RunPod job image pinned by digest; seeds and model versions stored with every clip; Python and Node dependencies locked.
 - **Content-addressed cache:** every generated artifact is keyed by a hash of its inputs and settings, so nothing is generated twice and a re-run after a crash costs nothing.
 - **Local resource limits (16 GB Mac):** one heavy local job at a time (a job semaphore); audio models that don't fit move to RunPod; the dev server and Playwright aren't run during heavy audio jobs.
-- **Security:** API bound to `127.0.0.1`; `/artifacts` refuses path traversal and serves only files inside `episodes/` and `library/`; uploads checked for type and size; the Sheets secret and session secret rotated with `enc auth new-secret`.
+- **Security:** API bound to `127.0.0.1`; `/artifacts` refuses path traversal and serves only files inside `episodes/` and `library/`; uploads checked for type and size; same-origin and Host checks on every write (§14.5); the Sheets secret is rotated by changing it in `.env` and Script Properties together.
 - **CI:** GitHub Actions (free) runs pytest, the frontend build, type checks and a Playwright smoke test on every push to the work branch (§2.2); GPU jobs are tested with recorded fixtures.
 - **Observability:** every request and job carries a correlation ID shown on the timeline; failures show the exact failing step, input hashes and log tail.
 

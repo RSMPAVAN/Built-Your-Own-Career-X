@@ -141,19 +141,6 @@ def check_runpod() -> tuple[bool, str]:
     return True, "key valid, SSH key present, network volume found"
 
 
-def check_login_keys() -> tuple[bool, str]:
-    env = read_env()
-    missing = [k for k in ("ENC_USER", "ENC_PASSWORD_HASH", "ENC_SESSION_SECRET") if not env.get(k)]
-    if missing:
-        return False, "missing: " + ", ".join(missing)
-    h = env["ENC_PASSWORD_HASH"]
-    if not (h.startswith(("$2a$", "$2b$", "$2y$")) and len(h) == 60):
-        return False, "ENC_PASSWORD_HASH is not a bcrypt hash: run `enc auth set-password`"
-    if len(env["ENC_SESSION_SECRET"]) < 32:
-        return False, "ENC_SESSION_SECRET too short: run `enc auth new-secret`"
-    return True, "user, bcrypt hash and session secret present"
-
-
 def check_kaggle() -> tuple[bool, str]:
     token = Path.home() / ".kaggle" / "kaggle.json"
     if token.exists():
@@ -230,7 +217,6 @@ CHECKS: list[Check] = [
     Check("gh auth", 0, check_gh_auth),
     Check("Disk free > 100 GB", 0, check_disk),
     Check("Plugins / skills / MCPs (A4)", 0, check_plugins),
-    Check(".env login keys (ENC_*)", 2, check_login_keys),
     Check("Sheets web app", 2, check_sheets),
     Check("Assets (A6)", 4, check_assets),
     Check("HF token", 5, _env_keys("HF_TOKEN")),

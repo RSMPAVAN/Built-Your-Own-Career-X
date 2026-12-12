@@ -20,12 +20,12 @@ Lives in `web/app/`. `pnpm dev` while building; FastAPI serves the build from M2
 ## Steps (each a commit; tests first where logic exists)
 1. Scaffold `web/app` (Vite React TS), Tailwind, shadcn init, Inter, tokens as CSS variables, light/dark.
 2. API contract: `src/api/types.ts` from §14.3/§14.4 (Episode, Event, Gate, ClaudeTask, ManualTask,
-   Health) + `src/api/client.ts` (fetch + CSRF header). The same types become generated-from-OpenAPI in M2.
+   Health) + `src/api/client.ts` (plain fetch; no login, §14.5). The same types become generated-from-OpenAPI in M2.
 3. Mock layer: MSW handlers + realistic fixtures (2–3 episodes at different stages, IST times,
    real-looking costs) + an SSE simulator emitting events every few seconds.
 4. App shell: sidebar nav, top bar (live/reconnecting dot, running pods, today's spend vs cap),
    theme toggle, keyboard shortcuts (`g e`, `g t`, `/`, `j/k`), toasts.
-5. Pages: Login → Episodes (lanes, waiting-on, Run) → New episode (§7.2 form, mic buttons,
+5. Pages (no login page): Episodes (lanes, waiting-on, Run) → New episode (§7.2 form, mic buttons,
    uploads) → Timeline (stage bar, SSE feed, filters, payload + artifact preview) → Gate
    (options, blind pick, reveal, why, reply, decide; 390 px) → Gate inbox → Claude tasks →
    Manual tasks (prompt copy, refs, drop zone) → System (health, spend, slots, metrics) → `/design`.

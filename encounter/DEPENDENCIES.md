@@ -31,8 +31,6 @@ Only what is listed here may be installed (CLAUDE.md). Ask the owner before addi
 | sse-starlette | 3.7.1 |
 | jinja2 | 3.1.6 |
 | python-multipart | 0.0.34 |
-| itsdangerous | 2.2.0 |
-| bcrypt | 5.1.0 |
 | python-ulid | 4.2.0 |
 | httpx | 0.29.0 |
 | langgraph | 1.3.3 |
@@ -51,6 +49,7 @@ Only what is listed here may be installed (CLAUDE.md). Ask the owner before addi
 | pytest | 9.2.0 |
 | pytest-asyncio | 1.5.0 |
 | langchain-groq | _allowed, not installed (optional, off by default)_ |
+| bcrypt | _not a direct dependency (no login); stays as paramiko's dependency_ |
 | gspread, google-auth | _allowed only if the service-account Sheets writer is used_ |
 
 Later, by milestone: DeepFilterNet, VoiceFixer, F5-TTS, Chatterbox, IndicF5 (M5); LivePortrait (M8); AudioSR, Seed-VC, InfiniteTalk/Wan2GP, Qwen-Image-Edit, Real-ESRGAN in the RunPod image (M6).

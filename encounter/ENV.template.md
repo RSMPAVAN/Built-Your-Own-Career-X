@@ -3,9 +3,6 @@
 Names only. Values live in `.env` (gitignored) and `~/.kaggle/kaggle.json`. Never commit a value.
 
 ```
-ENC_USER=  
-ENC_PASSWORD_HASH=  # enc auth set-password
-ENC_SESSION_SECRET=  # enc auth new-secret
 ELEVENLABS_API_KEY=  
 NITHYA_VOICE_ID=  # filled at gate G5 in M5
 RUNPOD_API_KEY=  

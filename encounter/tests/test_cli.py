@@ -1,8 +1,8 @@
-"""`enc --help`, `enc doctor`, auth helpers and the .env writer."""
+"""`enc --help`, `enc doctor` and the .env writer."""
 
 from typer.testing import CliRunner
 
-from navura_core import auth, doctor
+from navura_core import doctor
 from navura_core.cli import app
 from navura_core.envfile import read_env, set_env_value
 
@@ -12,8 +12,14 @@ runner = CliRunner()
 def test_help_lists_commands():
     r = runner.invoke(app, ["--help"])
     assert r.exit_code == 0
-    for cmd in ["doctor", "auth", "claude", "events", "graph", "gpu", "web", "gate"]:
+    for cmd in ["doctor", "claude", "events", "graph", "gpu", "web", "gate"]:
         assert cmd in r.output
+
+
+def test_no_login_command():
+    # Owner decision 2026-12-12: the website has no login (spec §14.5).
+    r = runner.invoke(app, ["auth", "--help"])
+    assert r.exit_code != 0
 
 
 def test_doctor_runs_offline():
@@ -37,28 +43,13 @@ def test_broken_check_does_not_crash(monkeypatch):
     assert res.status == doctor.RED and "secret-value" not in res.detail
 
 
-def test_password_hash_roundtrip():
-    h = auth.hash_password("correct horse")
-    assert auth.verify_password("correct horse", h)
-    assert not auth.verify_password("wrong", h)
-
-
 def test_set_env_value_keeps_other_lines(tmp_path):
+    # Used in M5 to write NITHYA_VOICE_ID after gate G5.
     p = tmp_path / ".env"
-    p.write_text("A=1\nENC_SESSION_SECRET=  # enc auth new-secret\nB=\"two words\"\n")
-    set_env_value("ENC_SESSION_SECRET", "s3", p)
+    p.write_text("A=1\nNITHYA_VOICE_ID=  # filled at gate G5\nB=\"two words\"\n")
+    set_env_value("NITHYA_VOICE_ID", "v123", p)
     set_env_value("NEW", "x", p)
     env = read_env(p)
-    assert env == {"A": "1", "ENC_SESSION_SECRET": "s3", "B": "two words", "NEW": "x"}
-    assert "# enc auth new-secret" in p.read_text()
+    assert env == {"A": "1", "NITHYA_VOICE_ID": "v123", "B": "two words", "NEW": "x"}
+    assert "# filled at gate G5" in p.read_text()
     assert oct(p.stat().st_mode & 0o777) == "0o600"
-
-
-def test_login_keys_reject_plain_password(tmp_path, monkeypatch):
-    env = tmp_path / ".env"
-    env.write_text("ENC_USER=owner\nENC_PASSWORD_HASH=hunter2\nENC_SESSION_SECRET=" + "x" * 64 + "\n")
-    monkeypatch.setattr(doctor, "read_env", lambda: read_env(env))
-    ok, detail = doctor.check_login_keys()
-    assert not ok and "bcrypt" in detail and "hunter2" not in detail
-    set_env_value("ENC_PASSWORD_HASH", auth.hash_password("pw"), env)
-    assert doctor.check_login_keys()[0]
