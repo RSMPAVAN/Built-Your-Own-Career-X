@@ -1,0 +1,241 @@
+@import "tailwindcss";
+@import "tw-animate-css";
+
+@custom-variant dark (&:is(.dark *));
+
+/*
+ * Navura tokens (spec §20.1, plan m1-frontend.md).
+ * Logo teal #37b4aa is for accents, rings and the logo only (2.6:1 on white).
+ * Text and buttons use #1f7a73 (light) and #5ccdc2 (dark). Gold is a sparing accent
+ * for "your turn" and the user's pick, never body text.
+ * Neutrals are warm greys sampled near the logo backdrop #e4e2dd.
+ */
+:root {
+  color-scheme: light;
+  --radius: 0.375rem;
+
+  --background: #fbfaf8;
+  --foreground: #1d1c1a;
+  --card: #ffffff;
+  --card-foreground: #1d1c1a;
+  --popover: #ffffff;
+  --popover-foreground: #1d1c1a;
+  --primary: #1f7a73;
+  --primary-foreground: #ffffff;
+  --secondary: #f1efeb;
+  --secondary-foreground: #1d1c1a;
+  --muted: #f1efeb;
+  --muted-foreground: #66625b;
+  --accent: #eceae5;
+  --accent-foreground: #1d1c1a;
+  --destructive: #b42318;
+  --destructive-foreground: #ffffff;
+  --border: #e4e2dd;
+  --input: #d9d6cf;
+  --ring: #37b4aa;
+
+  --brand: #37b4aa;
+  --teal-text: #1f7a73;
+  --teal-soft: #e3f3f1;
+  --gold: #c5ab5c;
+  --gold-foreground: #2a2414;
+  --gold-soft: #f6f0dc;
+  --gold-text: #7a6322;
+  --warn: #9a4a06;
+  --warn-soft: #fdf0e1;
+  --danger-soft: #fdecea;
+  --ok: #1f7a73;
+
+  --state-done: #1f7a73;
+  --state-running: #37b4aa;
+  --state-owner: #c5ab5c;
+  --state-claude: #8a857c;
+  --state-gpu: #c2620e;
+  --state-failed: #b42318;
+  --state-todo: #e4e2dd;
+
+  --sidebar: #f4f3f0;
+  --sidebar-foreground: #3a3833;
+  --sidebar-primary: #1f7a73;
+  --sidebar-primary-foreground: #ffffff;
+  --sidebar-accent: #e9e7e2;
+  --sidebar-accent-foreground: #1d1c1a;
+  --sidebar-border: #e4e2dd;
+  --sidebar-ring: #37b4aa;
+
+  --chart-1: #1f7a73;
+  --chart-2: #c5ab5c;
+  --chart-3: #8a857c;
+  --chart-4: #c2620e;
+  --chart-5: #37b4aa;
+}
+
+.dark {
+  color-scheme: dark;
+  --background: #151513;
+  --foreground: #ecebe7;
+  --card: #1c1c1a;
+  --card-foreground: #ecebe7;
+  --popover: #1f1f1d;
+  --popover-foreground: #ecebe7;
+  --primary: #5ccdc2;
+  --primary-foreground: #0d2a27;
+  --secondary: #262523;
+  --secondary-foreground: #ecebe7;
+  --muted: #232220;
+  --muted-foreground: #a5a199;
+  --accent: #2a2926;
+  --accent-foreground: #ecebe7;
+  --destructive: #f2786c;
+  --destructive-foreground: #2a0c08;
+  --border: #2d2c29;
+  --input: #3a3935;
+  --ring: #37b4aa;
+
+  --brand: #37b4aa;
+  --teal-text: #5ccdc2;
+  --teal-soft: #15302d;
+  --gold: #c5ab5c;
+  --gold-foreground: #2a2414;
+  --gold-soft: #2e2817;
+  --gold-text: #d9c27c;
+  --warn: #f0a85a;
+  --warn-soft: #33230f;
+  --danger-soft: #3a1714;
+  --ok: #5ccdc2;
+
+  --state-done: #2c7a74;
+  --state-running: #5ccdc2;
+  --state-owner: #c5ab5c;
+  --state-claude: #8f8a81;
+  --state-gpu: #e08a3c;
+  --state-failed: #f2786c;
+  --state-todo: #3a3935;
+
+  --sidebar: #191917;
+  --sidebar-foreground: #d4d2cc;
+  --sidebar-primary: #5ccdc2;
+  --sidebar-primary-foreground: #0d2a27;
+  --sidebar-accent: #262523;
+  --sidebar-accent-foreground: #ecebe7;
+  --sidebar-border: #2a2926;
+  --sidebar-ring: #37b4aa;
+}
+
+@theme inline {
+  --font-sans: "Inter Variable", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: ui-monospace, "SF Mono", Menlo, monospace;
+
+  --radius-sm: calc(var(--radius) - 2px);
+  --radius-md: var(--radius);
+  --radius-lg: calc(var(--radius) + 2px);
+  --radius-xl: calc(var(--radius) + 4px);
+
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-destructive-foreground: var(--destructive-foreground);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+
+  --color-brand: var(--brand);
+  --color-teal-text: var(--teal-text);
+  --color-teal-soft: var(--teal-soft);
+  --color-gold: var(--gold);
+  --color-gold-foreground: var(--gold-foreground);
+  --color-gold-soft: var(--gold-soft);
+  --color-gold-text: var(--gold-text);
+  --color-warn: var(--warn);
+  --color-warn-soft: var(--warn-soft);
+  --color-danger-soft: var(--danger-soft);
+  --color-ok: var(--ok);
+
+  --color-state-done: var(--state-done);
+  --color-state-running: var(--state-running);
+  --color-state-owner: var(--state-owner);
+  --color-state-claude: var(--state-claude);
+  --color-state-gpu: var(--state-gpu);
+  --color-state-failed: var(--state-failed);
+  --color-state-todo: var(--state-todo);
+
+  --color-sidebar: var(--sidebar);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-sidebar-primary: var(--sidebar-primary);
+  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+  --color-sidebar-accent: var(--sidebar-accent);
+  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+  --color-sidebar-border: var(--sidebar-border);
+  --color-sidebar-ring: var(--sidebar-ring);
+
+  --color-chart-1: var(--chart-1);
+  --color-chart-2: var(--chart-2);
+  --color-chart-3: var(--chart-3);
+  --color-chart-4: var(--chart-4);
+  --color-chart-5: var(--chart-5);
+
+  --animate-slide-in: slide-in 220ms cubic-bezier(0.16, 1, 0.3, 1);
+  --animate-highlight: highlight 2400ms ease-out;
+  @keyframes slide-in {
+    from { opacity: 0; transform: translateY(-6px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+  @keyframes highlight {
+    from { background-color: var(--teal-soft); }
+    to { background-color: transparent; }
+  }
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+  html {
+    -webkit-tap-highlight-color: transparent;
+    text-size-adjust: 100%;
+  }
+  @media (pointer: fine) {
+    html { overscroll-behavior: none; }
+  }
+  body {
+    @apply bg-background text-foreground antialiased;
+    font-feature-settings: "cv11", "ss01";
+    font-size: 14px;
+    line-height: 1.45;
+    touch-action: manipulation;
+  }
+  ::selection {
+    background: color-mix(in srgb, var(--brand) 30%, transparent);
+  }
+  :focus-visible {
+    outline: 2px solid var(--ring);
+    outline-offset: 2px;
+  }
+  h1, h2, h3 {
+    text-wrap: balance;
+    font-weight: 500;
+  }
+  .tnum {
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 1ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 1ms !important;
+  }
+}
