@@ -43,11 +43,15 @@ RECURSION_LIMIT = 500
 class GraphRuntime:
     def __init__(self, vertical: str = "encounter", *, db_path: Path | str | None = None,
                  root: Path | str = PROJECT_ROOT, decisions_path: Path | str | None = None,
-                 options: dict[str, Any] | None = None):
+                 options: dict[str, Any] | None = None, log: EventLog | None = None, jobs: Any = None):
+        """`log`: share the process's EventLog (and its connection) so SSE and the Sheets mirror see
+        graph events; `jobs`: the scheduler's JobQueue, needed by `wait_job`."""
         self.db_path = Path(db_path) if db_path else DEFAULT_DB
         self.root = Path(root)
-        self.conn = connect(self.db_path)
-        self.log = EventLog(self.conn)
+        self._own_conn = log is None
+        self.conn = log.conn if log is not None else connect(self.db_path)
+        self.log = log if log is not None else EventLog(self.conn)
+        self.jobs = jobs
         self.queue = ClaudeQueue(self.conn, self.log)
         self.gates = GateStore(self.conn, self.log, self.root, decisions_path=decisions_path, queue=self.queue)
         self.manual = ManualTasks(self.conn, self.log, self.root)
@@ -60,7 +64,8 @@ class GraphRuntime:
 
     def close(self) -> None:
         self._ckpt_conn.close()
-        self.conn.close()
+        if self._own_conn:
+            self.conn.close()
 
     # ---- paths ------------------------------------------------------------------
     def episode_dir(self, episode_id: str) -> Path:
@@ -237,6 +242,22 @@ def run_gate(rt: GraphRuntime, *, episode_id: str, gate_id: str, attempt: int, o
         gate = rt.gates.get(episode_id, gate_id)
     d = rt.gates.decision(episode_id, gate_id)
     return gate.final, d.note if d else None
+
+
+def wait_job(rt: GraphRuntime, *, episode_id: str, stage: str, kind: str, pool: str, key: str,
+             payload: dict[str, Any] | None = None, estimate_usd: float = 0.0):
+    """Queue (once, on `key`) a scheduler job in `pool` and pause until it is done or failed for good.
+    GPU work goes through here so the scheduler's slots, the spend cap and restart-resume apply;
+    the API resumes the graph when the job ends. Returns the finished `jobs.Job`."""
+    if rt.jobs is None:
+        raise RuntimeError("wait_job needs GraphRuntime(jobs=JobQueue(...)) (the API process provides it)")
+    job = rt.jobs.enqueue(kind, pool, episode_id=episode_id, payload=payload or {}, idempotency_key=key,
+                          estimate_usd=estimate_usd)
+    while job.status not in ("done", "failed"):
+        interrupt({"waiting_on": "gpu" if pool == "gpu" else "job", "episode_id": episode_id,
+                   "job_id": job.id, "kind": kind, "stage": stage})
+        job = rt.jobs.get(job.id)
+    return job
 
 
 def brief_of(rt: GraphRuntime, path: str) -> Brief:

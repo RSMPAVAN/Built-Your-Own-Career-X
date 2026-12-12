@@ -31,7 +31,7 @@ from navura_core.artifacts import UnsafePath, resolve_artifact, safe_join
 from navura_core.contract import (ClaudeTask, ClaudeTaskComplete, Episode, EpisodeCreate, Event, Gate,
                                   GateDecide, GatePick, GateWhy, Health, ManualTask, Transcript)
 from navura_core.cost_ledger import CostLedger
-from navura_core.db import connect
+from navura_core.db import connect_shared
 from navura_core.disk import disk_status
 from navura_core.elevenlabs_client import ElevenLabsClient
 from navura_core.envfile import PROJECT_ROOT
@@ -44,7 +44,7 @@ from navura_core.security import ALLOWED_HOSTS, ALLOWED_ORIGINS, WRITE_METHODS, 
 from navura_core.sheets_log.writer import SheetsWriter
 from web.api.context import correlation_id, set_correlation_id
 from web.api.errors import ERROR_RESPONSES, ApiException, error_response, install
-from web.api.services import Services, check_upload, local_services
+from web.api.services import FasterWhisperTranscriber, Services, check_upload
 
 log = logging.getLogger("navura.api")
 
@@ -67,6 +67,11 @@ class Settings:
     max_upload_bytes: int = 200 * 1024 * 1024
     allowed_hosts: frozenset[str] = ALLOWED_HOSTS
     allowed_origins: frozenset[str] = ALLOWED_ORIGINS
+    vertical: str = "encounter"
+    decisions_path: Path | None = None  # default: <root>/DECISIONS.md (tests use a tmp root)
+    graph_inline: bool = False  # advance the graph inside the request instead of the scheduler
+    scheduler_poll_s: float = 0.5
+    shutdown_wait_s: float = 30.0
 
 
 @dataclass
@@ -85,7 +90,9 @@ class Core:
     sheets: SheetsWriter
     eleven: ElevenLabsClient
     services: Services
+    graph_rt: Any = None  # navura_core.graph_runtime.GraphRuntime (one per process)
     doctor: Callable[[], list[Any]] | None = None
+    loop: Any = None  # the server's event loop, once the lifespan has started
     _cache: dict[str, tuple[float, Any]] = field(default_factory=dict)
 
     def cached(self, key: str, ttl: float, fn: Callable[[], Any]) -> Any:
@@ -104,14 +111,16 @@ class Core:
 def build_core(settings: Settings, services: Services | None = None, **overrides: Any) -> Core:
     env = settings.env if settings.env is not None else load_env()
     root = Path(settings.root)
-    conn = connect(settings.db_path or root / "data" / "encounter.db")
+    db_path = Path(settings.db_path or root / "data" / "encounter.db")
+    conn = connect_shared(db_path)  # one connection for the whole process (API, scheduler, graph, SSE)
     log_ = overrides.pop("log", None) or EventLog(conn)
     episodes = EpisodeStore(conn, root)
     from navura_core.security import env_float
 
     ledger = overrides.pop("ledger", None) or CostLedger(log_, cap_usd=env_float(env, "SPEND_CAP_USD_PER_DAY", 3.0))
     queue = JobQueue(conn)
-    scheduler = overrides.pop("scheduler", None) or Scheduler(queue, {}, slots=slots_from_env(env), ledger=ledger)
+    scheduler = overrides.pop("scheduler", None) or Scheduler(queue, {}, slots=slots_from_env(env), ledger=ledger,
+                                                              poll_s=settings.scheduler_poll_s)
     providers = overrides.pop("providers", None)
     bridge = overrides.pop("bridge", None) or GpuBridge(
         log_, providers if providers is not None else providers_from_env(env), ledger,
@@ -119,11 +128,23 @@ def build_core(settings: Settings, services: Services | None = None, **overrides
     sheets = overrides.pop("sheets", None) or SheetsWriter.from_env(env, outbox=root / "data" / "sheets_outbox.jsonl")
     log_.subscribe(sheets.enqueue)
     eleven = overrides.pop("eleven", None) or ElevenLabsClient.from_env(env, ledger=ledger)
-    services = services or local_services(conn, log_, root, episodes, transcriber=overrides.pop("transcriber", None))
+    transcriber = overrides.pop("transcriber", None) or FasterWhisperTranscriber()
+    rt = None
+    if services is None:
+        from navura_core.graph_runtime import GraphRuntime
+        from web.api.graph_services import GRAPH_JOB, graph_services
+
+        rt = GraphRuntime(settings.vertical, db_path=db_path, root=root, log=log_, jobs=queue,
+                          decisions_path=settings.decisions_path or root / "DECISIONS.md",
+                          options=overrides.pop("graph_options", None))
+        services = graph_services(rt, episodes, queue, transcriber=transcriber, inline=settings.graph_inline)
+        scheduler.register(GRAPH_JOB, services.graph.handler)
+        if scheduler.on_event is None:
+            scheduler.on_event = services.graph.on_job_event
     scheduler.register("gpu_batch", gpu_batch_handler(bridge, root))
     return Core(settings=settings, env=env, conn=conn, log=log_, episodes=episodes, ledger=ledger, queue=queue,
                 scheduler=scheduler, bridge=bridge, sheets=sheets, eleven=eleven, services=services,
-                doctor=overrides.pop("doctor", None))
+                graph_rt=rt, doctor=overrides.pop("doctor", None))
 
 
 def gpu_batch_handler(bridge: GpuBridge, root: Path):
@@ -207,7 +228,20 @@ def create_app(settings: Settings | None = None, *, services: Services | None = 
     @asynccontextmanager
     async def lifespan(app: FastAPI):
         tasks: list[asyncio.Task] = []
+        core.loop = asyncio.get_running_loop()
+        graph = core.services.graph
+        if hasattr(graph, "wake"):
+            loop = core.loop
+
+            def wake() -> None:
+                try:
+                    loop.call_soon_threadsafe(core.scheduler.wake)
+                except RuntimeError:  # loop closed (shutdown): the next start-up picks the job up
+                    pass
+            graph.wake = wake
         if settings.background:
+            if hasattr(graph, "resume_all"):
+                await asyncio.to_thread(graph.resume_all)  # restart: continue every unfinished episode
             tasks.append(asyncio.create_task(core.scheduler.run(), name="scheduler"))
             tasks.append(asyncio.create_task(core.sheets.run(), name="sheets"))
             tasks.append(asyncio.create_task(_watchdog(core), name="gpu-watchdog"))
@@ -215,6 +249,9 @@ def create_app(settings: Settings | None = None, *, services: Services | None = 
             yield
         finally:
             core.scheduler.stop()
+            sched = [t for t in tasks if t.get_name() == "scheduler"]
+            if sched:  # let running jobs (a graph advance mid-node) finish before the process goes
+                await asyncio.wait(sched, timeout=settings.shutdown_wait_s)
             for t in tasks:
                 t.cancel()
             await asyncio.gather(*tasks, return_exceptions=True)
@@ -249,10 +286,12 @@ def create_app(settings: Settings | None = None, *, services: Services | None = 
             ep = core.episodes.create(body.brief, transcript=body.transcript)
         except ValueError as e:
             raise ApiException(400, "invalid_brief", str(e)) from None
+        # The one episode.created event. EpisodeStore already wrote brief.json, which is all the
+        # graph's intake needs, so GraphRuntime.create_episode (which would emit it too) is not called.
         core.emit("episode.created", actor="user", episode_id=ep.id, stage="intake",
                   summary=f"Brief saved for {ep.guest_name}", payload={"guest_name": ep.guest_name},
                   artifacts=[f"episodes/{ep.id}/brief.json"])
-        bg.add_task(core.services.graph.start, ep.id)
+        bg.add_task(core.services.graph.start, ep.id)  # queues the first advance (or runs it inline)
         ep = core.episodes.get(ep.id)
         _idem_put(core, request, ep)
         return ep
@@ -390,9 +429,7 @@ def create_app(settings: Settings | None = None, *, services: Services | None = 
     def complete_claude(task_id: str, body: ClaudeTaskComplete, request: Request) -> Any:
         if (hit := _idem_get(core, request)) is not None:
             return hit
-        t = core.services.claude_tasks.complete(task_id, body.output)
-        if t.kind != "gate_reply":
-            core.services.graph.resume(t.episode_id, "claude_task", {"task_id": t.id})
+        t = core.services.claude_tasks.complete(task_id, body.output)  # resumes the graph (not gate_reply)
         _idem_put(core, request, t)
         return t
 

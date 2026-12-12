@@ -99,7 +99,8 @@ def make_app(root: Path):
     from web.api.app import Settings, build_core, create_app
 
     def make(env: dict[str, str] | None = None, providers: list[Any] | None = None, **settings_kw: Any):
-        settings = Settings(root=root, env=env or {"SPEND_CAP_USD_PER_DAY": "3"}, background=False,
+        settings_kw.setdefault("background", False)
+        settings = Settings(root=root, env=env or {"SPEND_CAP_USD_PER_DAY": "3"},
                             sse_close_after_idle_s=0.5, sse_poll_s=0.05, **settings_kw)
         providers = providers if providers is not None else [FakeProvider("runpod"), FakeProvider("kaggle", rate=0)]
         core = build_core(settings, doctor=fake_doctor, providers=providers,
@@ -138,6 +139,16 @@ def new_episode(client: TestClient, name: str = "Swami Vivekananda") -> dict:
 
 
 def open_gate(core, eid: str, gate_id: str = "g3_script", claude_pick: str = "b"):
-    opts = [GateOption(option_id=o, summary=f"option {o}") for o in ("a", "b", "c")]
-    return core.services.gates.open(eid, gate_id, opts, claude_pick, "b reads best aloud")
+    """Open a gate the way a graph node does (§9): options, Claude's pick on disk, then ask."""
+    gs = core.graph_rt.gates
+    gs.write_options(eid, gate_id, [GateOption(option_id=o, summary=f"option {o}") for o in ("a", "b", "c")])
+    gs.write_claude_pick(eid, gate_id, claude_pick, "b reads best aloud")
+    return gs.open(eid, gate_id)
 
+
+@pytest.fixture
+def graph_calls(core):
+    """Record what the API asks the graph driver to do (background=False: nothing runs)."""
+    calls: list[tuple[str, str]] = []
+    core.services.graph.request = lambda eid, reason: calls.append((reason, eid))
+    return calls

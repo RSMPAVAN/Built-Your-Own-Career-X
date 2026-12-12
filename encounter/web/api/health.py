@@ -9,7 +9,7 @@ from __future__ import annotations
 from pathlib import Path
 from typing import Any
 
-from navura_core.contract import Health, HealthCheck
+from navura_core.contract import Health, HealthCheck, Slot
 from navura_core.disk import disk_status
 from navura_core.events import _row_to_event
 
@@ -75,11 +75,19 @@ def build_health(core: Any) -> Health:
                                   detail=f"behind by {behind} events" + (f" ({core.sheets.last_error})"
                                                                          if core.sheets.last_error else "")))
 
+    slots = core.scheduler.slot_status()
+    if getattr(core, "graph_rt", None) is not None and "claude" in slots:
+        # Claude work is done by Claude Code terminals (`enc claude worker --slot N`) from the Claude
+        # task queue, so the claude pool shows that queue: claimed = slots in use, pending = waiting.
+        counts = dict(core.conn.execute(
+            "SELECT status, COUNT(*) FROM claude_tasks WHERE status IN ('pending','claimed') GROUP BY status").fetchall())
+        slots["claude"] = Slot(used=counts.get("claimed", 0), total=slots["claude"].total,
+                               queue=counts.get("pending", 0))
     errors = [_row_to_event(r) for r in core.conn.execute(
         "SELECT * FROM events WHERE status='error' ORDER BY rowid DESC LIMIT 10")]
     return Health(
         ok=not any(c.status == "red" for c in checks), checks=checks, spend_today_usd=round(spend_today, 4),
         spend_week_usd=round(core.ledger.spend_week(), 4), spend_cap_usd=cap,
         gpu_seconds_today=core.ledger.gpu_seconds_today(), running_pods=pods, elevenlabs_credits_left=credits,
-        disk_free_gb=free, slots=core.scheduler.slot_status(), sheets_behind=behind, last_errors=errors,
+        disk_free_gb=free, slots=slots, sheets_behind=behind, last_errors=errors,
         metrics={})
