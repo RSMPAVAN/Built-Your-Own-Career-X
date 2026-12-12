@@ -3,6 +3,10 @@
   "private": true,
   "version": "0.0.1",
   "description": "Node side of The Encounter (HyperFrames renders in render/)",
-  "engines": { "node": ">=22" },
-  "dependencies": {}
+  "engines": {
+    "node": ">=22"
+  },
+  "dependencies": {
+    "hyperframes": "0.10.37"
+  }
 }

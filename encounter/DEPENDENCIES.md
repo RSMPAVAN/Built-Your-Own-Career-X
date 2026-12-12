@@ -75,3 +75,4 @@ One commit each; reason in DECISIONS.md. Revert the commit to remove.
 | mvanhorn/last30days-skill: last30days | mvanhorn/last30days-skill | 3c8e96b510ef | 2026-12-12 |
 | Panniantong/Agent-Reach: agent-reach | Panniantong/Agent-Reach | 3bf3f00078d3 | 2026-12-12 |
 | JuliusBrussee/caveman: caveman | JuliusBrussee/caveman | c5fea1e0b4f1 | 2026-12-12 |
+| heygen-com/hyperframes: CLI + render/ project + hyperframes, hyperframes-cli, hyperframes-registry | heygen-com/hyperframes | CLI v0.10.37; skills e3e72ab82bea | 2026-12-12 |
