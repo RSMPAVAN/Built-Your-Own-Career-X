@@ -51,3 +51,12 @@ def test_colour_match_reduces_lab_delta(tmp_path):
     assert d0 > 20 and color.mean_lab_delta(out, plate) < 1.5
     half = color.match_to_plate(shot, plate, strength=0.5)
     assert 1.5 < color.mean_lab_delta(half, plate) < d0
+
+
+def test_media_cli_watermark(tmp_path, watermarked):
+    from typer.testing import CliRunner
+    from navura_core.media.cli import app
+    src, _ = watermarked
+    r = CliRunner().invoke(app, ["watermark", str(src), "--out-dir", str(tmp_path / "o")])
+    assert r.exit_code == 0, r.output
+    assert (tmp_path / "o" / "w03.png").exists()
