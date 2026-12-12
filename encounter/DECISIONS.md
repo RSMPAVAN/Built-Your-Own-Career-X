@@ -43,3 +43,4 @@ Non-gate decisions (dependencies, architecture) use `<date> DECISION <topic> rea
 2026-12-12 DECISION web-deps reason="M1 website stack per §14.1, exact pins in web/app/package.json + pnpm-lock.yaml"
 2026-12-12 DECISION face-model reason="Owner: MediaPipe (landmarks, lip-sync) + face_recognition/dlib (identity vs anchor refs) for QA, free for commercial use; InsightFace rejected (non-commercial model licence)"
 2026-12-12 DECISION logo reason="Owner will supply a transparent Navura logo PNG for the website (dark mode)"
+2026-12-12 project G-UI user=approved claude=approved final=approved agreed=true reason="Owner tested the real site (8787) and the sample site (5173): UI and process look good"
