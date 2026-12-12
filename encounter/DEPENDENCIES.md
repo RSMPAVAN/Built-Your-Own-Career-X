@@ -81,3 +81,4 @@ One commit each; reason in DECISIONS.md. Revert the commit to remove.
 | context7 (MCP) | upstash/context7 | @upstash/context7-mcp@4.9.9 | 2026-12-12 |
 | playwright (MCP) | microsoft/playwright-mcp | @playwright/mcp@0.0.87 | 2026-12-12 |
 | shadcn (MCP) | shadcn-ui/ui | shadcn@4.24.1 | 2026-12-12 |
+| aiwithremy/claude-skills-llm-council: llm-council | aiwithremy/claude-skills-llm-council | 55ee36e89e0f | 2026-12-12 |
