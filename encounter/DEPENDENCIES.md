@@ -70,3 +70,4 @@ One commit each; reason in DECISIONS.md. Revert the commit to remove.
 | charlie947/social-media-skills: hook-generator reels-scripting post-writer post-formatter pinned-comment youtube-thumbnail content-matrix | charlie947/social-media-skills | 10ca79c0ec0b | 2026-12-12 |
 | vyralcontent/content-skills: viral-hooks viral-short-form viral-short-form-ideas viral-youtube-shorts viral-instagram-reels viral-captions-and-ctas | vyralcontent/content-skills | 349e495d9702 | 2026-12-12 |
 | coreyhaines31/marketingskills: copywriting copy-editing social video content-strategy product-marketing cold-email prospecting | coreyhaines31/marketingskills | 64d38bd2457a | 2026-12-12 |
+| alexsmedile/hormozi-skills: hormozi-offer offer-angles value-perception bonus-stack pricing-strategy objection-destroyer hormozi-pitch landing-page-copy hormozi-hooks | alexsmedile/hormozi-skills | 910545c278d9 | 2026-12-12 |

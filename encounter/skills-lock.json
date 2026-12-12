@@ -1,5 +1,14 @@
 {
   "skills": {
+    "bonus-stack": {
+      "commit": "910545c278d999cff14fd6d543f3df34ec0bbe4d",
+      "computedHash": "37768ba98501d898724a51d324a309632d8b21947d410dfe1e7d3b3c5dfac35e",
+      "installMode": "copy",
+      "ref": "910545c278d999cff14fd6d543f3df34ec0bbe4d",
+      "skillPath": "skills/bonus-stack/SKILL.md",
+      "source": "alexsmedile/hormozi-skills",
+      "sourceType": "github"
+    },
     "cold-email": {
       "commit": "64d38bd2457a813a7c8db1f2f7d0a0cd87bdecb1",
       "computedHash": "c7275ab1b1dcaeffb8a0948fa1e7b63e6528cae1b30c304a8770aefb0b96138c",
@@ -72,6 +81,33 @@
       "source": "charlie947/social-media-skills",
       "sourceType": "github"
     },
+    "hormozi-hooks": {
+      "commit": "910545c278d999cff14fd6d543f3df34ec0bbe4d",
+      "computedHash": "7063e260522644324909a3021fe3b4dea90d252fcdd9f2aeba24ce11215c6b64",
+      "installMode": "copy",
+      "ref": "910545c278d999cff14fd6d543f3df34ec0bbe4d",
+      "skillPath": "skills/hormozi-hooks/SKILL.md",
+      "source": "alexsmedile/hormozi-skills",
+      "sourceType": "github"
+    },
+    "hormozi-offer": {
+      "commit": "910545c278d999cff14fd6d543f3df34ec0bbe4d",
+      "computedHash": "441d0c679e43080e4588c750594764ac4ed138700449957658c82ce70603c0f5",
+      "installMode": "copy",
+      "ref": "910545c278d999cff14fd6d543f3df34ec0bbe4d",
+      "skillPath": "skills/hormozi-offer/SKILL.md",
+      "source": "alexsmedile/hormozi-skills",
+      "sourceType": "github"
+    },
+    "hormozi-pitch": {
+      "commit": "910545c278d999cff14fd6d543f3df34ec0bbe4d",
+      "computedHash": "fe7a5209afd64fd6c7cf3b1fadffa28e58933ba986befb2895dc10b0e92920c2",
+      "installMode": "copy",
+      "ref": "910545c278d999cff14fd6d543f3df34ec0bbe4d",
+      "skillPath": "skills/hormozi-pitch/SKILL.md",
+      "source": "alexsmedile/hormozi-skills",
+      "sourceType": "github"
+    },
     "humanizer": {
       "commit": "a32f24407364c74c812b43c15926d638bee1e072",
       "computedHash": "6da5d71e32eb66770b4c1ebe38b7e5c271bfca6290c9248aeb8449a84dbfe914",
@@ -79,6 +115,33 @@
       "ref": "a32f24407364c74c812b43c15926d638bee1e072",
       "skillPath": "SKILL.md",
       "source": "blader/humanizer",
+      "sourceType": "github"
+    },
+    "landing-page-copy": {
+      "commit": "910545c278d999cff14fd6d543f3df34ec0bbe4d",
+      "computedHash": "4f4c28026b1f51867fc8d81cd05e5e0a9e93b7c1136963a978ff6469ed2006fc",
+      "installMode": "copy",
+      "ref": "910545c278d999cff14fd6d543f3df34ec0bbe4d",
+      "skillPath": "skills/landing-page-copy/SKILL.md",
+      "source": "alexsmedile/hormozi-skills",
+      "sourceType": "github"
+    },
+    "objection-destroyer": {
+      "commit": "910545c278d999cff14fd6d543f3df34ec0bbe4d",
+      "computedHash": "d5f402649e7fd3daa5bb9fe4a4073f6ffef615048a3d1b7c776b3e00ce858808",
+      "installMode": "copy",
+      "ref": "910545c278d999cff14fd6d543f3df34ec0bbe4d",
+      "skillPath": "skills/objection-destroyer/SKILL.md",
+      "source": "alexsmedile/hormozi-skills",
+      "sourceType": "github"
+    },
+    "offer-angles": {
+      "commit": "910545c278d999cff14fd6d543f3df34ec0bbe4d",
+      "computedHash": "de1f1bcb35ad5ff8c78b663f62a30a15a0730b530ea446ee177105b96ff5acc0",
+      "installMode": "copy",
+      "ref": "910545c278d999cff14fd6d543f3df34ec0bbe4d",
+      "skillPath": "skills/offer-angles/SKILL.md",
+      "source": "alexsmedile/hormozi-skills",
       "sourceType": "github"
     },
     "pinned-comment": {
@@ -106,6 +169,15 @@
       "ref": "10ca79c0ec0be0f7654d19cd4f0c86b6fa6ed23b",
       "skillPath": "skills/post-writer/SKILL.md",
       "source": "charlie947/social-media-skills",
+      "sourceType": "github"
+    },
+    "pricing-strategy": {
+      "commit": "910545c278d999cff14fd6d543f3df34ec0bbe4d",
+      "computedHash": "c548b49276e6942e6d332bdf73646455936c0bc8ea3386c0ee6e436fe005756e",
+      "installMode": "copy",
+      "ref": "910545c278d999cff14fd6d543f3df34ec0bbe4d",
+      "skillPath": "skills/pricing-strategy/SKILL.md",
+      "source": "alexsmedile/hormozi-skills",
       "sourceType": "github"
     },
     "product-marketing": {
@@ -160,6 +232,15 @@
       "ref": "24355cfcc5296872bd9ebda9fe523f8b92230075",
       "skillPath": ".claude/skills/ui-ux-pro-max/SKILL.md",
       "source": "nextlevelbuilder/ui-ux-pro-max-skill",
+      "sourceType": "github"
+    },
+    "value-perception": {
+      "commit": "910545c278d999cff14fd6d543f3df34ec0bbe4d",
+      "computedHash": "8bc578250e82ed8f14fa1d8be4e0807352273c13a1721aca3d4869e2d04325fa",
+      "installMode": "copy",
+      "ref": "910545c278d999cff14fd6d543f3df34ec0bbe4d",
+      "skillPath": "skills/value-perception/SKILL.md",
+      "source": "alexsmedile/hormozi-skills",
       "sourceType": "github"
     },
     "video": {
