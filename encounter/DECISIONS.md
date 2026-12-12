@@ -11,3 +11,4 @@ Non-gate decisions (dependencies, architecture) use `<date> DECISION <topic> rea
 2026-12-12 DECISION add:skill-creator, frontend-design reason="§6.1: per-stage SKILL.md authoring (M0+) and website look (M1, M11). Official Anthropic skills; installed by skill name instead of the 12-skill example-skills plugin"
 2026-12-12 DECISION add:vercel-labs/agent-skills: web-design-guidelines reason="§6.1: checks the website before M1/M11 are done. Only web-design-guidelines; deploy/React skills left out"
 2026-12-12 DECISION add:Leonxlnx/taste-skill: design-taste-frontend reason="§6.1/§20.1: anti-generic design rules; every page passes before M1. Has a Stop hook running its local gate.mjs. Its marketing-site layout rules (hero, shaders) lose to §20.1 (app UI, no hero)"
+2026-12-12 DECISION add:nextlevelbuilder/ui-ux-pro-max-skill: ui-ux-pro-max reason="§6.1: app UI/UX patterns for dashboards, timelines, forms (M1). Main skill only; banner/slides/brand sub-skills left out"
