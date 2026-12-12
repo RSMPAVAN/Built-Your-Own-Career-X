@@ -24,7 +24,7 @@ dev = ["pytest", "pytest-asyncio"]
 enc = "navura_core.cli:app"
 
 [tool.setuptools.packages.find]
-include = ["navura_core*", "verticals*"]
+include = ["navura_core*", "verticals*", "web*"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

@@ -1,27 +1,27 @@
-"""`enc` command line (spec §9, §14.7)."""
+"""`enc` command line (spec §9, §14.7).
+
+Commands come from each area's own typer app:
+- `doctor` (here)
+- `web`, `events tail`, `gpu status|stop-all`, `clean`, `backup` (navura_core.cli_web, M2)
+- `claude next|done|worker`, `graph run`, `gate` (navura_core.cli_graph, M3)
+- `media …` (navura_core.media.cli, M4–M7)
+"""
 
 from __future__ import annotations
 
 import typer
 
+from navura_core.cli_graph import app as graph_cli
+from navura_core.cli_web import app as web_cli
 from navura_core.doctor import GREEN, RED, run_checks
 from navura_core.media.cli import app as media_app
 
 app = typer.Typer(help="The Encounter pipeline (Navura Media).", no_args_is_help=True)
-claude_app = typer.Typer(help="Claude task queue (M3).", no_args_is_help=True)
-events_app = typer.Typer(help="Event log (M2).", no_args_is_help=True)
-graph_app = typer.Typer(help="LangGraph episodes (M3).", no_args_is_help=True)
-gpu_app = typer.Typer(help="GPU bridge (M2).", no_args_is_help=True)
+app.add_typer(web_cli)  # merged at top level: web, events, gpu, clean, backup
+app.add_typer(graph_cli)  # merged at top level: claude, graph, gate
 app.add_typer(media_app, name="media", help="Media helpers: watermark, conform, proxy, loudness, assemble, QA.")
-for name, sub in [("claude", claude_app), ("events", events_app), ("graph", graph_app), ("gpu", gpu_app)]:
-    app.add_typer(sub, name=name)
 
 COLOURS = {"green": typer.colors.GREEN, "amber": typer.colors.YELLOW, "red": typer.colors.RED}
-
-
-def _not_built(milestone: str) -> None:
-    typer.secho(f"Not built yet: arrives in {milestone}.", fg=typer.colors.YELLOW, err=True)
-    raise typer.Exit(2)
 
 
 @app.command()
@@ -39,54 +39,6 @@ def doctor(
     greens = sum(r.status == GREEN for r in results)
     typer.echo(f"\n{greens} green, {reds} red, {len(results) - greens - reds} amber (target M{milestone}).")
     raise typer.Exit(1 if reds else 0)
-
-
-@app.command()
-def web() -> None:
-    """Start the API and website on 127.0.0.1:8787."""
-    _not_built("M2")
-
-
-@app.command()
-def gate(episode_id: str, stage: str) -> None:
-    """Run the two-pick gate for a stage (spec §9)."""
-    _not_built("M3")
-
-
-@claude_app.command("next")
-def claude_next() -> None:
-    """Print the oldest pending Claude task."""
-    _not_built("M3")
-
-
-@claude_app.command("done")
-def claude_done(task_id: str, result_json: str) -> None:
-    """Complete a Claude task with its result file."""
-    _not_built("M3")
-
-
-@events_app.command("tail")
-def events_tail(episode: str = typer.Option(None, "--episode")) -> None:
-    """Live events in the terminal."""
-    _not_built("M2")
-
-
-@graph_app.command("run")
-def graph_run(episode_id: str) -> None:
-    """Advance an episode's graph to the next interrupt."""
-    _not_built("M3")
-
-
-@gpu_app.command("status")
-def gpu_status() -> None:
-    """Running pods and today's spend."""
-    _not_built("M2")
-
-
-@gpu_app.command("stop-all")
-def gpu_stop_all() -> None:
-    """Kill switch: stop every RunPod pod now."""
-    _not_built("M2")
 
 
 if __name__ == "__main__":
