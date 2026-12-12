@@ -101,7 +101,11 @@ def check_elevenlabs() -> tuple[bool, str]:
     except httpx.HTTPError as e:
         return False, f"unreachable: {type(e).__name__}"
     if r.status_code != 200:
-        return False, f"key rejected (HTTP {r.status_code})"
+        try:
+            msg = r.json()["detail"]["message"].replace(key, "<key>")
+        except (ValueError, KeyError, TypeError):
+            msg = ""
+        return False, f"key rejected (HTTP {r.status_code})" + (f": {msg[:160]}" if msg else "")
     sub = r.json()
     left = sub.get("character_limit", 0) - sub.get("character_count", 0)
     return True, f"valid, {sub.get('tier', '?')} tier, {left} credits left"
@@ -185,6 +189,7 @@ SKILL_DIRS = [
     "skill-creator", "frontend-design", "web-design-guidelines", "impeccable",
     "design-taste-frontend", "ui-ux-pro-max", "humanizer", "hook-generator", "viral-hooks",
     "copywriting", "last30days", "agent-reach", "hormozi-offer", "caveman", "hyperframes",
+    "llm-council",
 ]
 MCP_SERVERS = ["context7", "playwright", "shadcn"]
 PLUGINS = ["superpowers"]
