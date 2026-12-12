@@ -266,6 +266,9 @@ class GateStore:
                       payload={"gate_id": gate_id, "round": n, "text": text.strip()[:2000], "reply_task_id": task_id})
         return self.get(episode_id, gate_id)
 
+    def attempt(self, episode_id: str, gate_id: str) -> int:
+        return self._require(episode_id, gate_id)["attempt"]
+
     def reply_task_id(self, episode_id: str, gate_id: str) -> str | None:
         return self._require(episode_id, gate_id)["reply_task_id"]
 
