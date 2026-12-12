@@ -8,3 +8,4 @@ Non-gate decisions (dependencies, architecture) use `<date> DECISION <topic> rea
 2026-12-12 DECISION scaffold reason="M0 scaffold built before Part A4 plugins (owner choice) so every plugin gets a pin in DEPENDENCIES.md and its own commit"
 2026-12-12 DECISION skills-scope reason="Owner chose the full §A4 list; the 7 packs not in §6.1 Adopt are adopted in §19.3 (Trend Scout, Humanizer, Council, Sales, Social)"
 2026-12-12 DECISION add:superpowers (plugin) reason="§6.1: plan-before-build, test-first, debugging discipline for every milestone. Reviewed: one SessionStart hook injecting its own skill text, local only; it defers to CLAUDE.md"
+2026-12-12 DECISION add:skill-creator, frontend-design reason="§6.1: per-stage SKILL.md authoring (M0+) and website look (M1, M11). Official Anthropic skills; installed by skill name instead of the 12-skill example-skills plugin"

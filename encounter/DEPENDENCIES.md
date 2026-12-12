@@ -62,3 +62,4 @@ One commit each; reason in DECISIONS.md. Revert the commit to remove.
 | Item | Source | Pinned version / commit | Installed |
 |---|---|---|---|
 | superpowers (plugin) | obra/superpowers-marketplace → obra/superpowers | v7.1.0 (522986dabe61) | 2026-12-12 |
+| skill-creator, frontend-design | anthropics/skills | c82f95bc9d46 | 2026-12-12 |
