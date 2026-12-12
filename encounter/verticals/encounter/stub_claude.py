@@ -52,6 +52,19 @@ def answer(task: ClaudeTask, root: Path, *, gate_picks: dict[str, str] | None = 
                           "source_frame": f"frames/sh{i + 1}.png", "audio_in": t, "duration": d, "transition": "cut"})
             t = round(t + d, 2)
         return {"shots": shots}
+    if k == "resolve_guest":  # real mode only: the default is the hint
+        return dict(inp["default"])
+    if k == "voice_brief":
+        return {"description": f"Warm, unhurried voice of {inp.get('guest_name') or 'the guest'} in middle age, "
+                               "clear Indian English, thoughtful pace", "age": "50s", "accent": "Indian English",
+                "pace": "measured"}
+    if k == "post_copy":
+        shorts = inp.get("shorts", [])
+        return {"titles": ["Stub title one", "Stub title two", "Stub title three"],
+                "description": "Stub description.", "hashtags": ["#TheEncounter"],
+                "shorts": [{"short_id": p["id"], "title": f"Stub short {p['id']}", "caption": "stub",
+                            "hashtags": ["#shorts"]} for p in shorts],
+                "sources": inp.get("sources", [])}
     if k == "gate_pick":
         opts = [o["option_id"] for o in inp["options"]]
         pick = (gate_picks or {}).get(inp["gate_id"], opts[0])

@@ -210,6 +210,39 @@ class ContinuityBible(BaseModel):
     time_of_day: str
 
 
+# ---- voices (§8 stage 8) and packaging (§8 stage 15), M9 real stages ----------
+
+class VoiceBrief(BaseModel):
+    """Voice Director's description of the guest's voice for ElevenLabs Voice Design."""
+    description: str = Field(min_length=20, max_length=1000)  # age, era, region, personality, pace
+    age: str = ""
+    accent: str = ""
+    pace: str = ""
+
+
+class Timings(BaseModel):
+    lines: list[dict[str, Any]]  # {line_id, speaker, start, end}
+    total: float
+    dialogue: str | None = None  # audio/dialogue.wav (real mode)
+    stub: bool = False
+
+
+class ShortCopy(BaseModel):
+    short_id: str
+    title: str = Field(min_length=1, max_length=100)
+    caption: str = ""
+    hashtags: list[str] = Field(default_factory=list)
+
+
+class PostCopy(BaseModel):
+    """post_copy.md source (§8 stage 15, §18): titles, description with sources, hashtags."""
+    titles: list[str] = Field(min_length=3, max_length=3)
+    description: str = Field(min_length=1)
+    hashtags: list[str] = Field(default_factory=list)
+    shorts: list[ShortCopy] = Field(default_factory=list)
+    sources: list[str] = Field(default_factory=list)  # fact source URLs for the description
+
+
 # ---- agent outputs (§19) ------------------------------------------------------
 
 class ReviewVerdict(BaseModel):

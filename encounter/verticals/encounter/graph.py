@@ -6,8 +6,10 @@ intake → resolve_guest → [G1] → research* → review → slices* → revie
 → [G8] → assemble → review → Council → [G9] → package → review → [G10] → release → review → Council
 → [Release] → END
 
-M3: stage bodies are STUBS that write small placeholder artifacts into episodes/<id>/ so the
-flow is real; M4-M10 replace the bodies, not the wiring. `*` nodes create Claude tasks.
+Two stage modes (verticals/encounter/stages/mode.py, `ENC_STAGE_MODE=stub|real`): in `stub` the
+bodies below write small placeholder artifacts (dry run, tests, the website test flow; no spend);
+in `real` the deterministic stages run their §8 bodies from verticals/encounter/stages/<stage>.py
+and propose real gate options (gates/<gate>.proposed.json). `*` nodes create Claude tasks.
 Runtime options (GraphRuntime(options=...)): manual_outfit (bool, default True: studio_adapter
 asks the owner for a Nano Banana outfit), qa_failures ({shot_id: n}: QA fails that shot n times).
 """
@@ -27,6 +29,9 @@ from navura_core.graph_runtime import GraphRuntime, ask_claude, brief_of, run_ga
 from navura_core.vertical import register_vertical
 from verticals.encounter import checks
 from verticals.encounter import schemas as s
+from verticals.encounter import stages as st
+from verticals.encounter.stages import mode as stage_mode
+from verticals.encounter.stages.common import deps, options_key
 from verticals.encounter.company import (COUNCIL_ADVISORS, COUNCIL_CHAIRMAN, COUNCIL_GATES, GATE_ARTIFACT,
                                          GATE_PICKER, GATE_REDO, REVIEW_TABLE, ReviewRule)
 
@@ -77,6 +82,17 @@ class Nodes:
         self.rt = rt
 
     # ---- helpers --------------------------------------------------------------
+    def real(self, state: s.EpisodeState) -> bool:
+        """True when this episode runs the real stage bodies (pinned per episode, see stages/mode.py)."""
+        return stage_mode.resolve(self.rt, state.episode_id, lambda: deps(self.rt).env).mode == "real"
+
+    def gate_options(self, state: s.EpisodeState, gate_id: str) -> list[GateOption]:
+        """The options the stage proposed (real mode), else the stub A/B(/C) options."""
+        p = state.artifacts.get(options_key(gate_id))
+        if p and self.rt.abs(p).exists():
+            return [GateOption.model_validate(o) for o in json.loads(self.rt.abs(p).read_text())]
+        return stub_options(gate_id, state.artifacts.get(GATE_ARTIFACT[gate_id]))
+
     @staticmethod
     def rev(state: s.EpisodeState, stage: str) -> int:
         return state.revisions.get(stage, 0)
@@ -121,8 +137,10 @@ class Nodes:
                           input={**input, "brief_path": state.brief_path, "note_from_user": note},
                           key=self.key(state, stage, kind), validate=validate)
 
-    # ---- §8 stages (stubs) ----------------------------------------------------
+    # ---- §8 stages (stub bodies inline; real bodies in stages/<stage>.py) ----
     def intake(self, state: s.EpisodeState) -> dict:
+        if self.real(state):
+            return st.intake.run(self, state)
         with self.step(state, "intake") as ev:
             brief = self.brief(state)
             auto = sum(1 for f in brief.model_dump().values() if f.get("source") == "auto")
@@ -133,6 +151,8 @@ class Nodes:
         return {"stage": "intake", "artifacts": {**state.artifacts, "brief": state.brief_path}}
 
     def resolve_guest(self, state: s.EpisodeState) -> dict:
+        if self.real(state):
+            return st.resolve_guest.run(self, state)
         with self.step(state, "resolve_guest") as ev:
             gt = self.brief(state).guest_type.value or "human"
             plan = s.GuestPlan(guest_type=gt, embodiment={"human": "the person, seated as guest",
@@ -192,6 +212,8 @@ class Nodes:
                 "errors": errs}
 
     def guest_look(self, state: s.EpisodeState) -> dict:
+        if self.real(state):
+            return st.guest_look.run(self, state)
         with self.step(state, "guest_look") as ev:
             name = self.brief(state).guest_name.value
             rel = self.write(ev, self.epath(state, "guest/reference_set/manifest.json"),
@@ -201,6 +223,8 @@ class Nodes:
         return {"stage": "guest_look", "artifacts": {**state.artifacts, "reference_set": rel}}
 
     def voices(self, state: s.EpisodeState) -> dict:
+        if self.real(state):
+            return st.voices.run(self, state)
         with self.step(state, "voices") as ev:
             script = s.Script.model_validate(self.load(state, "script"))
             t, timings = 0.0, []
@@ -216,6 +240,8 @@ class Nodes:
         return {"stage": "voices", "artifacts": {**state.artifacts, "voice": v, "timings": tm}}
 
     def studio_adapter(self, state: s.EpisodeState) -> dict:
+        if self.real(state):
+            return st.studio_adapter.run(self, state)
         uploads: list[str] = []
         if self.rt.options.get("manual_outfit", True):
             mt = wait_manual(self.rt, episode_id=state.episode_id, stage="studio_adapter",
@@ -246,6 +272,8 @@ class Nodes:
         return {"stage": "shot_plan", "artifacts": {**state.artifacts, "shots": rel}}
 
     def frames(self, state: s.EpisodeState) -> dict:
+        if self.real(state):
+            return st.frames.run(self, state)
         with self.step(state, "frames") as ev:
             shots = s.ShotList.model_validate(self.load(state, "shots"))
             rel = self.write(ev, self.epath(state, "frames/manifest.json"),
@@ -253,6 +281,8 @@ class Nodes:
         return {"stage": "frames", "artifacts": {**state.artifacts, "frames": rel}}
 
     def shot_gen(self, state: s.EpisodeState) -> dict:
+        if self.real(state):
+            return st.shot_gen.run(self, state)
         with self.step(state, "shot_gen") as ev:
             shots = s.ShotList.model_validate(self.load(state, "shots"))
             targets = set(state.pending_shots) or {sh.id for sh in shots.shots}
@@ -270,6 +300,8 @@ class Nodes:
         return {"stage": "shot_gen", "pending_shots": [], "artifacts": {**state.artifacts, "shots": sr, "clips": cr}}
 
     def qa(self, state: s.EpisodeState) -> dict:
+        if self.real(state):
+            return st.qa.run(self, state)
         fail_plan: dict[str, int] = self.rt.options.get("qa_failures", {})
         retries, errors, pending = dict(state.retry_counts), list(state.errors), []
         with self.step(state, "qa") as ev:
@@ -297,6 +329,8 @@ class Nodes:
                 "route": "retry" if pending else "next", "artifacts": {**state.artifacts, "shots": rel}}
 
     def assemble(self, state: s.EpisodeState) -> dict:
+        if self.real(state):
+            return st.assemble.run(self, state)
         with self.step(state, "assemble") as ev:
             shots = s.ShotList.model_validate(self.load(state, "shots"))
             rel = self.write(ev, self.epath(state, "out/rough_cut.json"),
@@ -305,6 +339,8 @@ class Nodes:
         return {"stage": "assemble", "artifacts": {**state.artifacts, "rough_cut": rel}}
 
     def package(self, state: s.EpisodeState) -> dict:
+        if self.real(state):
+            return st.package.run(self, state)
         with self.step(state, "package") as ev:
             n = self.brief(state).num_shorts.value or 8
             checklist = ["YouTube: Altered content = Yes", "Instagram: AI label on every post",
@@ -385,7 +421,7 @@ class Nodes:
         def council(state: s.EpisodeState) -> dict:
             eid, attempt = state.episode_id, state.gate_attempts.get(gate_id, 1)
             art = state.artifacts.get(GATE_ARTIFACT[gate_id])
-            opts = stub_options(gate_id, art)
+            opts = self.gate_options(state, gate_id)
             ids = {o.option_id for o in opts}
 
             def validate(out: s.CouncilOutput) -> list[str]:
@@ -415,7 +451,7 @@ class Nodes:
     def make_gate(self, gate_id: str):
         def gate(state: s.EpisodeState) -> dict:
             eid, attempt = state.episode_id, state.gate_attempts.get(gate_id, 1)
-            opts = stub_options(gate_id, state.artifacts.get(GATE_ARTIFACT[gate_id]))
+            opts = self.gate_options(state, gate_id)
             ids = {o.option_id for o in opts}
 
             def claude_pick() -> tuple[str, str]:

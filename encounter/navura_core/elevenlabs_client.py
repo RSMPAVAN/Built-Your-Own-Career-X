@@ -147,6 +147,37 @@ class ElevenLabsClient:
                                      voice_id=voice_id, correlation_id=correlation_id)
         return out_path
 
+    def design_voice(self, description: str, text: str, *, episode_id: str | None = None,
+                     correlation_id: str | None = None) -> list[dict[str, Any]]:
+        """Voice Design previews (§8 stage 8, guest with no recordings). Returns
+        [{generated_voice_id, audio_base_64, ...}]. `text` must be 100-1000 characters.
+        Logs `cost.voice` for the preview text (ElevenLabs bills preview generation by characters).
+        TODO(M5): confirm the endpoint and billing against the live API with the owner."""
+        if not 100 <= len(text) <= 1000:
+            raise ElevenLabsError("voice design text must be 100-1000 characters")
+        chars = len(text)
+        left = self.credits_left()
+        if chars > left:
+            raise NotEnoughCredits(f"{chars} characters needed, {left} credits left")
+        with self._slots():
+            r = self._request("POST", "/v1/text-to-voice/create-previews",
+                              json={"voice_description": description, "text": text})
+        previews = r.json().get("previews") or []
+        if self.ledger:
+            self.ledger.record_voice(episode_id, characters=chars, usd=chars * self.usd_per_char,
+                                     voice_id="voice_design_preview", correlation_id=correlation_id)
+        return previews
+
+    def save_designed_voice(self, name: str, description: str, generated_voice_id: str) -> str:
+        """Keep a Voice Design preview as a voice in the library; returns its voice_id (no charge)."""
+        r = self._request("POST", "/v1/text-to-voice",
+                          json={"voice_name": name, "voice_description": description,
+                                "generated_voice_id": generated_voice_id})
+        vid = r.json().get("voice_id")
+        if not vid:
+            raise ElevenLabsError("voice design save returned no voice_id")
+        return vid
+
     def health(self) -> tuple[bool, str, int | None]:
         """(ok, detail, credits_left) for /health. Never raises."""
         if not self.api_key:
