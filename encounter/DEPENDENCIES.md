@@ -80,3 +80,4 @@ One commit each; reason in DECISIONS.md. Revert the commit to remove.
 | msitarzewski/agency-agents (14 content/growth templates) | msitarzewski/agency-agents | dca2ec4dfad6 | 2026-12-12 |
 | context7 (MCP) | upstash/context7 | @upstash/context7-mcp@4.9.9 | 2026-12-12 |
 | playwright (MCP) | microsoft/playwright-mcp | @playwright/mcp@0.0.87 | 2026-12-12 |
+| shadcn (MCP) | shadcn-ui/ui | shadcn@4.24.1 | 2026-12-12 |

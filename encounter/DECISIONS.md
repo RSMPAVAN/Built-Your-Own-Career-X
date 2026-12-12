@@ -27,3 +27,4 @@ Non-gate decisions (dependencies, architecture) use `<date> DECISION <topic> rea
 2026-12-12 DECISION add:msitarzewski/agency-agents (14 content/growth templates) reason="§19.3: starting templates for CEO, Showrunner, Trend Scout, Research Desk, Writers, Art, Producer, Editor, Motion, Social, Sales, Design Critic. Held in verticals/encounter/agents/templates until M3"
 2026-12-12 DECISION add:context7 (MCP) reason="§6.1: current library docs (LangGraph, FastAPI, ElevenLabs, RunPod, HyperFrames, Kaggle) so code uses today's APIs. Sends library names and doc queries to context7.com, nothing else"
 2026-12-12 DECISION add:playwright (MCP) reason="§6.1/§19.3: QA Engineer screenshots and click-tests every page and gate flow (M1+). Local browser; pinned instead of @latest"
+2026-12-12 DECISION add:shadcn (MCP) reason="§6.1: correct, current shadcn/ui components for the website (M1). mcp init added shadcn as a devDependency; pinned exactly, @latest replaced"
