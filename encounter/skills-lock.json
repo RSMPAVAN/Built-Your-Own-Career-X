@@ -99,6 +99,60 @@
       "source": "nextlevelbuilder/ui-ux-pro-max-skill",
       "sourceType": "github"
     },
+    "viral-captions-and-ctas": {
+      "commit": "349e495d97029a3e6303a7510e3f39c73f36d8fe",
+      "computedHash": "85eb580e06969217073a677a4acec37692cab6a4ea0c746c64e732488891ef01",
+      "installMode": "copy",
+      "ref": "349e495d97029a3e6303a7510e3f39c73f36d8fe",
+      "skillPath": "skills/viral-captions-and-ctas/SKILL.md",
+      "source": "vyralcontent/content-skills",
+      "sourceType": "github"
+    },
+    "viral-hooks": {
+      "commit": "349e495d97029a3e6303a7510e3f39c73f36d8fe",
+      "computedHash": "560daa7eec0c7fabeea30ca6c2636af1a92bc18767a97f9724d614a56f26f595",
+      "installMode": "copy",
+      "ref": "349e495d97029a3e6303a7510e3f39c73f36d8fe",
+      "skillPath": "skills/viral-hooks/SKILL.md",
+      "source": "vyralcontent/content-skills",
+      "sourceType": "github"
+    },
+    "viral-instagram-reels": {
+      "commit": "349e495d97029a3e6303a7510e3f39c73f36d8fe",
+      "computedHash": "197aacf0ea300a651d1b77e281c9b8fa29be62046f133119098e84fb56b9b5a5",
+      "installMode": "copy",
+      "ref": "349e495d97029a3e6303a7510e3f39c73f36d8fe",
+      "skillPath": "skills/viral-instagram-reels/SKILL.md",
+      "source": "vyralcontent/content-skills",
+      "sourceType": "github"
+    },
+    "viral-short-form": {
+      "commit": "349e495d97029a3e6303a7510e3f39c73f36d8fe",
+      "computedHash": "bb4330fe033473d1a375d12e97a2e536eef59bec9f53bbf89179b434cd7c0347",
+      "installMode": "copy",
+      "ref": "349e495d97029a3e6303a7510e3f39c73f36d8fe",
+      "skillPath": "skills/viral-short-form/SKILL.md",
+      "source": "vyralcontent/content-skills",
+      "sourceType": "github"
+    },
+    "viral-short-form-ideas": {
+      "commit": "349e495d97029a3e6303a7510e3f39c73f36d8fe",
+      "computedHash": "600967a77128e0881164e4c07f2adefedddd5149b4c5812e124768155540a379",
+      "installMode": "copy",
+      "ref": "349e495d97029a3e6303a7510e3f39c73f36d8fe",
+      "skillPath": "skills/viral-short-form-ideas/SKILL.md",
+      "source": "vyralcontent/content-skills",
+      "sourceType": "github"
+    },
+    "viral-youtube-shorts": {
+      "commit": "349e495d97029a3e6303a7510e3f39c73f36d8fe",
+      "computedHash": "fbba03f8b22f6febfc6fe102a9f2d7b29d2a8b118f76ba85bf33e833502d7306",
+      "installMode": "copy",
+      "ref": "349e495d97029a3e6303a7510e3f39c73f36d8fe",
+      "skillPath": "skills/viral-youtube-shorts/SKILL.md",
+      "source": "vyralcontent/content-skills",
+      "sourceType": "github"
+    },
     "web-design-guidelines": {
       "commit": "18e8440f8e9eebe072fe1617bf19af957e942a97",
       "computedHash": "5994e4cfd86144903d2ba750f862b9e36af15e3297aac983679e347b99f6cb71",
