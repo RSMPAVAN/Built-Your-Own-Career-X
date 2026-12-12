@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  Template: nightly backup of data/encounter.db, library/ and approved out/ to iCloud Drive (spec §16.2).
+  Install (owner, once):
+    cp navura_core/backup_launchd.plist ~/Library/LaunchAgents/media.navura.encounter.backup.plist
+    launchctl load ~/Library/LaunchAgents/media.navura.encounter.backup.plist
+  Remove:
+    launchctl unload ~/Library/LaunchAgents/media.navura.encounter.backup.plist
+  Runs `enc backup` at 03:30 local time; if the Mac was asleep, launchd runs it on wake.
+-->
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+  <key>Label</key>
+  <string>media.navura.encounter.backup</string>
+  <key>ProgramArguments</key>
+  <array>
+    <string>/Users/saimurali/navura/encounter/.venv/bin/enc</string>
+    <string>backup</string>
+  </array>
+  <key>WorkingDirectory</key>
+  <string>/Users/saimurali/navura/encounter</string>
+  <key>StartCalendarInterval</key>
+  <dict>
+    <key>Hour</key>
+    <integer>3</integer>
+    <key>Minute</key>
+    <integer>30</integer>
+  </dict>
+  <key>StandardOutPath</key>
+  <string>/Users/saimurali/navura/encounter/data/backup.log</string>
+  <key>StandardErrorPath</key>
+  <string>/Users/saimurali/navura/encounter/data/backup.log</string>
+</dict>
+</plist>

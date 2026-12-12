@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  `enc web` as a launchd agent (spec §17): starts at login, restarts if it dies.
+  Install (owner, once):
+    cp web/api/launchd/media.navura.encounter.plist ~/Library/LaunchAgents/
+    launchctl load ~/Library/LaunchAgents/media.navura.encounter.plist
+  Stop / remove:
+    launchctl unload ~/Library/LaunchAgents/media.navura.encounter.plist
+  Long overnight runs: `caffeinate -dimsu` in a terminal so the Mac doesn't sleep.
+-->
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+  <key>Label</key>
+  <string>media.navura.encounter</string>
+  <key>ProgramArguments</key>
+  <array>
+    <string>/Users/saimurali/navura/encounter/.venv/bin/enc</string>
+    <string>web</string>
+  </array>
+  <key>WorkingDirectory</key>
+  <string>/Users/saimurali/navura/encounter</string>
+  <key>RunAtLoad</key>
+  <true/>
+  <key>KeepAlive</key>
+  <true/>
+  <key>ThrottleInterval</key>
+  <integer>10</integer>
+  <key>StandardOutPath</key>
+  <string>/Users/saimurali/navura/encounter/data/web.log</string>
+  <key>StandardErrorPath</key>
+  <string>/Users/saimurali/navura/encounter/data/web.log</string>
+</dict>
+</plist>

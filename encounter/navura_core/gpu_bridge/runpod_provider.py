@@ -1,0 +1,199 @@
+"""RunPod provider (spec §10): `runpod` Python SDK + SSH/rsync.
+
+Real code paths, but nothing here runs in tests: tests pass a fake `sdk` and a fake `run`.
+Nothing creates a pod unless `submit()` is called by the scheduler for a real GPU job.
+"""
+
+from __future__ import annotations
+
+import os
+import shlex
+import subprocess
+import time
+from datetime import datetime, timezone
+from pathlib import Path
+from typing import Any, Callable
+
+from navura_core.gpu_bridge.base import (GpuJob, Handle, PodInfo, PollResult, ProviderFailed,
+                                         ProviderUnavailable)
+
+Runner = Callable[[list[str], float], tuple[int, str]]
+
+DEFAULT_IMAGE = "runpod/pytorch:2.4.0-py3.11-cuda12.4.1-devel-ubuntu22.04"  # pin by digest in M6 (§21.6)
+DEFAULT_GPU_TYPES = ["NVIDIA GeForce RTX 4090", "NVIDIA RTX A6000", "NVIDIA L40S"]
+POD_NAME = "encounter-gpu"
+REMOTE_ROOT = "/workspace/gpu_jobs"
+
+
+def subprocess_runner(args: list[str], timeout: float) -> tuple[int, str]:
+    try:
+        p = subprocess.run(args, capture_output=True, text=True, timeout=timeout, stdin=subprocess.DEVNULL)
+        return p.returncode, (p.stdout + p.stderr)
+    except (FileNotFoundError, subprocess.TimeoutExpired) as e:
+        return 127, f"{type(e).__name__}: {e}"
+
+
+class RunPodProvider:
+    name = "runpod"
+
+    def __init__(self, *, api_key: str | None, network_volume_id: str | None,
+                 gpu_types: list[str] | None = None, ssh_key_path: str | None = None,
+                 image: str | None = None, sdk: Any = None, run: Runner | None = None,
+                 sleep: Callable[[float], None] = time.sleep, pod_name: str = POD_NAME,
+                 ssh_wait_s: float = 600.0, cloud_type: str = "SECURE"):
+        self.api_key = api_key
+        self.volume = network_volume_id
+        self.gpu_types = gpu_types or DEFAULT_GPU_TYPES
+        self.ssh_key = os.path.expanduser(ssh_key_path or "~/.ssh/id_ed25519")
+        self.image = image or DEFAULT_IMAGE
+        self._sdk = sdk
+        self.run = run or subprocess_runner
+        self.sleep = sleep
+        self.pod_name = pod_name
+        self.ssh_wait_s = ssh_wait_s
+        self.cloud_type = cloud_type
+
+    @classmethod
+    def from_env(cls, env: dict[str, str], **kw: Any) -> "RunPodProvider":
+        types = [t.strip() for t in (env.get("RUNPOD_GPU_TYPES") or "").split(",") if t.strip()]
+        return cls(api_key=env.get("RUNPOD_API_KEY"), network_volume_id=env.get("RUNPOD_NETWORK_VOLUME_ID"),
+                   gpu_types=types or None, ssh_key_path=env.get("SSH_KEY_PATH"),
+                   image=env.get("RUNPOD_IMAGE"), **kw)
+
+    # ---- SDK ---------------------------------------------------------------------
+
+    @property
+    def sdk(self) -> Any:
+        if self._sdk is None:
+            import runpod  # noqa: PLC0415 - only imported when real work happens
+
+            runpod.api_key = self.api_key
+            self._sdk = runpod
+        return self._sdk
+
+    def available(self) -> tuple[bool, str]:
+        if not self.api_key:
+            return False, "RUNPOD_API_KEY missing"
+        if not self.volume:
+            return False, "RUNPOD_NETWORK_VOLUME_ID missing"
+        if not Path(self.ssh_key).exists():
+            return False, "SSH key missing"
+        return True, "keys present"
+
+    # ---- pods --------------------------------------------------------------------
+
+    @staticmethod
+    def _pod_info(p: dict[str, Any]) -> PodInfo:
+        gpu = ((p.get("machine") or {}).get("gpuDisplayName") or p.get("gpuTypeId") or "GPU")
+        return PodInfo(id=p["id"], provider="runpod", gpu=gpu, status=str(p.get("desiredStatus") or ""),
+                       usd_per_hour=float(p.get("costPerHr") or 0.0), name=p.get("name") or "")
+
+    def list_pods(self) -> list[PodInfo]:
+        if not self.api_key:
+            return []
+        return [self._pod_info(p) for p in (self.sdk.get_pods() or [])]
+
+    def stop_pod(self, pod_id: str) -> None:
+        self.sdk.stop_pod(pod_id)
+
+    def _ensure_pod(self) -> dict[str, Any]:
+        for p in self.sdk.get_pods() or []:
+            if p.get("name") != self.pod_name:
+                continue
+            if p.get("desiredStatus") == "RUNNING":
+                return p
+            try:
+                self.sdk.resume_pod(p["id"], gpu_count=1)
+                return self.sdk.get_pod(p["id"]) or p
+            except Exception:  # noqa: BLE001 - no GPU on that machine any more: make a new pod
+                break
+        errors = []
+        for gpu in self.gpu_types:
+            try:
+                return self.sdk.create_pod(
+                    name=self.pod_name, image_name=self.image, gpu_type_id=gpu,
+                    cloud_type=self.cloud_type, gpu_count=1, network_volume_id=self.volume,
+                    volume_mount_path="/workspace", ports="22/tcp", start_ssh=True,
+                    support_public_ip=True, container_disk_in_gb=20)
+            except Exception as e:  # noqa: BLE001 - next GPU type in the fallback list
+                errors.append(f"{gpu}: {type(e).__name__}")
+        raise ProviderUnavailable("no RunPod GPU free (" + "; ".join(errors) + ")")
+
+    def _ssh_endpoint(self, pod_id: str) -> tuple[str, int]:
+        waited = 0.0
+        while waited <= self.ssh_wait_s:
+            pod = self.sdk.get_pod(pod_id) or {}
+            for port in ((pod.get("runtime") or {}).get("ports") or []):
+                if port.get("privatePort") == 22 and port.get("isIpPublic"):
+                    return port["ip"], int(port["publicPort"])
+            self.sleep(10)
+            waited += 10
+        raise ProviderFailed(f"pod {pod_id} SSH not ready after {self.ssh_wait_s:.0f} s")
+
+    def _ssh_base(self, port: int) -> list[str]:
+        return ["ssh", "-i", self.ssh_key, "-p", str(port), "-o", "StrictHostKeyChecking=accept-new",
+                "-o", "BatchMode=yes", "-o", "ConnectTimeout=20"]
+
+    def _ssh(self, h: Handle, cmd: str, timeout: float = 120) -> tuple[int, str]:
+        return self.run(self._ssh_base(h.ref["port"]) + [f"root@{h.ref['host']}", cmd], timeout)
+
+    # ---- job flow ----------------------------------------------------------------
+
+    def submit(self, job: GpuJob) -> Handle:
+        ok, why = self.available()
+        if not ok:
+            raise ProviderUnavailable(why)
+        job.write_manifest()
+        pod = self._ensure_pod()
+        host, port = self._ssh_endpoint(pod["id"])
+        h = Handle(provider=self.name, job_id=job.job_id, ref={
+            "pod_id": pod["id"], "host": host, "port": port, "usd_per_hour": float(pod.get("costPerHr") or 0),
+            "gpu": ((pod.get("machine") or {}).get("gpuDisplayName") or ""),
+            "started_at": datetime.now(timezone.utc).isoformat(), "started_mono": time.monotonic()})
+        remote = f"{REMOTE_ROOT}/{job.job_id}"
+        rsh = " ".join(shlex.quote(a) for a in self._ssh_base(port))
+        code, out = self._ssh(h, f"mkdir -p {shlex.quote(remote)}")
+        if code:
+            raise ProviderFailed(f"mkdir failed: {out[-300:]}")
+        code, out = self.run(["rsync", "-az", "--delete", "-e", rsh, f"{job.folder}/",
+                              f"root@{host}:{remote}/"], 1800)
+        if code:
+            raise ProviderFailed(f"upload failed: {out[-300:]}")
+        start = (f"cd {shlex.quote(remote)} && rm -f DONE FAILED && "
+                 f"(nohup sh -c 'python {shlex.quote(job.script)} job.json > job.log 2>&1 "
+                 f"&& touch DONE || touch FAILED' > /dev/null 2>&1 &)")
+        code, out = self._ssh(h, start)
+        if code:
+            raise ProviderFailed(f"start failed: {out[-300:]}")
+        return h
+
+    def poll(self, h: Handle) -> PollResult:
+        remote = f"{REMOTE_ROOT}/{h.job_id}"
+        code, out = self._ssh(h, f"cd {shlex.quote(remote)} && "
+                                 "(test -f DONE && echo STATE=done || (test -f FAILED && echo STATE=failed"
+                                 " || echo STATE=running)); tail -n 20 job.log 2>/dev/null")
+        if code:
+            return PollResult(state="running", progress="ssh poll failed, retrying", log_tail=out[-500:])
+        lines = out.splitlines()
+        state = next((ln.split("=", 1)[1] for ln in lines if ln.startswith("STATE=")), "running")
+        tail = "\n".join(ln for ln in lines if not ln.startswith("STATE="))
+        progress = tail.strip().splitlines()[-1] if tail.strip() else ""
+        return PollResult(state=state if state in ("done", "failed") else "running",  # type: ignore[arg-type]
+                          progress=progress[:200], log_tail=tail[-2000:])
+
+    def fetch(self, h: Handle, dest: Path) -> list[Path]:
+        dest.mkdir(parents=True, exist_ok=True)
+        remote = f"{REMOTE_ROOT}/{h.job_id}"
+        rsh = " ".join(shlex.quote(a) for a in self._ssh_base(h.ref["port"]))
+        code, out = self.run(["rsync", "-az", "-e", rsh, f"root@{h.ref['host']}:{remote}/out/",
+                              f"{dest}/"], 1800)
+        if code:
+            raise ProviderFailed(f"download failed: {out[-300:]}")
+        self.run(["rsync", "-az", "-e", rsh, f"root@{h.ref['host']}:{remote}/results.json",
+                  f"{dest}/results.json"], 120)
+        return sorted(p for p in dest.rglob("*") if p.is_file())
+
+    def release(self, h: Handle) -> None:
+        pod_id = h.ref.get("pod_id")
+        if pod_id:
+            self.stop_pod(pod_id)
