@@ -37,3 +37,7 @@ Non-gate decisions (dependencies, architecture) use `<date> DECISION <topic> rea
 2026-12-12 DECISION no-login reason="Owner: no website password. Removed enc auth, auth.py, login page, sessions, ENC_* keys, itsdangerous; bcrypt no longer direct. Kept: 127.0.0.1 binding + same-origin/Host check on writes (§14.5) so other sites in the browser cannot drive the API. Login returns only with client mode (§16.2)"
 2026-12-12 DECISION parallel-build reason="Owner: build all code in parallel, not serially. Lead wrote the shared contract (navura_core/contract.py), db.py and events.py first; four agents (frontend M1, backend M2, agents M3, media M4-M8 code) in separate worktrees; ownership in docs/handoff/README.md"
 2026-12-12 DECISION contract-v1.1 reason="Agent requests: ClaudeTask.agent, Gate.attempt, GateDecide final=redo documented, GET /events/{id}; EventLog orders and resumes by insert order (same-millisecond ULIDs sorted wrong)"
+2026-12-12 DECISION sheets-off reason="Owner: Google Sheets log switched off for now (SHEETS_LOG_ENABLED=false); events stay in SQLite + website. Code.gs ready for later"
+2026-12-12 DECISION no-launchd reason="Owner: no launchd server or nightly backup for now; start with `enc web`. Plists stay in the repo"
+2026-12-12 DECISION m5-downloads reason="Owner approved the free faster-whisper and Demucs weight downloads when M5 starts"
+2026-12-12 DECISION web-deps reason="M1 website stack per §14.1, exact pins in web/app/package.json + pnpm-lock.yaml"

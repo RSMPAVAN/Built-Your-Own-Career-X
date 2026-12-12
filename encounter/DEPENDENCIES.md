@@ -81,3 +81,37 @@ One commit each; reason in DECISIONS.md. Revert the commit to remove.
 | playwright (MCP) | microsoft/playwright-mcp | @playwright/mcp@0.0.87 | 2026-12-12 |
 | shadcn (MCP) | shadcn-ui/ui | shadcn@4.24.1 | 2026-12-12 |
 | aiwithremy/claude-skills-llm-council: llm-council | aiwithremy/claude-skills-llm-council | 55ee36e89e0f | 2026-12-12 |
+
+## Website (web/app, pnpm; §14.1)
+
+Exact pins; lockfile `web/app/pnpm-lock.yaml`.
+
+| Package | Version |
+|---|---|
+| @fontsource-variable/inter | 5.3.1 |
+| @tanstack/react-query | 5.108.7 |
+| @tanstack/react-table | 8.21.3 |
+| class-variance-authority | 0.7.1 |
+| clsx | 2.1.1 |
+| lucide-react | 0.577.0 |
+| radix-ui | 1.8.4 |
+| react | 19.3.1 |
+| react-dom | 19.3.1 |
+| react-router | 7.18.7 |
+| sonner | 2.0.8 |
+| tailwind-merge | 3.7.3 |
+| @playwright/test | 1.66.0 |
+| @tailwindcss/vite | 4.3.5 |
+| @testing-library/jest-dom | 6.9.1 |
+| @testing-library/react | 16.3.3 |
+| @types/node | 22.20.8 |
+| @types/react | 19.3.3 |
+| @types/react-dom | 19.3.0 |
+| @vitejs/plugin-react | 5.2.0 |
+| jsdom | 26.1.0 |
+| msw | 2.15.0 |
+| tailwindcss | 4.3.5 |
+| tw-animate-css | 1.4.0 |
+| typescript | 5.9.3 |
+| vite | 7.3.8 |
+| vitest | 3.2.7 |

@@ -30,3 +30,11 @@ M0 verified 2026-12-12: pytest 36 passed; `enc doctor` green for M0–M1 except 
 - [ ] M7: FFmpeg skill (repo to confirm)
 - [ ] M10: Claude Shorts, OpenMotion (repos to confirm)
 - [ ] After M10: Cold Outreach (`rediumvex/hormozi-sales-cold-outreach`)
+
+## Parallel build status (2026-12-12)
+- [x] M1 website on mocks: every §14.6 page, light/dark, 390 px gates; Vitest 75, Playwright 55 (44 screenshots), Lighthouse a11y 100 on 10 pages; Design Critic pass done · [ ] **G-UI: owner approves the look**
+- [x] M2 backend: every contract endpoint, SSE, same-origin/Host guard, cost cap, jobs/scheduler (§23.5 test), GPU bridge (fakes), ElevenLabs client (fakes), Sheets outbox + Code.gs · [ ] Sheets live test (owner switched Sheets off for now)
+- [x] M3 graph: all stages as stubs, reviewers, Council, 11 gates, Claude queue, manual tasks, 25 agent files, 16 stage skills; dry run + two episodes + crash resume tested
+- [x] Integration: API drives the LangGraph runtime; end-to-end test through all 11 gates; live `enc web` serves the site, health 200, bad Host 403, write without Origin 403
+- [x] M4–M8 code: media/voice helpers, GPU job runners, HyperFrames title + lower third (real runs need the owner at M4–M8)
+- Python 264 tests pass.

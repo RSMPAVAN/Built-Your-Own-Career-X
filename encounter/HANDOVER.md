@@ -35,3 +35,9 @@ Plan: `docs/plans/m1-frontend.md` (brand tokens sampled from the logo). Start at
 - Merged on ENCOUNTER_PODCAST: M2 backend, M3 graph + 25 agents + 16 stage skills, M4–M8 media/GPU-job code; one `enc` CLI; 251 tests pass.
 - Running: frontend (M1, `web/app`), integration (backend ↔ LangGraph, end-to-end test, live `enc web` check).
 - Owner needs collected from `docs/handoff/{media,backend,agents}.md`.
+
+## All code merged (2026-12-12)
+- M1 website, M2 backend, M3 graph, integration and M4–M8 media code are on ENCOUNTER_PODCAST. 264 Python + 75 website tests pass; `enc web` serves the built site on 127.0.0.1:8787.
+- Run it: `cd web/app && pnpm build` then `enc web`, or `pnpm dev` for the mock site. Screenshots: `tests/e2e/screenshots/`.
+- Owner: Sheets off, no launchd, M5 downloads approved. Next owner step: gate G-UI (approve the look).
+- Open: `enc claude done` and the server both resume the graph: complete tasks via the API while `enc web` runs. Heavy stage work should use `wait_job` jobs. Face model for QA not chosen yet (owner asked about using the anchor refs).
