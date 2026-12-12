@@ -30,3 +30,8 @@ Read at the start of every session; update at the end.
 ## Next: Phase 2 / M1
 Plan: `docs/plans/m1-frontend.md` (brand tokens sampled from the logo). Start at step 1 (scaffold `web/app`).
 - No website login (owner, 2026-12-12): no password, sessions or `enc auth`; localhost only + same-origin check (§14.5).
+
+## Parallel build (2026-12-12)
+- Merged on ENCOUNTER_PODCAST: M2 backend, M3 graph + 25 agents + 16 stage skills, M4–M8 media/GPU-job code; one `enc` CLI; 251 tests pass.
+- Running: frontend (M1, `web/app`), integration (backend ↔ LangGraph, end-to-end test, live `enc web` check).
+- Owner needs collected from `docs/handoff/{media,backend,agents}.md`.

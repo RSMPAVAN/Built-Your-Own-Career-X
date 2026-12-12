@@ -8,7 +8,7 @@ Four agents build at once, each in its own git worktree and branch; the lead mer
 | Agent | Milestone | Owns |
 |---|---|---|
 | **frontend** | M1 | `web/app/**`, `tests/e2e/**` |
-| **backend** | M2 | `web/api/**`, `navura_core/{sheets_log,cost_ledger,jobs,scheduler,gpu_bridge,elevenlabs,artifacts,security,backup,disk}*`, `navura_core/sheets_log/Code.gs`, `navura_core/cli_web.py`, `tests/backend/**` |
+| **backend** | M2 | `web/api/**`, `navura_core/{sheets_log,cost_ledger,jobs,scheduler,gpu_bridge,elevenlabs,artifacts,security,backup,disk,episodes}*`, `navura_core/sheets_log/Code.gs`, `navura_core/cli_web.py`, `tests/backend/**` |
 | **agents** | M3 | `navura_core/{graph_runtime,claude_queue,gates,manual_tasks,reviews,vertical}*`, `verticals/encounter/**`, `.claude/agents/**`, `navura_core/cli_graph.py`, `tests/graph/**` |
 | **media** | M4–M8 code | `gpu_jobs/**`, `navura_core/media/**`, `navura_core/voice/**`, `tests/media/**` |
 
@@ -31,3 +31,6 @@ Four agents build at once, each in its own git worktree and branch; the lead mer
 - Tests first where there is logic; `pytest` (Python 3.11 venv) and, for the website, `pnpm test` + Playwright.
 - Commit in small steps on your own branch with `feat(mX): …` messages and the Co-Authored-By line. Never push, never force, never touch another agent's paths.
 - Python: `/Users/saimurali/navura/encounter/.venv/bin/python`; from your worktree run `PYTHONPATH=. <venv>/bin/pytest`.
+
+## Status (lead)
+- media (M4–M8 code): merged 2026-12-12 · backend (M2): merged · agents (M3): merged · contract v1.1 merged · frontend (M1): in progress · integration (API ↔ graph): in progress.
