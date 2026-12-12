@@ -77,3 +77,4 @@ One commit each; reason in DECISIONS.md. Revert the commit to remove.
 | JuliusBrussee/caveman: caveman | JuliusBrussee/caveman | c5fea1e0b4f1 | 2026-12-12 |
 | heygen-com/hyperframes: CLI + render/ project + hyperframes, hyperframes-cli, hyperframes-registry | heygen-com/hyperframes | CLI v0.10.37; skills e3e72ab82bea | 2026-12-12 |
 | VoltAgent/awesome-claude-code-subagents (6 engineering templates) | VoltAgent/awesome-claude-code-subagents | ed74d115b7fb | 2026-12-12 |
+| msitarzewski/agency-agents (14 content/growth templates) | msitarzewski/agency-agents | dca2ec4dfad6 | 2026-12-12 |
