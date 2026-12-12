@@ -110,11 +110,11 @@ class EventLog:
         q, args = "SELECT * FROM events WHERE 1=1", []
         if episode_id:
             q += " AND episode_id = ?"; args.append(episode_id)
-        if since:
-            q += " AND id > ?"; args.append(since)
+        if since:  # by insert order: ULIDs made in the same millisecond don't sort in emit order
+            q += " AND rowid > COALESCE((SELECT rowid FROM events WHERE id = ?), 0)"; args.append(since)
         if type:
             q += " AND type LIKE ?"; args.append(type.replace("*", "%"))
-        q += " ORDER BY id DESC LIMIT ?"; args.append(limit)
+        q += " ORDER BY rowid DESC LIMIT ?"; args.append(limit)
         return [_row_to_event(r) for r in self.conn.execute(q, args)]
 
     def get(self, event_id: str) -> Event | None:

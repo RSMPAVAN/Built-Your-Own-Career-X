@@ -186,6 +186,7 @@ class Gate(BaseModel):
     rounds: list[GateRound] = Field(default_factory=list)
     final: str | None = None
     quick_accept: bool = False
+    attempt: int = 1  # increases when a "redo" reopens the gate
     opened_at: str
     decided_at: str | None = None
 
@@ -200,8 +201,8 @@ class GateWhy(BaseModel):
 
 
 class GateDecide(BaseModel):
-    final: str
-    note: str | None = None  # "redo" notes go back to the stage node
+    final: str  # an option_id, or "redo" (then note is required) to send the stage back
+    note: str | None = None  # the user's note; goes back to the stage node on "redo"
 
 
 # ---- Claude and manual tasks (§14.1, §14.6) -------------------------------------
@@ -214,6 +215,7 @@ class ClaudeTask(BaseModel):
     episode_id: str
     stage: str
     kind: str  # research | slices | script | script_qa | shot_plan | gate_pick | gate_reply | review | council
+    agent: str | None = None  # .claude/agents/<name> that should do it (§19)
     status: TaskState
     instructions: str
     input: dict[str, Any] = Field(default_factory=dict)
@@ -307,6 +309,7 @@ class Transcript(BaseModel):
 # POST /manual-tasks/{id}/upload  multipart files -> ManualTask
 # POST /manual-tasks/{id}/done                    -> ManualTask
 # GET  /events?episode_id=&since=&type=&limit=    -> list[Event] (newest first)
+# GET  /events/{id}                              -> Event (Sheets "Event ID" links here)
 # GET  /events/stream?episode_id=                 -> SSE: `event: event`, `id: <ULID>`, `data: <Event JSON>`;
 #                                                    honours Last-Event-ID; `: ping` every 15 s
 # GET  /claude-tasks?status=                      -> list[ClaudeTask]

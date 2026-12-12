@@ -46,3 +46,13 @@ def test_contract_basics():
     assert b.duration_min.value == 10 and b.num_shorts.value == 8
     with pytest.raises(Exception):
         Brief(guest_name=BriefField(value="x"), not_a_field=BriefField())
+
+
+def test_since_and_order_follow_insert_order_within_one_millisecond(log, monkeypatch):
+    import navura_core.events as ev_mod
+    ids = iter(["01Z0000000000000000000000B", "01Z0000000000000000000000A"])  # 2nd sorts first as text
+    monkeypatch.setattr(ev_mod, "ULID", lambda: next(ids))
+    a = log.emit("x", actor="system", summary="first")
+    b = log.emit("x", actor="system", summary="second")
+    assert [e.id for e in log.list()] == [b.id, a.id]
+    assert [e.id for e in log.list(since=a.id)] == [b.id]

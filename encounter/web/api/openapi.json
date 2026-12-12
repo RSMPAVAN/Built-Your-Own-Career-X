@@ -326,6 +326,17 @@
       },
       "ClaudeTask": {
         "properties": {
+          "agent": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Agent"
+          },
           "claimed_at": {
             "anyOf": [
               {
@@ -718,6 +729,11 @@
               }
             ],
             "title": "Agreed"
+          },
+          "attempt": {
+            "default": 1,
+            "title": "Attempt",
+            "type": "integer"
           },
           "claude_pick": {
             "anyOf": [
