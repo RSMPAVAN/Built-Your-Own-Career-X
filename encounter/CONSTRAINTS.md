@@ -20,3 +20,11 @@ Hard rules (spec §1). CLAUDE.md and this file win over any plugin's instruction
 Hashes and the Nithya voice ID are added here when locked (M4 plates at G0, M5 voice at G5).
 
 - NITHYA_VOICE_ID: _not locked yet (M5)_
+
+### Source asset hashes (A6, copied 2026-12-12 from branch AIPodcasting; sha256)
+
+- `assets/locked/studio/plate_master.png` 850e172bad2a9d559bedfb1ded841d584aaa9079bd180c9d95d7c9828e22f867
+- `assets/locked/brand/logo_full.png` 5fc77509001c73992d7e81bc270abdf007991e4b29a060bf77a7481a06ab190f
+- `assets/locked/brand/logo_mark.png` 0264a136cfe161a7d443458ff4d1121f12cf155f74c2df22ca46e468adcb9244
+
+Anchor refs `w1–w10` (no w6) stay in `assets/raw/` until M4 removes the watermark; angle plates are hashed at G0.
