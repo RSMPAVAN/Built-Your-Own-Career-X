@@ -62,32 +62,33 @@ Installed later by their milestone (Claude Code does it): DeepFilterNet, VoiceFi
 
 Claude Code runs these in M0, checks each against its repo README first (commands change), pins the version in `DEPENDENCIES.md`, and commits each separately.
 
+Installed in M0 (2026-12-12). Exact pins: `DEPENDENCIES.md`, `skills-lock.json`, `.mcp.json`, `package-lock.json`. Each pack is installed **selectively** (only the skills that do the job in §6.1/§19.3) to keep every session's skill list, and Claude Pro usage, small; what was left out and why is in `DECISIONS.md`.
+
 ```text
-# Plugins / skill packs
-/plugin marketplace add obra/superpowers-marketplace      → /plugin install superpowers
-/plugin marketplace add anthropics/skills                  → install: skill-creator, frontend-design
-npx skills add vercel-labs/agent-skills                     (web-design-guidelines)
-npx skills add pbakaus/impeccable                           (design critic)
-npx skills add Leonxlnx/taste-skill                         (anti-generic design)
-npx skills add nextlevelbuilder/ui-ux-pro-max-skill         (app UI/UX patterns)
-npx skills add blader/humanizer
-npx skills add charlie947/social-media-skills
-npx skills add vyralcontent/content-skills
-npx skills add coreyhaines31/marketingskills
-npx skills add mvanhorn/last30days-skill
-npx skills add Panniantong/Agent-Reach
-npx skills add aiwithremy/claude-skills                     (llm-council pattern)
-npx skills add alexsmedile/hormozi-skills
-npx skills add JuliusBrussee/caveman
-npx hyperframes init render/                                (HyperFrames + its skills)
-# Agent templates (copied, then edited to this spec)
-git clone VoltAgent/awesome-claude-code-subagents  → .claude/agents/ (engineering)
-git clone msitarzewski/agency-agents               → .claude/agents/ (content, growth)
-# MCP servers
-claude mcp add context7 -- npx -y @upstash/context7-mcp
-claude mcp add playwright -- npx -y @playwright/mcp@latest
-npx shadcn@latest mcp init --client claude                  (shadcn/ui components)
+# Plugin (project scope)
+claude plugin marketplace add obra/superpowers-marketplace --scope project
+claude plugin install superpowers@superpowers-marketplace --scope project
+# Skills: always pinned to a reviewed commit, project scope, copied
+npx skills@1.10.1 add <owner/repo>@<commit> --skill <name>... -a claude-code --copy -y
+#   anthropics/skills (skill-creator, frontend-design) · vercel-labs/agent-skills (web-design-guidelines)
+#   pbakaus/impeccable (impeccable) · Leonxlnx/taste-skill (design-taste-frontend)
+#   nextlevelbuilder/ui-ux-pro-max-skill (ui-ux-pro-max) · blader/humanizer
+#   charlie947/social-media-skills (6) · vyralcontent/content-skills (6) · coreyhaines31/marketingskills (8)
+#   mvanhorn/last30days-skill · Panniantong/Agent-Reach (skill only, no CLI)
+#   aiwithremy/claude-skills-llm-council (llm-council) · alexsmedile/hormozi-skills (9) · JuliusBrussee/caveman
+#   heygen-com/hyperframes (hyperframes, hyperframes-cli, hyperframes-registry)
+npx hyperframes@0.10.37 init render --skip-skills --non-interactive --example blank   # never installs skills globally
+# Agent templates (copied unedited; rewritten to §20.3 and moved to .claude/agents/ in M3)
+VoltAgent/awesome-claude-code-subagents, msitarzewski/agency-agents → verticals/encounter/agents/templates/
+# MCP servers (project scope, exact versions)
+claude mcp add --scope project context7 -- npx -y @upstash/context7-mcp@4.9.9
+claude mcp add --scope project playwright -- npx -y @playwright/mcp@0.0.87
+npx shadcn@4.24.1 mcp init --client claude          # then pinned to shadcn@4.24.1 in .mcp.json
 ```
+
+Telemetry off for every tool that has it (`DO_NOT_TRACK`, `IMPECCABLE_NO_TELEMETRY`, `HYPERFRAMES_NO_TELEMETRY` in `.claude/settings.json`).
+
+**Adopted, installed at their milestone** (§6.1/§19.3; the Tech Lead finds and reviews the repo first, then pins it): FFmpeg skill (M7), Archify `tt-ali/archify` (M3), Claude Shorts and OpenMotion (M10), Cold Outreach `rediumvex/hormozi-sales-cold-outreach` (after M10, Sales).
 
 ## A5. `.env` (never committed; `ENV.template.md` lists names only)
 
@@ -107,6 +108,7 @@ SLOTS_MAC_HEAVY=1
 SLOTS_MAC_LIGHT=2
 SLOTS_GPU=1
 GPU_PROVIDER_ORDER=runpod,kaggle
+KAGGLE_API_TOKEN=             # or ~/.kaggle/kaggle.json
 HF_TOKEN=
 SHEETS_LOG_URL=
 SHEETS_LOG_SECRET=
@@ -119,7 +121,7 @@ GROQ_API_KEY=                 # optional
 | From | To |
 |---|---|
 | `Navura Media AI Podcast/studio_setup_1.png`, `w1`–`w10.png`, `Navura - 2.png`, `logo for background.png` (branch `AIPodcasting`) | `encounter/assets/raw/` |
-| `nithya_voice_ref.mp4`, `nithya_voice_ref_trim.wav` (from this chat) | `encounter/assets/locked/voice/` |
+| `nithya_voice_ref.mp4`, `nithya_voice_ref_trim.wav` (from this chat; not in the repo: the owner supplies them before M5) | `encounter/assets/locked/voice/` |
 
 ## A7. Mac settings for the overnight run
 
@@ -212,7 +214,9 @@ encounter/
 ├─ ENCOUNTER_BUILD_SPEC.md   # this file
 ├─ pyproject.toml            # python deps (uv or pip)
 ├─ package.json              # node deps (hyperframes)
-├─ .env.example  .gitignore
+├─ .env.example  .gitignore  .gitattributes (Git LFS for assets/)
+├─ requirements.lock  package-lock.json  skills-lock.json  .mcp.json
+├─ scripts/build_loop.sh     # restarts a phase after a Claude Pro usage reset (§13)
 ├─ assets/
 │  ├─ raw/                   # untouched copies
 │  └─ locked/{studio,angles,anchor,brand,voice}/
@@ -224,6 +228,7 @@ encounter/
 ├─ navura_core/              # shared by every vertical (§16): events, gates, claude_queue, graph_runtime,
 │                            #   gpu_bridge, cost_ledger, sheets_log, auth, media/, voice/, cli (`enc`)
 ├─ verticals/encounter/      # this show: schemas.py, stages/, graph.py, agents config, templates
+│                            #   agents/templates/: A4 agent templates until M3 moves them to .claude/agents/
 ├─ gpu_jobs/
 │  ├─ talking_shot/          # job script + RunPod image setup + Kaggle notebook twin
 │  ├─ composite/             # guest-into-studio compositing
@@ -418,7 +423,7 @@ enc gate <episode_id> <stage>
 
 ---
 
-## 10. GPU bridge (`encounter/gpu/`): RunPod first, Kaggle fallback
+## 10. GPU bridge (`navura_core/gpu_bridge.py`): RunPod first, Kaggle fallback
 
 One interface, `submit(job) → poll() → fetch()`, with two providers tried in `GPU_PROVIDER_ORDER` (default `runpod,kaggle`). The Producer moves to the next provider when one has no GPU free, no credit or quota left, or fails twice. **One episode = one provider and one resolution (§21.2):** an episode that starts on RunPod finishes there unless the whole batch is re-run elsewhere.
 
@@ -815,7 +820,7 @@ Every review is an event (`review.requested`, `review.passed`, `review.changes_r
 | Engineering | The Agency | msitarzewski/agency-agents | Starting templates for content and growth agents, edited to this spec |
 | Engineering / QA | Playwright MCP | microsoft/playwright-mcp | QA Engineer opens the website and tests every page and gate flow |
 | Engineering | Skills by Anthropic | anthropics/skills | skill-creator, frontend-design (already adopted) |
-| Board | Council skill | aiwithremy/claude-skills (llm-council) | Advisors + chairman pattern for the Council, run with Claude only |
+| Board | Council skill | aiwithremy/claude-skills-llm-council (llm-council) | Advisors + chairman pattern for the Council, run with Claude only |
 | Design | Impeccable | pbakaus/impeccable | Design critic for the website |
 | Design | Taste | Leonxlnx/taste-skill | Keeps the website and thumbnails from looking generic |
 | Design | Archify | tt-ali/archify | Clickable system diagram for ARCHITECTURE.md |
