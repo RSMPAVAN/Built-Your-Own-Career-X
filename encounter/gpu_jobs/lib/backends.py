@@ -1,0 +1,142 @@
+"""Pluggable model step for the runner.
+
+- `real`     runs the command lines each kind documents (`gpu_jobs/<kind>/commands.py`),
+             on the pod or in the Kaggle kernel, then moves the product into place.
+- `dry-run`  builds the same command lines and writes them (JSON) as the "output", so the
+             manifest, paths and commands can be checked on the Mac without a GPU.
+- `fake`     writes a small deterministic placeholder (tests, recorded fixtures §21.6).
+
+Pod layout (network volume, see `setup_pod.sh`): ENC_VOLUME (default /workspace) holds
+`repos/<name>`, `weights/<name>`, `venvs/<name>`. Kaggle sets ENC_VOLUME=/kaggle/working/vol.
+"""
+
+from __future__ import annotations
+
+import hashlib
+import importlib
+import json
+import os
+import shutil
+import subprocess
+import tempfile
+from dataclasses import dataclass
+from pathlib import Path
+from typing import Any
+
+from gpu_jobs.lib.manifest import JobItem
+
+# kind -> module with `build(item, job_dir, work_dir, env) -> Plan` and `VERSIONS`
+KIND_MODULES = {
+    "talking": "gpu_jobs.talking_shot.commands",
+    "upscale": "gpu_jobs.talking_shot.commands",
+    "composite": "gpu_jobs.composite.commands",
+    "voice_convert": "gpu_jobs.voice_convert.commands",
+}
+
+
+@dataclass
+class Plan:
+    """Ordered shell steps; `product` is the file the last step leaves in work_dir."""
+    steps: list[list[str]]
+    product: Path
+    files: dict[str, str] | None = None  # extra files to write before running (name -> text)
+
+
+def volume() -> Path:
+    return Path(os.environ.get("ENC_VOLUME", "/workspace"))
+
+
+def module_for(kind: str):
+    return importlib.import_module(KIND_MODULES[kind])
+
+
+class Backend:
+    name = "base"
+
+    def run(self, item: JobItem, job_dir: Path, out_tmp: Path) -> dict[str, Any]:
+        raise NotImplementedError
+
+    def versions(self) -> dict[str, str]:
+        return {}
+
+
+class FakeBackend(Backend):
+    """Deterministic placeholder bytes: hash of item + input contents."""
+    name = "fake"
+
+    def __init__(self, fail_on: set[str] | None = None, sleep: float = 0.0):
+        self.fail_on = fail_on or set()
+        self.sleep = sleep
+        self.calls: list[str] = []
+
+    def run(self, item, job_dir, out_tmp):
+        self.calls.append(item.shot_id)
+        if item.shot_id in self.fail_on:
+            raise RuntimeError(f"fake failure for {item.shot_id}")
+        if self.sleep:
+            import time
+            time.sleep(self.sleep)
+        h = hashlib.sha256(json.dumps([item.shot_id, item.kind, item.seed, item.resolution]).encode())
+        for p in item.inputs:
+            h.update((job_dir / p).read_bytes())
+        out_tmp.write_bytes(b"FAKE " + h.hexdigest().encode() + b"\n")
+        return {"fake": True}
+
+    def versions(self):
+        return {"backend": "fake"}
+
+
+class DryRunBackend(Backend):
+    name = "dry-run"
+
+    def run(self, item, job_dir, out_tmp):
+        mod = module_for(item.kind)
+        work = Path(tempfile.gettempdir()) / "enc_dry" / item.shot_id
+        plan = mod.build(item, job_dir, work, volume())
+        out_tmp.write_text(json.dumps({"steps": plan.steps, "product": str(plan.product),
+                                       "files": plan.files or {}}, indent=1))
+        return {"steps": len(plan.steps)}
+
+    def versions(self):
+        return {"backend": "dry-run"}
+
+
+class RealBackend(Backend):
+    name = "real"
+
+    def __init__(self, default_kind: str | None = None):
+        self.default_kind = default_kind
+        self._versions: dict[str, str] = {}
+
+    def run(self, item, job_dir, out_tmp):
+        mod = module_for(item.kind)
+        self._versions.update(getattr(mod, "VERSIONS", {}))
+        work = Path(tempfile.mkdtemp(prefix=f"enc_{item.shot_id}_"))
+        try:
+            plan = mod.build(item, job_dir, work, volume())
+            for name, text in (plan.files or {}).items():
+                (work / name).write_text(text)
+            for cmd in plan.steps:
+                p = subprocess.run(cmd, cwd=work, capture_output=True, text=True)
+                if p.returncode != 0:
+                    raise RuntimeError(f"{Path(cmd[0]).name} exit {p.returncode}: "
+                                       f"{p.stderr.strip()[-800:]}")
+            if not plan.product.exists():
+                raise RuntimeError(f"expected product {plan.product} not found")
+            shutil.move(str(plan.product), out_tmp)
+            return {"steps": len(plan.steps)}
+        finally:
+            shutil.rmtree(work, ignore_errors=True)
+
+    def versions(self):
+        return dict(self._versions)
+
+
+def get_backend(name: str, *, default_kind: str | None = None) -> Backend:
+    if name == "fake":
+        return FakeBackend()
+    if name == "dry-run":
+        return DryRunBackend()
+    if name == "real":
+        return RealBackend(default_kind)
+    raise ValueError(f"unknown backend {name}")

@@ -1,0 +1,18 @@
+{
+  "id": "KAGGLE_USERNAME/encounter-voice-convert",
+  "title": "encounter-voice-convert",
+  "code_file": "encounter-voice-convert.ipynb",
+  "language": "python",
+  "kernel_type": "notebook",
+  "is_private": true,
+  "enable_gpu": true,
+  "enable_tpu": false,
+  "enable_internet": true,
+  "dataset_sources": [
+    "KAGGLE_USERNAME/encounter-weights-voice-convert",
+    "KAGGLE_USERNAME/encounter-job-voice-convert"
+  ],
+  "competition_sources": [],
+  "kernel_sources": [],
+  "model_sources": []
+}

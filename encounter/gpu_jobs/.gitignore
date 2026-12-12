@@ -1,0 +1,11 @@
+# Job folders (gpu_jobs/<job_id>/: job.json, inputs, out/) are runtime data, never committed.
+/*
+!/.gitignore
+!/__init__.py
+!/pins.env
+!/lib/
+!/talking_shot/
+!/composite/
+!/voice_convert/
+*/out/
+*/out_dryrun/
