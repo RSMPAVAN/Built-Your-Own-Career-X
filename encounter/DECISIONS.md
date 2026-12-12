@@ -46,3 +46,4 @@ Non-gate decisions (dependencies, architecture) use `<date> DECISION <topic> rea
 2026-12-12 project G-UI user=approved claude=approved final=approved agreed=true reason="Owner tested the real site (8787) and the sample site (5173): UI and process look good"
 2026-12-12 M4 G0-watermark user=approve claude=approve final=approve agreed=true reason="All 9 anchor refs cleaned; faint traces only in w02/w04 backgrounds"
 2026-12-12 DECISION first-outfit reason="Owner: first angle-plate set uses the grey blazer (3 refs incl. seated)"
+2026-12-12 DECISION m4-plates reason="11 Nano Banana manual tasks for the grey-blazer angle plates (A1-A6, to-camera close, cutaway); the cleaned studio plate itself serves as the empty wide. Studio plate also had the ✦ watermark: cleaned copy in data/review/studio_m4/plate_master_v4.png, awaiting owner approval before replacing the locked plate"
