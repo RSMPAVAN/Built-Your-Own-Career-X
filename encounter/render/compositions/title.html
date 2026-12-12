@@ -1,0 +1,68 @@
+<!-- Title card (spec §8 stage 14): show name + episode title over a dark ground, 4 s.
+     Mount with a host whose id is "title"; set show / episode per mount via data-variable-values.
+     No captions (C4); text only, no motion on faces. -->
+<template>
+  <style>
+    #root {
+      position: absolute;
+      inset: 0;
+      background: radial-gradient(ellipse at 50% 45%, #17222a 0%, #0b0e12 70%);
+      font-family: Inter, sans-serif;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    #title-block {
+      text-align: center;
+      max-width: 1500px;
+    }
+    #title-show {
+      color: var(--color-accent, #e8833a);
+      font-size: 34px;
+      font-weight: 700;
+      letter-spacing: 0.32em;
+      text-transform: uppercase;
+    }
+    #title-rule {
+      width: 160px;
+      height: 4px;
+      margin: 28px auto 30px;
+      background: var(--color-teal, #2aa198);
+      transform-origin: 50% 50%;
+    }
+    #title-episode {
+      color: var(--color-ink, #ffffff);
+      font-size: 88px;
+      font-weight: 900;
+      letter-spacing: -0.02em;
+      line-height: 1.05;
+    }
+  </style>
+  <div
+    id="root"
+    data-composition-id="title"
+    data-width="1920"
+    data-height="1080"
+    data-composition-variables='[
+      {"id":"show","type":"string","label":"Show","default":"The Encounter","maxLength":40},
+      {"id":"episode","type":"string","label":"Episode title","default":"Episode title","maxLength":60},
+      {"id":"color-accent","type":"color","label":"Accent","default":"#e8833a"},
+      {"id":"color-teal","type":"color","label":"Rule","default":"#2aa198"},
+      {"id":"color-ink","type":"color","label":"Text","default":"#ffffff"}
+    ]'
+  >
+    <div id="title-block" class="clip" data-start="0" data-duration="4" data-track-index="0">
+      <div id="title-show" data-var-text="show">The Encounter</div>
+      <div id="title-rule"></div>
+      <div id="title-episode" data-var-text="episode">Episode title</div>
+    </div>
+  </div>
+  <script>
+    const tl = gsap.timeline({ paused: true });
+    tl.fromTo("#title-show", { opacity: 0, y: 12 }, { opacity: 1, y: 0, duration: 0.5, ease: "power2.out" }, 0.2);
+    tl.fromTo("#title-rule", { scaleX: 0 }, { scaleX: 1, duration: 0.6, ease: "power3.out" }, 0.4);
+    tl.fromTo("#title-episode", { opacity: 0, y: 20 }, { opacity: 1, y: 0, duration: 0.6, ease: "power2.out" }, 0.6);
+    tl.fromTo("#title-block", { opacity: 1 }, { opacity: 0, duration: 0.35, ease: "power2.in" }, 3.55);
+    window.__timelines["title"] = tl;
+  </script>
+</template>
