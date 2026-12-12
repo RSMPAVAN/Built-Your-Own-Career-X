@@ -1,0 +1,31 @@
+[build-system]
+requires = ["setuptools>=69"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "navura-encounter"
+version = "0.0.1"
+description = "The Encounter: AI podcast pipeline (Navura Media)"
+requires-python = ">=3.11,<3.12"
+# Exact versions: requirements.lock. Allowed list: DEPENDENCIES.md.
+dependencies = [
+  "typer", "pydantic", "httpx", "bcrypt", "itsdangerous", "python-ulid",
+  "fastapi", "uvicorn[standard]", "sse-starlette", "jinja2", "python-multipart",
+  "langgraph", "langgraph-checkpoint-sqlite", "langchain-core",
+  "kaggle", "runpod", "elevenlabs", "huggingface_hub",
+  "opencv-python", "pillow", "numpy", "rembg[cpu]",
+  "faster-whisper", "whisperx", "yt-dlp", "demucs", "auto-editor", "scenedetect",
+]
+
+[project.optional-dependencies]
+dev = ["pytest", "pytest-asyncio"]
+
+[project.scripts]
+enc = "navura_core.cli:app"
+
+[tool.setuptools.packages.find]
+include = ["navura_core*", "verticals*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+asyncio_default_fixture_loop_scope = "function"

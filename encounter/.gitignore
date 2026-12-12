@@ -1,0 +1,23 @@
+# secrets
+.env
+.env.*
+!.env.example
+# python
+.venv/
+__pycache__/
+*.pyc
+*.egg-info/
+.pytest_cache/
+# node
+node_modules/
+# data and heavy media
+data/*
+!data/.gitkeep
+episodes/*/clips/
+*.wav
+*.mp4
+!assets/locked/voice/*.mp4
+library/anchor_reactions/*.mp4
+# local
+.DS_Store
+.claude/settings.local.json

@@ -1,0 +1,237 @@
+"""`enc doctor`: setup and health check (spec Part A9).
+
+Each check names the milestone that first needs it. A failing check is red when
+that milestone is at or before the target milestone, and amber otherwise.
+Secrets are never printed: only whether a key is present or valid.
+"""
+
+from __future__ import annotations
+
+import json
+import os
+import shutil
+import subprocess
+import sys
+from dataclasses import dataclass
+from pathlib import Path
+from typing import Callable
+
+import httpx
+
+from navura_core.envfile import PROJECT_ROOT, read_env
+
+GREEN, AMBER, RED = "green", "amber", "red"
+
+
+@dataclass
+class Check:
+    name: str
+    needed_by: int  # milestone number that first needs this line
+    run: Callable[[], tuple[bool, str]]
+    network: bool = False
+
+
+@dataclass
+class Result:
+    name: str
+    needed_by: int
+    status: str
+    detail: str
+
+
+def _cmd(*args: str, timeout: float = 15) -> tuple[int, str]:
+    try:
+        p = subprocess.run(args, capture_output=True, text=True, timeout=timeout)
+        return p.returncode, (p.stdout + p.stderr).strip()
+    except (FileNotFoundError, subprocess.TimeoutExpired) as e:
+        return 127, str(e)
+
+
+# ---- individual checks -------------------------------------------------------
+
+def check_python() -> tuple[bool, str]:
+    v = sys.version_info
+    return (v.major, v.minor) == (3, 11), f"{v.major}.{v.minor}.{v.micro} at {sys.executable}"
+
+
+def check_node() -> tuple[bool, str]:
+    code, out = _cmd("node", "--version")
+    if code:
+        return False, "node not found"
+    major = int(out.lstrip("v").split(".")[0])
+    return major == 22, out
+
+
+def check_ffmpeg() -> tuple[bool, str]:
+    code, out = _cmd("ffmpeg", "-version")
+    return code == 0, out.splitlines()[0] if code == 0 else "ffmpeg not found"
+
+
+def check_gh_auth() -> tuple[bool, str]:
+    if not shutil.which("gh"):
+        return False, "gh not installed"
+    code, _ = _cmd("gh", "auth", "status")
+    return code == 0, "logged in" if code == 0 else "run: gh auth login"
+
+
+def _env_keys(*keys: str) -> Callable[[], tuple[bool, str]]:
+    def run() -> tuple[bool, str]:
+        env = read_env()
+        missing = [k for k in keys if not env.get(k)]
+        return not missing, "present" if not missing else "missing: " + ", ".join(missing)
+
+    return run
+
+
+def check_disk() -> tuple[bool, str]:
+    free_gb = shutil.disk_usage(PROJECT_ROOT).free / 1e9
+    return free_gb > 100, f"{free_gb:.0f} GB free (need > 100 GB)"
+
+
+def check_elevenlabs() -> tuple[bool, str]:
+    key = read_env().get("ELEVENLABS_API_KEY")
+    if not key:
+        return False, "ELEVENLABS_API_KEY missing"
+    try:
+        r = httpx.get(
+            "https://api.elevenlabs.io/v1/user/subscription",
+            headers={"xi-api-key": key},
+            timeout=10,
+        )
+    except httpx.HTTPError as e:
+        return False, f"unreachable: {type(e).__name__}"
+    if r.status_code != 200:
+        return False, f"key rejected (HTTP {r.status_code})"
+    sub = r.json()
+    left = sub.get("character_limit", 0) - sub.get("character_count", 0)
+    return True, f"valid, {sub.get('tier', '?')} tier, {left} credits left"
+
+
+def check_runpod() -> tuple[bool, str]:
+    env = read_env()
+    key, volume = env.get("RUNPOD_API_KEY"), env.get("RUNPOD_NETWORK_VOLUME_ID")
+    ssh = Path(os.path.expanduser(env.get("SSH_KEY_PATH") or "~/.ssh/id_ed25519"))
+    problems = []
+    if not ssh.exists():
+        problems.append(f"SSH key {ssh} missing")
+    if not key:
+        problems.append("RUNPOD_API_KEY missing")
+    if not volume:
+        problems.append("RUNPOD_NETWORK_VOLUME_ID missing")
+    if problems:
+        return False, "; ".join(problems)
+    try:
+        r = httpx.post(
+            "https://api.runpod.io/graphql",
+            headers={"Authorization": f"Bearer {key}"},
+            json={"query": "query { myself { networkVolumes { id } } }"},
+            timeout=10,
+        )
+    except httpx.HTTPError as e:
+        return False, f"unreachable: {type(e).__name__}"
+    if r.status_code != 200 or "errors" in r.json():
+        return False, f"key rejected (HTTP {r.status_code})"
+    ids = {v["id"] for v in r.json()["data"]["myself"].get("networkVolumes") or []}
+    if volume not in ids:
+        return False, "key valid, but network volume not found on this account"
+    return True, "key valid, SSH key present, network volume found"
+
+
+def check_colab() -> tuple[bool, str]:
+    if not shutil.which("colab"):
+        return False, "Colab CLI not installed"
+    code, out = _cmd("colab", "usage")
+    return code == 0, out.splitlines()[0] if code == 0 and out else "run: colab login"
+
+
+def check_kaggle() -> tuple[bool, str]:
+    token = Path.home() / ".kaggle" / "kaggle.json"
+    if token.exists():
+        mode = token.stat().st_mode & 0o777
+        return mode == 0o600, "~/.kaggle/kaggle.json" + ("" if mode == 0o600 else " (run chmod 600)")
+    if read_env().get("KAGGLE_API_TOKEN"):
+        return True, "KAGGLE_API_TOKEN in .env"
+    return False, "no ~/.kaggle/kaggle.json or KAGGLE_API_TOKEN"
+
+
+def check_sheets() -> tuple[bool, str]:
+    env = read_env()
+    if env.get("SHEETS_LOG_ENABLED", "true").lower() != "true":
+        return True, "disabled (SHEETS_LOG_ENABLED=false)"
+    if not env.get("SHEETS_LOG_URL") or not env.get("SHEETS_LOG_SECRET"):
+        return False, "SHEETS_LOG_URL / SHEETS_LOG_SECRET missing (Code.gs comes in M2)"
+    return False, "test-row check is built in M2"
+
+
+ASSETS = [
+    "assets/locked/studio/plate_master.png",
+    "assets/locked/brand/logo_full.png",
+    "assets/locked/brand/logo_mark.png",
+    "assets/locked/voice/nithya_voice_ref_trim.wav",
+]
+
+
+def check_assets() -> tuple[bool, str]:
+    missing = [a for a in ASSETS if not (PROJECT_ROOT / a).exists()]
+    anchors = list((PROJECT_ROOT / "assets/locked/anchor").glob("w*.png"))
+    if not anchors:
+        missing.append("assets/locked/anchor/w*.png")
+    return not missing, "present" if not missing else "missing: " + ", ".join(missing)
+
+
+# Part A4 items: (label, how to detect)
+SKILL_DIRS = [
+    "web-design-guidelines", "impeccable", "humanizer", "caveman", "last30days",
+]
+MCP_SERVERS = ["context7", "playwright", "shadcn"]
+PLUGINS = ["superpowers", "skill-creator", "frontend-design"]
+
+
+def check_plugins() -> tuple[bool, str]:
+    claude = PROJECT_ROOT / ".claude"
+    missing: list[str] = []
+    skills = {p.name for p in (claude / "skills").glob("*") if p.is_dir()}
+    missing += [f"skill:{s}" for s in SKILL_DIRS if not any(s in n for n in skills)]
+    mcp = PROJECT_ROOT / ".mcp.json"
+    servers = json.loads(mcp.read_text()).get("mcpServers", {}) if mcp.exists() else {}
+    missing += [f"mcp:{s}" for s in MCP_SERVERS if s not in servers]
+    settings = claude / "settings.json"
+    enabled = json.loads(settings.read_text()).get("enabledPlugins", {}) if settings.exists() else {}
+    missing += [f"plugin:{p}" for p in PLUGINS if not any(k.split("@")[0] == p and v for k, v in enabled.items())]
+    if not any((claude / "agents").glob("*.md")):
+        missing.append("agents")
+    n = len(skills)
+    return not missing, f"{n} skills, {len(servers)} MCP servers" + ("" if not missing else "; missing: " + ", ".join(missing))
+
+
+CHECKS: list[Check] = [
+    Check("Python 3.11", 0, check_python),
+    Check("Node 22", 0, check_node),
+    Check("ffmpeg", 0, check_ffmpeg),
+    Check("gh auth", 0, check_gh_auth),
+    Check("Disk free > 100 GB", 0, check_disk),
+    Check("Plugins / skills / MCPs (A4)", 0, check_plugins),
+    Check(".env login keys (ENC_*)", 2, _env_keys("ENC_USER", "ENC_PASSWORD_HASH", "ENC_SESSION_SECRET")),
+    Check("Sheets web app", 2, check_sheets),
+    Check("Assets (A6)", 4, check_assets),
+    Check("HF token", 5, _env_keys("HF_TOKEN")),
+    Check("ElevenLabs key + credits", 5, check_elevenlabs, network=True),
+    Check("RunPod key + SSH key + volume", 6, check_runpod, network=True),
+    Check("Colab CLI + units", 6, check_colab),
+    Check("Kaggle token", 6, check_kaggle),
+]
+
+
+def run_checks(target_milestone: int = 1, offline: bool = False) -> list[Result]:
+    results = []
+    for c in CHECKS:
+        if offline and c.network:
+            results.append(Result(c.name, c.needed_by, AMBER, "skipped (--offline)"))
+            continue
+        try:
+            ok, detail = c.run()
+        except Exception as e:  # a broken check must never crash the doctor
+            ok, detail = False, f"check error: {type(e).__name__}"
+        status = GREEN if ok else (RED if c.needed_by <= target_milestone else AMBER)
+        results.append(Result(c.name, c.needed_by, status, detail))
+    return results

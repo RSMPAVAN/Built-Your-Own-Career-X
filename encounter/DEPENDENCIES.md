@@ -1,0 +1,63 @@
+# DEPENDENCIES.md — The Encounter
+
+Only what is listed here may be installed (CLAUDE.md). Ask the owner before adding anything. Full lock: `requirements.lock`.
+
+## System (Homebrew / global npm)
+
+| Tool | Version |
+|---|---|
+| Python | 3.11.18 |
+| Node | v22.24.0 |
+| ffmpeg | 9.0.1 |
+| git-lfs | 3.8.1 |
+| gh | 2.107.0 |
+| jq | jq-1.8.2 |
+| pnpm | 12.29.0 |
+| lighthouse | 13.8.0 |
+| Playwright Chromium | chromium_headless_shell-1259 chromium-1259  |
+
+## Python (A3 + §14.8)
+
+| Package | Version |
+|---|---|
+| kaggle | 2.2.5 |
+| runpod | 2.5.0 |
+| elevenlabs | 2.82.0 |
+| huggingface_hub | 0.36.2 |
+| typer | 0.29.3 |
+| pydantic | 2.14.4 |
+| fastapi | 0.168.0 |
+| uvicorn | 0.56.0 |
+| sse-starlette | 3.7.1 |
+| jinja2 | 3.1.6 |
+| python-multipart | 0.0.34 |
+| itsdangerous | 2.2.0 |
+| bcrypt | 5.1.0 |
+| python-ulid | 4.2.0 |
+| httpx | 0.29.0 |
+| langgraph | 1.3.3 |
+| langgraph-checkpoint-sqlite | 3.2.0 |
+| langchain-core | 1.9.4 |
+| opencv-python | 5.1.0.95 |
+| pillow | 13.0.0 |
+| numpy | 2.4.6 |
+| rembg | 2.0.91 |
+| faster-whisper | 1.2.1 |
+| whisperx | 3.8.6 |
+| yt-dlp | 2026.12.06 |
+| demucs | 4.1.0 |
+| auto-editor | 31.12.0 |
+| scenedetect | 0.7.4 |
+| pytest | 9.2.0 |
+| pytest-asyncio | 1.5.0 |
+| langchain-groq | _allowed, not installed (optional, off by default)_ |
+| gspread, google-auth | _allowed only if the service-account Sheets writer is used_ |
+
+Later, by milestone: DeepFilterNet, VoiceFixer, F5-TTS, Chatterbox, IndicF5 (M5); LivePortrait (M8); AudioSR, Seed-VC, InfiniteTalk/Wan2GP, Qwen-Image-Edit, Real-ESRGAN in the RunPod image (M6).
+
+## Claude Code plugins, skills, MCP servers (Part A4, project scope)
+
+One commit each; reason in DECISIONS.md. Revert the commit to remove.
+
+| Item | Source | Pinned version / commit | Installed |
+|---|---|---|---|
