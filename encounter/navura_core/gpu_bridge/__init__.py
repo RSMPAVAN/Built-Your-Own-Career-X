@@ -147,6 +147,7 @@ class GpuBridge:
         done = job.done_items()
         if done:  # §17: re-submit only the missing items
             job.items = [i for i in job.items if i.shot_id not in done]
+        job.write_manifest()
         failures: dict[str, int] = {}
         last_error: Exception | None = None
         for prov in self._order_for(job.episode_id):
