@@ -70,8 +70,8 @@ function EpisodeLane({ ep }: { ep: Episode }) {
                 Open {stageLabel(ep.stage)} <ArrowRight aria-hidden />
               </Link>
             </Button>
-          ) : (
-            <Button size="sm" variant="outline" onClick={onRun} disabled={run.isPending || ep.state === "done"} aria-label={`Run ${ep.guest_name}`}>
+          ) : ep.state === "done" ? null : (
+            <Button size="sm" variant="outline" onClick={onRun} disabled={run.isPending} aria-label={`Run ${ep.guest_name}`}>
               <Play aria-hidden /> {run.isPending ? "Starting…" : "Run"}
             </Button>
           )}
@@ -80,8 +80,7 @@ function EpisodeLane({ ep }: { ep: Episode }) {
       <div className="mt-3 space-y-1.5">
         <div className="flex items-center justify-between text-xs">
           <span>
-            <span className="text-muted-foreground">Now: </span>
-            {stageLabel(ep.stage)}
+            {ep.state === "done" ? "Released" : <><span className="text-muted-foreground">Now: </span>{stageLabel(ep.stage)}</>}
           </span>
           <span className="tnum text-muted-foreground">
             {ep.stages.filter((s) => s.state === "done").length}/{ep.stages.length}

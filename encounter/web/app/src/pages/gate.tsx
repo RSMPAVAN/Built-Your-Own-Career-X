@@ -54,7 +54,7 @@ function StepList({ step, agreed }: { step: GateStep; agreed: boolean | null }) 
               <span className="tnum">{i + 1}</span> {label}
               {skipped && <span className="sr-only"> (skipped, you agreed)</span>}
             </span>
-            {i < STEPS.length - 1 && <span aria-hidden className="h-px w-3 bg-border" />}
+            {i < STEPS.length - 1 && <span aria-hidden className="h-px w-3 bg-border max-sm:hidden" />}
           </li>
         );
       })}

@@ -185,7 +185,7 @@ export default function SystemPage() {
                 <li key={e.id} className="flex flex-wrap items-baseline gap-x-3 gap-y-0.5 py-2 text-[13px]">
                   <Time iso={e.ts} mode="relative" className="w-20 shrink-0 text-xs text-muted-foreground" />
                   <span className="font-mono text-xs text-destructive" translate="no">{e.type}</span>
-                  <span className="min-w-0 flex-1">{e.summary}</span>
+                  <span className="min-w-0 basis-full sm:basis-0 sm:flex-1">{e.summary}</span>
                   {e.episode_id && <Link className="text-xs underline-offset-4 hover:underline" to={`/episodes/${e.episode_id}?event=${e.id}`}>Open in timeline</Link>}
                 </li>
               ))}

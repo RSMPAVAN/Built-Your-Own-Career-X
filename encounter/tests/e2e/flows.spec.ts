@@ -24,6 +24,7 @@ for (const size of [{ w: 1440, h: 900 }, { w: 390, h: 844 }]) {
     await expect(page.getByText("Round 2 of 2")).toBeVisible();
     await page.getByRole("button", { name: /^Decide B/ }).click();
     await expect(page.getByText("Decided: B", { exact: true })).toBeVisible();
+    await page.evaluate(() => window.scrollTo(0, 0));
     await page.screenshot({ path: shot(`flow-gate-decided-${size.w}`), fullPage: true, animations: "disabled" });
     // The gate leaves the inbox.
     await page.getByRole("link", { name: "Back to inbox" }).click();
