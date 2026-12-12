@@ -58,7 +58,7 @@ class RunPodProvider:
         types = [t.strip() for t in (env.get("RUNPOD_GPU_TYPES") or "").split(",") if t.strip()]
         return cls(api_key=env.get("RUNPOD_API_KEY"), network_volume_id=env.get("RUNPOD_NETWORK_VOLUME_ID"),
                    gpu_types=types or None, ssh_key_path=env.get("SSH_KEY_PATH"),
-                   image=env.get("RUNPOD_IMAGE"), **kw)
+                   image=env.get("RUNPOD_IMAGE") or _pinned_image(), **kw)
 
     # ---- SDK ---------------------------------------------------------------------
 
@@ -197,3 +197,12 @@ class RunPodProvider:
         pod_id = h.ref.get("pod_id")
         if pod_id:
             self.stop_pod(pod_id)
+
+
+def _pinned_image() -> str | None:
+    """The digest-pinned job image from gpu_jobs/pins.env (spec §21.6), used when .env sets none."""
+    try:
+        from gpu_jobs.lib import pins
+        return pins.load().get("RUNPOD_IMAGE") or None
+    except Exception:
+        return None

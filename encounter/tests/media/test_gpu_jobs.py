@@ -134,7 +134,9 @@ def test_kaggle_twin_metadata(tmp_path):
         assert nb["nbformat"] == 4 and any("gpu_jobs." + folder in "".join(c["source"]) for c in nb["cells"])
 
 
-def test_pins_unconfirmed_listed():
-    assert "INFINITETALK_COMMIT" in pins.unconfirmed()
+def test_pins_all_confirmed():
+    # Pinned 2026-12-12 from the live repos; a placeholder must never reach a paid pod.
+    assert pins.unconfirmed() == []
+    assert pins.load()["RUNPOD_IMAGE"].startswith("runpod/pytorch@sha256:")
     p = subprocess.run(["bash", "-n", str(ROOT / "gpu_jobs" / "talking_shot" / "setup_pod.sh")])
     assert p.returncode == 0

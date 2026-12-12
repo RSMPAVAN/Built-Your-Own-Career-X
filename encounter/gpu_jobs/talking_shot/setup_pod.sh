@@ -2,26 +2,38 @@
 # RunPod network-volume setup for talking shots: InfiniteTalk + Wan2.1 I2V weights + Real-ESRGAN.
 # Usage on the pod:  ENC_VOLUME=/workspace bash gpu_jobs/talking_shot/setup_pod.sh
 . "$(dirname "$0")/../lib/setup_common.sh"
-require_pinned INFINITETALK_COMMIT HF_WAN_I2V_REV HF_INFINITETALK_REV HF_WAV2VEC_REV REALESRGAN_COMMIT
+require_pinned INFINITETALK_COMMIT HF_WAN_I2V_REV HF_INFINITETALK_REV HF_WAV2VEC_REV HF_WAV2VEC_SAFETENSORS_REV REALESRGAN_COMMIT REALESRGAN_MODEL_SHA256
 ensure_hf_cli
 
 clone_at "$INFINITETALK_REPO" InfiniteTalk "$INFINITETALK_COMMIT"
 if ! done_or_mark venv_infinitetalk; then
   make_venv infinitetalk
-  # TODO(M6): exact pins from the repo's requirements at the pinned commit (torch from the image)
-  "$ENC_VOLUME/venvs/infinitetalk/bin/pip" install -r "$ENC_VOLUME/repos/InfiniteTalk/requirements.txt"
+  # InfiniteTalk README @ pinned commit: torch 2.4.1 cu121, xformers 0.0.28, flash_attn 2.7.4.post1, misaki[en], librosa
+  P="$ENC_VOLUME/venvs/infinitetalk/bin/pip"
+  "$P" install "torch==$IT_TORCH" "torchvision==$IT_TORCHVISION" "torchaudio==$IT_TORCHAUDIO" --index-url "$TORCH_INDEX_CU121"
+  "$P" install "xformers==$IT_XFORMERS" --index-url "$TORCH_INDEX_CU121"
+  "$P" install "misaki[en]" ninja psutil packaging wheel librosa
+  "$P" install "flash_attn==$IT_FLASH_ATTN" --no-build-isolation
+  "$P" install -r "$ENC_VOLUME/repos/InfiniteTalk/requirements.txt"
+  command -v ffmpeg >/dev/null || (apt-get update -qq && apt-get install -y -qq ffmpeg)
   mark venv_infinitetalk
 fi
 hf_get "$HF_WAN_I2V" "$HF_WAN_I2V_REV" Wan2.1-I2V-14B-480P
 hf_get "$HF_WAV2VEC" "$HF_WAV2VEC_REV" chinese-wav2vec2-base
+hf_get "$HF_WAV2VEC" "$HF_WAV2VEC_SAFETENSORS_REV" chinese-wav2vec2-base "model.safetensors"  # README: refs/pr/1
 hf_get "$HF_INFINITETALK" "$HF_INFINITETALK_REV" InfiniteTalk "single/*"
 
 clone_at "$REALESRGAN_REPO" Real-ESRGAN "$REALESRGAN_COMMIT"
 if ! done_or_mark venv_realesrgan; then
   make_venv realesrgan
-  "$ENC_VOLUME/venvs/realesrgan/bin/pip" install -r "$ENC_VOLUME/repos/Real-ESRGAN/requirements.txt"
+  P="$ENC_VOLUME/venvs/realesrgan/bin/pip"
+  "$P" install "torch==$ESRGAN_TORCH" "torchvision==$ESRGAN_TORCHVISION" --index-url "$TORCH_INDEX_CU121"
+  "$P" install -r "$ENC_VOLUME/repos/Real-ESRGAN/requirements.txt"
   (cd "$ENC_VOLUME/repos/Real-ESRGAN" && "$ENC_VOLUME/venvs/realesrgan/bin/python" setup.py develop)
-  # TODO(M6): fetch $REALESRGAN_MODEL weights into repos/Real-ESRGAN/weights (release asset, sha256 check)
+  W="$ENC_VOLUME/repos/Real-ESRGAN/weights/$REALESRGAN_MODEL.pth"
+  mkdir -p "$(dirname "$W")"
+  [[ -f "$W" ]] || curl -fsSL -o "$W" "$REALESRGAN_MODEL_URL"
+  echo "$REALESRGAN_MODEL_SHA256  $W" | sha256sum -c - || { rm -f "$W"; echo "Real-ESRGAN weights checksum mismatch" >&2; exit 1; }
   mark venv_realesrgan
 fi
 echo "talking_shot volume ready under $ENC_VOLUME"
