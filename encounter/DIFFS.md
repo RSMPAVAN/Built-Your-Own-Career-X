@@ -29,3 +29,7 @@ One line per milestone or plugin commit: `<date> <hash> <message>`.
 2026-12-12 b5549be fix(m0): doctor rejects a non-bcrypt password hash, finds colab in ~/.local/bin
 2026-12-12 33e1237 chore(m0): permission allow/ask/deny lists in .claude/settings.json
 2026-12-12 885700d feat(m0): scripts/build_loop.sh restarts a phase after a usage reset
+2026-12-12 27408c6 docs(m0): handover after Phase 1 setup items
+2026-12-12 e3581d3 chore: remove Google Colab from the plan and the doctor
+2026-12-12 b282627 docs: work branch renamed to ENCOUNTER_PODCAST
+2026-12-12 cf5be77 docs: recheck the plan after Phase 1
