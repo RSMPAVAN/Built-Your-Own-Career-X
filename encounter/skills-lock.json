@@ -198,15 +198,6 @@
       "source": "coreyhaines31/marketingskills",
       "sourceType": "github"
     },
-    "reels-scripting": {
-      "commit": "10ca79c0ec0be0f7654d19cd4f0c86b6fa6ed23b",
-      "computedHash": "505b43b642bb9db16f58eef928794e08234b192909ee12b39e05558cb7fcfdb8",
-      "installMode": "copy",
-      "ref": "10ca79c0ec0be0f7654d19cd4f0c86b6fa6ed23b",
-      "skillPath": "skills/reels-scripting/SKILL.md",
-      "source": "charlie947/social-media-skills",
-      "sourceType": "github"
-    },
     "skill-creator": {
       "commit": "c82f95bc9d46711013adb11f692bcd915f559ce0",
       "computedHash": "2d7f889e6ae93c6c27d699856942c336b5b8644537496987d5571043d059b1dc",
