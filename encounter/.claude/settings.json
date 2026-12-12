@@ -52,8 +52,6 @@
       "Bash(lighthouse *)",
       "Bash(ffmpeg *)",
       "Bash(ffprobe *)",
-      "Bash(colab usage)",
-      "Bash(colab version)",
       "Bash(caffeinate *)",
       "Bash(ls *)",
       "Bash(cat *)",
@@ -73,8 +71,6 @@
     "ask": [
       "Bash(git push*)",
       "Bash(enc web*)",
-      "Bash(colab new*)",
-      "Bash(colab run*)",
       "Bash(pip install *)",
       "Bash(npm install *)",
       "Bash(npm i *)",
@@ -93,7 +89,6 @@
       "Read(./.env.*)",
       "Read(~/.ssh/**)",
       "Read(~/.kaggle/**)",
-      "Read(~/.colab-cli-oauth-config.json)",
       "Edit(./.env)",
       "Write(./.env)",
       "Edit(./assets/locked/**)",
@@ -110,7 +105,6 @@
       "Bash(curl * | sh*)",
       "Bash(curl * | bash*)",
       "Bash(wget * | sh*)",
-      "Bash(colab logout)",
       "Bash(npx hyperframes* share*)",
       "Bash(npx hyperframes* auth*)"
     ]
