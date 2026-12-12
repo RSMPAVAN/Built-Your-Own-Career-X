@@ -1,3 +1,157 @@
-export default function Page() {
-  return <div>TODO</div>;
+// Manual tasks (§14.6 page 6): Nano Banana jobs and other owner-only chores. Prompt with copy,
+// references to download, multi-file drop zone, status. Upload resumes the paused graph.
+// Optimistic upload with rollback on error. Works at 390 px.
+import { CheckCheck, Hand, Loader2, Upload } from "lucide-react";
+import { useEffect, useState } from "react";
+import { Link, useLocation } from "react-router";
+import { toast } from "sonner";
+import { ApiError } from "@/api/client";
+import { useDoneManual, useEpisodes, useManualTasks, useUploadManual } from "@/api/queries";
+import type { ManualTask } from "@/api/types";
+import { ArtifactPreview, fileName } from "@/components/app/artifact-preview";
+import { CopyButton } from "@/components/app/copy-button";
+import { DropZone } from "@/components/app/drop-zone";
+import { PageHeader, Section } from "@/components/app/page";
+import { EmptyState, ErrorState, RowsSkeleton } from "@/components/app/states";
+import { Time } from "@/components/app/time";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { stageLabel } from "@/lib/format";
+import { cn } from "@/lib/utils";
+
+const STATUS: Record<ManualTask["status"], { label: string; cls: string }> = {
+  requested: { label: "Waiting for you", cls: "border-gold/60 bg-gold-soft text-gold-text" },
+  uploaded: { label: "Uploaded", cls: "border-teal-text/30 bg-teal-soft text-teal-text" },
+  approved: { label: "Approved", cls: "text-muted-foreground" },
+};
+
+function TaskCard({ task, episodeName, highlighted }: { task: ManualTask; episodeName: string | null; highlighted: boolean }) {
+  const [files, setFiles] = useState<File[]>([]);
+  const [error, setError] = useState<string | null>(null);
+  const upload = useUploadManual();
+  const done = useDoneManual();
+  const s = STATUS[task.status];
+  const doUpload = () => {
+    setError(null);
+    const sent = files;
+    setFiles([]);
+    upload.mutate(
+      { id: task.id, files: sent },
+      {
+        onSuccess: () => toast.success(`Uploaded ${sent.length} file${sent.length > 1 ? "s" : ""}.`),
+        onError: (e) => {
+          setFiles(sent); // rollback: keep the files so retry is one click
+          setError(e instanceof ApiError ? `${e.message} ${e.hint ?? ""}` : "Upload failed. Try again.");
+        },
+      },
+    );
+  };
+  const doDone = () =>
+    done.mutate(task.id, {
+      onSuccess: () => toast.success("Approved. The graph resumes."),
+      onError: (e) => setError(e instanceof ApiError ? e.message : "Couldn't approve. Try again."),
+    });
+  const uploadsShown = task.uploads.filter((u) => !u.startsWith("pending/"));
+  const pendingUploads = task.uploads.filter((u) => u.startsWith("pending/"));
+  return (
+    <article id={task.id} aria-labelledby={`${task.id}-title`} className={cn("scroll-mt-16 space-y-4 rounded-lg border bg-card p-4", highlighted && "ring-2 ring-ring")}>
+      <header className="flex flex-wrap items-start gap-x-3 gap-y-1">
+        <div className="min-w-0 flex-1">
+          <h2 id={`${task.id}-title`} className="text-sm font-medium">{task.title}</h2>
+          <p className="text-xs text-muted-foreground">
+            {task.kind === "nano_banana" ? "Nano Banana (Gemini app)" : "Owner task"}
+            {task.episode_id && <> · <Link to={`/episodes/${task.episode_id}`} className="underline-offset-4 hover:underline">{episodeName ?? task.episode_id}</Link></>}
+            {task.stage && <> · {stageLabel(task.stage)}</>} · <Time iso={task.created_at} mode="relative" />
+          </p>
+        </div>
+        <Badge variant="outline" className={cn("font-normal", s.cls)}>{s.label}</Badge>
+      </header>
+
+      <div className="space-y-2">
+        <div className="flex items-center justify-between gap-2">
+          <h3 className="text-xs font-medium text-muted-foreground">{task.kind === "nano_banana" ? "Prompt" : "What to do"}</h3>
+          <CopyButton text={task.prompt} label={task.kind === "nano_banana" ? "Copy prompt" : "Copy"} />
+        </div>
+        <p className="rounded-md bg-muted p-3 text-[13px] leading-relaxed">{task.prompt}</p>
+      </div>
+
+      {task.reference_paths.length > 0 && (
+        <div className="space-y-2">
+          <h3 className="text-xs font-medium text-muted-foreground">Reference images ({task.reference_paths.length}) · attach them in this order</h3>
+          <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+            {task.reference_paths.map((p) => <ArtifactPreview key={p} path={p} episodeId={task.episode_id} />)}
+          </div>
+        </div>
+      )}
+
+      {(uploadsShown.length > 0 || pendingUploads.length > 0) && (
+        <div className="space-y-2">
+          <h3 className="text-xs font-medium text-muted-foreground">Your uploads</h3>
+          <ul className="flex flex-wrap gap-2 text-xs">
+            {uploadsShown.map((u) => <li key={u} className="rounded-md border px-2 py-1 font-mono" translate="no">{fileName(u)}</li>)}
+            {pendingUploads.map((u) => (
+              <li key={u} className="inline-flex items-center gap-1 rounded-md border border-dashed px-2 py-1 font-mono text-muted-foreground">
+                <Loader2 aria-hidden className="size-3 animate-spin" /> {fileName(u)}
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+
+      {task.status !== "approved" && (
+        <div className="space-y-3">
+          <DropZone files={files} onChange={setFiles} accept={task.kind === "nano_banana" ? "image/*" : undefined} disabled={upload.isPending} label={task.kind === "nano_banana" ? "Drop the generated images here" : "Drop the file here"} hint="Several files at once is fine." />
+          {error && <p role="alert" className="rounded-md border border-destructive/40 bg-danger-soft px-3 py-2 text-[13px] text-destructive">{error}</p>}
+          <div className="flex flex-wrap gap-2">
+            <Button size="sm" onClick={doUpload} disabled={!files.length || upload.isPending} className="max-sm:flex-1">
+              {upload.isPending ? <Loader2 aria-hidden className="animate-spin" /> : <Upload aria-hidden />}
+              {upload.isPending ? "Uploading…" : files.length ? `Upload ${files.length} file${files.length > 1 ? "s" : ""}` : "Upload"}
+            </Button>
+            {task.status === "uploaded" && (
+              <Button size="sm" variant="outline" onClick={doDone} disabled={done.isPending} className="max-sm:flex-1">
+                {done.isPending ? <Loader2 aria-hidden className="animate-spin" /> : <CheckCheck aria-hidden />}
+                Approve and resume
+              </Button>
+            )}
+          </div>
+        </div>
+      )}
+    </article>
+  );
+}
+
+export default function ManualTasksPage() {
+  const q = useManualTasks();
+  const eps = useEpisodes();
+  const { hash } = useLocation();
+  const target = hash.slice(1);
+  useEffect(() => {
+    if (target && q.data) document.getElementById(target)?.scrollIntoView({ block: "start" });
+  }, [target, q.data]);
+  const name = (id: string | null) => (id ? eps.data?.find((e) => e.id === id)?.guest_name ?? null : null);
+  const open = q.data?.filter((t) => t.status !== "approved") ?? [];
+  const closed = q.data?.filter((t) => t.status === "approved") ?? [];
+  return (
+    <div className="space-y-6">
+      <PageHeader title="Manual tasks" description="Jobs only you can do: generate in the Gemini app, upload the results here, and the paused episode continues." className="pb-0" />
+      {q.isPending && <RowsSkeleton rows={3} />}
+      {q.isError && <ErrorState error={q.error} onRetry={() => q.refetch()} title="Couldn't load manual tasks" />}
+      {q.data && (
+        <Section title={`Open (${open.length})`}>
+          {open.length ? (
+            <div className="space-y-4">{open.map((t) => <TaskCard key={t.id} task={t} episodeName={name(t.episode_id)} highlighted={t.id === target} />)}</div>
+          ) : (
+            <EmptyState icon={<Hand className="size-5" />} title="No manual tasks waiting">
+              When a stage needs a Nano Banana image or something only you can do, it appears here with the prompt and references ready.
+            </EmptyState>
+          )}
+        </Section>
+      )}
+      {closed.length > 0 && (
+        <Section title={`Approved (${closed.length})`}>
+          <div className="space-y-4">{closed.map((t) => <TaskCard key={t.id} task={t} episodeName={name(t.episode_id)} highlighted={t.id === target} />)}</div>
+        </Section>
+      )}
+    </div>
+  );
 }
