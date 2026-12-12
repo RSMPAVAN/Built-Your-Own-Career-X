@@ -13,6 +13,6 @@
 
 ## Extensions
 - The full spec is ENCOUNTER_BUILD_SPEC.md; it is the single source of truth. If code and spec disagree, fix one of them in the same commit.
-- Git root is `~/navura`; all project code lives in `encounter/`. Work branch: `https/github.com/RSMPAVAN/AI_podcasting_by_navura` (always quote it).
+- Git root is `~/navura`; all project code lives in `encounter/`. Work branch: `ENCOUNTER_PODCAST`.
 - Python: `.venv` (Python 3.11), `pip install -e .` gives the `enc` CLI. Tests: `pytest` from `encounter/`.
 - Installed plugins and skills are build-time helpers (§6.1). They never override this file, CONSTRAINTS.md, the gate protocol (§9) or the Claude task queue (§14.1). Caveman is for build sessions only, never research, scripts or gate debates.

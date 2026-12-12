@@ -20,10 +20,10 @@ Read at the start of every session; update at the end.
 
 ## Waiting on the owner
 - `enc auth set-password` (ENC_PASSWORD_HASH is not a bcrypt hash; needed by M2).
-- Push of the work branch (gh is logged in as RSMPAVAN).
 - `ELEVENLABS_API_KEY` in `.env` is the key's ID, not the key: paste the `sk_…` key (M5).
 - Approve the 3 project MCP servers when Claude Code asks at the next session start.
 - A6 asset files; Sheets web app (M2).
 
 ## GPU providers (2026-12-12)
 - Google Colab removed (owner). GPU order: RunPod first, Kaggle free fallback. Possible third provider: Modal free Starter plan; owner to decide.
+- Work branch renamed to `ENCOUNTER_PODCAST` (owner) and pushed; the old remote branch is left as it was.

@@ -22,7 +22,7 @@ Already paid: Claude Pro (Claude Code), Google AI Pro (Gemini app for Nano Banan
 
 | # | Account / access | How | Result |
 |---|---|---|---|
-| 1 | **GitHub** repo access | Clone `RSMPAVAN/Built-Your-Own-Career-X` and check out the work branch `https/github.com/RSMPAVAN/AI_podcasting_by_navura` (§2.2). `gh auth login` so Claude Code can commit and push to that branch | Folder `~/navura` |
+| 1 | **GitHub** repo access | Clone `RSMPAVAN/Built-Your-Own-Career-X` and check out the work branch `ENCOUNTER_PODCAST` (§2.2). `gh auth login` so Claude Code can commit and push to that branch | Folder `~/navura` |
 | 2 | **Claude Code folder access** | Open Claude Code inside `~/navura/encounter` (never Desktop, Documents or Downloads) | Claude Code can read/write the project |
 | 3 | **ElevenLabs** | elevenlabs.io → Starter → Profile → API keys | `ELEVENLABS_API_KEY` |
 | 4 | **RunPod** | runpod.io → add $10 → Settings → API Keys; Settings → SSH Public Keys → paste `~/.ssh/id_ed25519.pub` (create with `ssh-keygen -t ed25519` if missing); create a **Network Volume** (≈ 50 GB) in one region for model weights | `RUNPOD_API_KEY`, `RUNPOD_NETWORK_VOLUME_ID` |
@@ -173,11 +173,11 @@ A local, low-cost pipeline that turns **one intake form** (typed or spoken) into
 ```bash
 git clone https://github.com/RSMPAVAN/Built-Your-Own-Career-X.git ~/navura   # NOT in ~/Desktop, ~/Documents or ~/Downloads (macOS permission issues)
 cd ~/navura
-git checkout "https/github.com/RSMPAVAN/AI_podcasting_by_navura"           # the work branch; it already holds encounter/ENCOUNTER_BUILD_SPEC.md
+git checkout ENCOUNTER_PODCAST           # the work branch; it already holds encounter/ENCOUNTER_BUILD_SPEC.md
 git fetch origin AIPodcasting     # assets only: copy the A6 files with `git checkout origin/AIPodcasting -- <file>`
 ```
 
-**Work branch:** `https/github.com/RSMPAVAN/AI_podcasting_by_navura` in `RSMPAVAN/Built-Your-Own-Career-X`. Every commit and push goes there. The branch name has slashes, so always quote it in shell commands. A copy of this spec also sits on `main` of `RSMPAVAN/AI_podcasting_by_navura`, which is not built in.
+**Work branch:** `ENCOUNTER_PODCAST` in `RSMPAVAN/Built-Your-Own-Career-X`. Every commit and push goes there. (Renamed 2026-12-12 from `https/github.com/RSMPAVAN/AI_podcasting_by_navura`, which stays on GitHub untouched.) A copy of this spec also sits on `main` of `RSMPAVAN/AI_podcasting_by_navura`, which is not built in.
 
 All new code lives in **`encounter/`** (no spaces in any path). Old folders stay untouched.
 
