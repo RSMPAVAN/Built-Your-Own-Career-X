@@ -29,7 +29,7 @@ from navura_core.graph_runtime import GraphRuntime, ask_claude, brief_of, run_ga
 from navura_core.vertical import register_vertical
 from verticals.encounter import checks
 from verticals.encounter import schemas as s
-from verticals.encounter import stages as st
+from verticals.encounter import stages as real_stages
 from verticals.encounter.stages import mode as stage_mode
 from verticals.encounter.stages.common import deps, options_key
 from verticals.encounter.company import (COUNCIL_ADVISORS, COUNCIL_CHAIRMAN, COUNCIL_GATES, GATE_ARTIFACT,
@@ -140,7 +140,7 @@ class Nodes:
     # ---- §8 stages (stub bodies inline; real bodies in stages/<stage>.py) ----
     def intake(self, state: s.EpisodeState) -> dict:
         if self.real(state):
-            return st.intake.run(self, state)
+            return real_stages.intake.run(self, state)
         with self.step(state, "intake") as ev:
             brief = self.brief(state)
             auto = sum(1 for f in brief.model_dump().values() if f.get("source") == "auto")
@@ -152,7 +152,7 @@ class Nodes:
 
     def resolve_guest(self, state: s.EpisodeState) -> dict:
         if self.real(state):
-            return st.resolve_guest.run(self, state)
+            return real_stages.resolve_guest.run(self, state)
         with self.step(state, "resolve_guest") as ev:
             gt = self.brief(state).guest_type.value or "human"
             plan = s.GuestPlan(guest_type=gt, embodiment={"human": "the person, seated as guest",
@@ -213,7 +213,7 @@ class Nodes:
 
     def guest_look(self, state: s.EpisodeState) -> dict:
         if self.real(state):
-            return st.guest_look.run(self, state)
+            return real_stages.guest_look.run(self, state)
         with self.step(state, "guest_look") as ev:
             name = self.brief(state).guest_name.value
             rel = self.write(ev, self.epath(state, "guest/reference_set/manifest.json"),
@@ -224,7 +224,7 @@ class Nodes:
 
     def voices(self, state: s.EpisodeState) -> dict:
         if self.real(state):
-            return st.voices.run(self, state)
+            return real_stages.voices.run(self, state)
         with self.step(state, "voices") as ev:
             script = s.Script.model_validate(self.load(state, "script"))
             t, timings = 0.0, []
@@ -241,7 +241,7 @@ class Nodes:
 
     def studio_adapter(self, state: s.EpisodeState) -> dict:
         if self.real(state):
-            return st.studio_adapter.run(self, state)
+            return real_stages.studio_adapter.run(self, state)
         uploads: list[str] = []
         if self.rt.options.get("manual_outfit", True):
             mt = wait_manual(self.rt, episode_id=state.episode_id, stage="studio_adapter",
@@ -273,7 +273,7 @@ class Nodes:
 
     def frames(self, state: s.EpisodeState) -> dict:
         if self.real(state):
-            return st.frames.run(self, state)
+            return real_stages.frames.run(self, state)
         with self.step(state, "frames") as ev:
             shots = s.ShotList.model_validate(self.load(state, "shots"))
             rel = self.write(ev, self.epath(state, "frames/manifest.json"),
@@ -282,7 +282,7 @@ class Nodes:
 
     def shot_gen(self, state: s.EpisodeState) -> dict:
         if self.real(state):
-            return st.shot_gen.run(self, state)
+            return real_stages.shot_gen.run(self, state)
         with self.step(state, "shot_gen") as ev:
             shots = s.ShotList.model_validate(self.load(state, "shots"))
             targets = set(state.pending_shots) or {sh.id for sh in shots.shots}
@@ -301,7 +301,7 @@ class Nodes:
 
     def qa(self, state: s.EpisodeState) -> dict:
         if self.real(state):
-            return st.qa.run(self, state)
+            return real_stages.qa.run(self, state)
         fail_plan: dict[str, int] = self.rt.options.get("qa_failures", {})
         retries, errors, pending = dict(state.retry_counts), list(state.errors), []
         with self.step(state, "qa") as ev:
@@ -330,7 +330,7 @@ class Nodes:
 
     def assemble(self, state: s.EpisodeState) -> dict:
         if self.real(state):
-            return st.assemble.run(self, state)
+            return real_stages.assemble.run(self, state)
         with self.step(state, "assemble") as ev:
             shots = s.ShotList.model_validate(self.load(state, "shots"))
             rel = self.write(ev, self.epath(state, "out/rough_cut.json"),
@@ -340,7 +340,7 @@ class Nodes:
 
     def package(self, state: s.EpisodeState) -> dict:
         if self.real(state):
-            return st.package.run(self, state)
+            return real_stages.package.run(self, state)
         with self.step(state, "package") as ev:
             n = self.brief(state).num_shorts.value or 8
             checklist = ["YouTube: Altered content = Yes", "Instagram: AI label on every post",
