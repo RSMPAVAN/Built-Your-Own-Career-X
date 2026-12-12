@@ -1,5 +1,14 @@
 {
   "skills": {
+    "cold-email": {
+      "commit": "64d38bd2457a813a7c8db1f2f7d0a0cd87bdecb1",
+      "computedHash": "c7275ab1b1dcaeffb8a0948fa1e7b63e6528cae1b30c304a8770aefb0b96138c",
+      "installMode": "copy",
+      "ref": "64d38bd2457a813a7c8db1f2f7d0a0cd87bdecb1",
+      "skillPath": "skills/cold-email/SKILL.md",
+      "source": "coreyhaines31/marketingskills",
+      "sourceType": "github"
+    },
     "content-matrix": {
       "commit": "10ca79c0ec0be0f7654d19cd4f0c86b6fa6ed23b",
       "computedHash": "45423d4893f32ae55d35061ee76671bab07031516781dd1f277c8491dc7abd22",
@@ -7,6 +16,33 @@
       "ref": "10ca79c0ec0be0f7654d19cd4f0c86b6fa6ed23b",
       "skillPath": "skills/content-matrix/SKILL.md",
       "source": "charlie947/social-media-skills",
+      "sourceType": "github"
+    },
+    "content-strategy": {
+      "commit": "64d38bd2457a813a7c8db1f2f7d0a0cd87bdecb1",
+      "computedHash": "36d68269151f5cf18c122516124e9427a1034132a2eb4ba977cb96a6c5ab927c",
+      "installMode": "copy",
+      "ref": "64d38bd2457a813a7c8db1f2f7d0a0cd87bdecb1",
+      "skillPath": "skills/content-strategy/SKILL.md",
+      "source": "coreyhaines31/marketingskills",
+      "sourceType": "github"
+    },
+    "copy-editing": {
+      "commit": "64d38bd2457a813a7c8db1f2f7d0a0cd87bdecb1",
+      "computedHash": "faf2d2cb156cdebe9b7ad16df2d25e42494e6069b33f237f5cdd24b04853636b",
+      "installMode": "copy",
+      "ref": "64d38bd2457a813a7c8db1f2f7d0a0cd87bdecb1",
+      "skillPath": "skills/copy-editing/SKILL.md",
+      "source": "coreyhaines31/marketingskills",
+      "sourceType": "github"
+    },
+    "copywriting": {
+      "commit": "64d38bd2457a813a7c8db1f2f7d0a0cd87bdecb1",
+      "computedHash": "2446a866518cae9503a96bb691c7233521bb99d0fc54b33a18d8bd8c4555609b",
+      "installMode": "copy",
+      "ref": "64d38bd2457a813a7c8db1f2f7d0a0cd87bdecb1",
+      "skillPath": "skills/copywriting/SKILL.md",
+      "source": "coreyhaines31/marketingskills",
       "sourceType": "github"
     },
     "design-taste-frontend": {
@@ -72,6 +108,24 @@
       "source": "charlie947/social-media-skills",
       "sourceType": "github"
     },
+    "product-marketing": {
+      "commit": "64d38bd2457a813a7c8db1f2f7d0a0cd87bdecb1",
+      "computedHash": "c1106720e3d801e9b731110ef22e7b1b055f65a4de32136762683307a74707bc",
+      "installMode": "copy",
+      "ref": "64d38bd2457a813a7c8db1f2f7d0a0cd87bdecb1",
+      "skillPath": "skills/product-marketing/SKILL.md",
+      "source": "coreyhaines31/marketingskills",
+      "sourceType": "github"
+    },
+    "prospecting": {
+      "commit": "64d38bd2457a813a7c8db1f2f7d0a0cd87bdecb1",
+      "computedHash": "0aab2afa564362a52fc2b6d5d0ea2bf68e94784ec42de2f86121cdcd74ca75bf",
+      "installMode": "copy",
+      "ref": "64d38bd2457a813a7c8db1f2f7d0a0cd87bdecb1",
+      "skillPath": "skills/prospecting/SKILL.md",
+      "source": "coreyhaines31/marketingskills",
+      "sourceType": "github"
+    },
     "reels-scripting": {
       "commit": "10ca79c0ec0be0f7654d19cd4f0c86b6fa6ed23b",
       "computedHash": "505b43b642bb9db16f58eef928794e08234b192909ee12b39e05558cb7fcfdb8",
@@ -90,6 +144,15 @@
       "source": "anthropics/skills",
       "sourceType": "github"
     },
+    "social": {
+      "commit": "64d38bd2457a813a7c8db1f2f7d0a0cd87bdecb1",
+      "computedHash": "04a090089fa5f39d2ddbe1ae1db0548a66101c8a541f8b3874769643bfcef7ad",
+      "installMode": "copy",
+      "ref": "64d38bd2457a813a7c8db1f2f7d0a0cd87bdecb1",
+      "skillPath": "skills/social/SKILL.md",
+      "source": "coreyhaines31/marketingskills",
+      "sourceType": "github"
+    },
     "ui-ux-pro-max": {
       "commit": "24355cfcc5296872bd9ebda9fe523f8b92230075",
       "computedHash": "5f678a8c5dc6cd73668cb1b69631dd0fd5b3d34570019d835bc60315f128ecaf",
@@ -97,6 +160,15 @@
       "ref": "24355cfcc5296872bd9ebda9fe523f8b92230075",
       "skillPath": ".claude/skills/ui-ux-pro-max/SKILL.md",
       "source": "nextlevelbuilder/ui-ux-pro-max-skill",
+      "sourceType": "github"
+    },
+    "video": {
+      "commit": "64d38bd2457a813a7c8db1f2f7d0a0cd87bdecb1",
+      "computedHash": "b57cfe02c3223e4cae063161021e9b9643bb9399c3989ee1228cbdfeb3a7d871",
+      "installMode": "copy",
+      "ref": "64d38bd2457a813a7c8db1f2f7d0a0cd87bdecb1",
+      "skillPath": "skills/video/SKILL.md",
+      "source": "coreyhaines31/marketingskills",
       "sourceType": "github"
     },
     "viral-captions-and-ctas": {
