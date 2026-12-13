@@ -148,11 +148,14 @@ class ElevenLabsClient:
         return out_path
 
     def design_voice(self, description: str, text: str, *, episode_id: str | None = None,
-                     correlation_id: str | None = None) -> list[dict[str, Any]]:
+                     correlation_id: str | None = None, model_id: str = "eleven_multilingual_ttv_v2",
+                     options: dict[str, Any] | None = None) -> list[dict[str, Any]]:
         """Voice Design previews (§8 stage 8, guest with no recordings). Returns
         [{generated_voice_id, audio_base_64, ...}]. `text` must be 100-1000 characters.
         Logs `cost.voice` for the preview text (ElevenLabs bills preview generation by characters).
-        TODO(M5): confirm the endpoint and billing against the live API with the owner."""
+        Endpoint checked against the live docs 2026-12-13: POST /v1/text-to-voice/design
+        (model_id eleven_multilingual_ttv_v2 | eleven_ttv_v3; `options` passes loudness, seed,
+        guidance_scale, etc.)."""
         if not 100 <= len(text) <= 1000:
             raise ElevenLabsError("voice design text must be 100-1000 characters")
         chars = len(text)
@@ -160,8 +163,9 @@ class ElevenLabsClient:
         if chars > left:
             raise NotEnoughCredits(f"{chars} characters needed, {left} credits left")
         with self._slots():
-            r = self._request("POST", "/v1/text-to-voice/create-previews",
-                              json={"voice_description": description, "text": text})
+            r = self._request("POST", "/v1/text-to-voice/design",
+                              json={"voice_description": description, "text": text,
+                                    "model_id": model_id, **(options or {})})
         previews = r.json().get("previews") or []
         if self.ledger:
             self.ledger.record_voice(episode_id, characters=chars, usd=chars * self.usd_per_char,

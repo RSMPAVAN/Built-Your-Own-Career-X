@@ -120,7 +120,7 @@ class FakeEleven:
             return httpx.Response(200, json={"character_limit": self.credits, "character_count": 0, "tier": "starter"})
         if p.startswith("/v1/text-to-speech/"):
             return httpx.Response(200, content=self.wav)
-        if p == "/v1/text-to-voice/create-previews":
+        if p == "/v1/text-to-voice/design":
             body = json.loads(req.content)
             assert 100 <= len(body["text"]) <= 1000
             return httpx.Response(200, json={"previews": [
