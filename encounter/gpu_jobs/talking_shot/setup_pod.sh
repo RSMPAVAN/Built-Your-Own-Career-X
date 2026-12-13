@@ -19,6 +19,13 @@ if ! done_or_mark venv_infinitetalk; then
   "$P" install -r "$ENC_VOLUME/repos/InfiniteTalk/requirements.txt"
   mark venv_infinitetalk
 fi
+if ! done_or_mark venv_infinitetalk_pins_v1; then
+  # pin what requirements.txt leaves floating (first real run: diffusers needed torch >= 2.6)
+  "$ENC_VOLUME/venvs/infinitetalk/bin/pip" install "diffusers==$IT_DIFFUSERS" "transformers==$IT_TRANSFORMERS" \
+    "accelerate==$IT_ACCELERATE" "xfuser==$IT_XFUSER"
+  "$ENC_VOLUME/venvs/infinitetalk/bin/python" -c "import torch, diffusers, transformers; print('torch', torch.__version__, 'diffusers', diffusers.__version__)"
+  mark venv_infinitetalk_pins_v1
+fi
 hf_get "$HF_WAN_I2V" "$HF_WAN_I2V_REV" Wan2.1-I2V-14B-480P
 hf_get "$HF_WAV2VEC" "$HF_WAV2VEC_REV" chinese-wav2vec2-base
 hf_get "$HF_WAV2VEC" "$HF_WAV2VEC_SAFETENSORS_REV" chinese-wav2vec2-base "model.safetensors"  # README: refs/pr/1

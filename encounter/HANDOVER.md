@@ -78,3 +78,12 @@ Plan: `docs/plans/m1-frontend.md` (brand tokens sampled from the logo). Start at
    - Real-run fixes: REST v2 pod shapes; rsync + ffmpeg installed per pod; rsync without chown (network volume); SSH re-read after resume; pod never leaks on submit failure; setup runs when /workspace exists (SSH sessions lack RUNPOD_* env); runner uses an absolute job dir; matplotlib added to both venvs; failed polls show out/results.json.
    - Seed-VC outputs 22.05 kHz; the dialogue mix resamples. Consider the 44.1 kHz Seed-VC model at M6.
 3. **M5 done** (owner: archive result close). Next milestone: M6 talking-shot test (10 s Nithya line from the A3 close plate, 720p on RunPod, cost model to MODELS.md). Note: A3 close plate was skipped at G0, so M6 uses A1_wide/A2 or needs a close plate request.
+
+## ON HOLD (2026-12-14, owner): podcast room redesign + close-ups
+Owner is changing the podcast room and wants close-up plates. Hold all video work until the owner is back.
+- Done since last note: Gandhi 60 s conversation (`data/review/gandhi_conv/conversation.wav`), **owner: amazing** (DECISIONS). Script: `scripts/m6b_gandhi_dialogue.py`.
+- M6: InfiniteTalk + Wan2.1 weights (~94 GB) are installed on the 200 GB volume. Run 1 failed on unpinned diffusers (needs torch >= 2.6); pins added (`IT_DIFFUSERS=0.33.1`, transformers 4.51.3, accelerate 1.6.0, xfuser 0.4.1, marker `venv_infinitetalk_pins_v1`). Run 2 was stopped by us mid pin-install (room changing): the marker is not set, so the next run reinstalls the pins. No pod running.
+- After the new room: re-lock plates at G0 (including close-ups), redo the crop in `scripts/m6_talking_test.py` / `m6_composite.py` (crop box and ROI are for the old A1_wide), then M6 shot, then the 1-minute Gandhi video.
+- Open Manual task `guest:gandhi-1931:A2_guest_medium` uses the OLD guest plate: cancel or re-ask with the new plate.
+- `enc web` was started on 127.0.0.1:8787 (background); fine to leave or stop.
+- RunPod balance was ~$24 after the owner's $15 top-up; volume 200 GB = $14/month.

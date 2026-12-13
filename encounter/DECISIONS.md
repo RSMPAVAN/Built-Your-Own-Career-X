@@ -65,3 +65,4 @@ Non-gate decisions (dependencies, architecture) use `<date> DECISION <topic> rea
 2026-12-13 M5 archive-test user=approve claude=approve final=approve agreed=true reason="Seed-VC conversion of a clean ElevenLabs take into the restored 1931 timbre judged close by the owner; chain runs end to end"
 2026-12-13 DECISION m6-plate reason="Owner: skip the close-up plate for now; the M6 talking-shot test runs from the approved A1_wide plate (spec named A3 close)"
 2026-12-13 DECISION runpod-volume-200gb reason="Owner: grow encounter-weights 50 -> 200 GB ($0.07/GB/month = $14/month) so InfiniteTalk + Wan2.1-I2V-14B (~110 GB with venvs) and later Qwen-Image-Edit fit; resized via PATCH /v2/network-volumes"
+2026-12-14 OWNER-TEST gandhi-conversation user=approve reason="Owner: conversation audio is amazing (60.2 s, Nithya + Gandhi via archive chain). Next: 1-minute video with this audio"
