@@ -21,3 +21,4 @@ library/anchor_reactions/*.mp4
 # local
 .DS_Store
 .claude/settings.local.json
+.venv-tools/

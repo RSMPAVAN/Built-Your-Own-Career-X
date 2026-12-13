@@ -36,7 +36,9 @@ clone_at() {  # clone_at <url> <dir name> <commit>
 
 make_venv() {  # make_venv <name>; python from the pinned image
   local v="$ENC_VOLUME/venvs/$1"
-  [[ -x "$v/bin/python" ]] || python${PYTHON_VERSION} -m venv --system-site-packages "$v"
+  local py="python${PYTHON_VERSION}"
+  command -v "$py" >/dev/null || py=python3   # the image's python when the pinned minor is absent
+  [[ -x "$v/bin/python" ]] || "$py" -m venv --system-site-packages "$v"
   "$v/bin/python" -m pip install --upgrade pip wheel >/dev/null
 }
 

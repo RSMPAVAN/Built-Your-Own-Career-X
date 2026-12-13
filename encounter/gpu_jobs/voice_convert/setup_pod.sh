@@ -5,7 +5,12 @@ require_pinned SEEDVC_COMMIT AUDIOSR_VERSION
 clone_at "$SEEDVC_REPO" seed-vc "$SEEDVC_COMMIT"
 if ! done_or_mark venv_seedvc; then
   make_venv seedvc
-  "$ENC_VOLUME/venvs/seedvc/bin/pip" install -r "$ENC_VOLUME/repos/seed-vc/requirements.txt"
+  # Upstream requirements.txt mixes nightly-index torch lines with torch==2.4.0 and GUI-only
+  # packages; keep the image's torch 2.4 (system site packages) and drop what a headless pod
+  # never uses (checked at SEEDVC_COMMIT, 2026-12-13).
+  grep -v -E '^(torch|torchvision|torchaudio)([ =]|$)|FreeSimpleGUI|sounddevice|gradio' \
+    "$ENC_VOLUME/repos/seed-vc/requirements.txt" > "$ENC_VOLUME/repos/seed-vc/requirements.pod.txt"
+  "$ENC_VOLUME/venvs/seedvc/bin/pip" install -r "$ENC_VOLUME/repos/seed-vc/requirements.pod.txt"
   mark venv_seedvc   # Seed-VC fetches its checkpoints from HF on first run into $HF_HOME (on the volume)
 fi
 if ! done_or_mark venv_audiosr; then

@@ -1,3 +1,4 @@
+from pathlib import Path
 import json
 import subprocess
 from types import SimpleNamespace
@@ -65,11 +66,49 @@ def test_auto_editor_trims_silence(tmp_path):
     assert ff.duration(out) < 3.0
 
 
-def test_restore_steps_raise_not_installed(tmp_path):
+def test_restore_steps_raise_not_installed(tmp_path, monkeypatch):
+    monkeypatch.setattr(restore, "TOOLS_DIR", tmp_path / "no-tools")
+    monkeypatch.setattr(restore.shutil, "which", lambda _c: None)
     for fn in (restore.denoise, restore.restore, restore.super_resolve, restore.convert_voice):
         with pytest.raises(restore.NotInstalled, match="not installed"):
             fn(tmp_path / "a.wav", tmp_path / "b.wav")
     assert set(restore.status()) == {"DeepFilterNet", "VoiceFixer", "AudioSR", "Seed-VC"}
+
+
+def _fake_tools(tmp_path, monkeypatch):
+    tools = tmp_path / "tools"
+    for venv, cli in (("deepfilter", "deepFilter"), ("voicefixer", "voicefixer")):
+        (tools / venv / "bin").mkdir(parents=True)
+        (tools / venv / "bin" / cli).write_text("#!/bin/sh\n")
+    monkeypatch.setattr(restore, "TOOLS_DIR", tools)
+    return tools
+
+
+def test_denoise_runs_deepfilter_from_tool_venv(tmp_path, monkeypatch):
+    tools = _fake_tools(tmp_path, monkeypatch)
+    calls = []
+
+    def runner(cmd, **kw):
+        calls.append(cmd)
+        (Path(cmd[3]) / "in_DeepFilterNet3.wav").write_bytes(b"df")
+
+    out = restore.denoise(tmp_path / "in.wav", tmp_path / "out" / "den.wav", runner=runner)
+    assert calls[0][:2] == [str(tools / "deepfilter/bin/deepFilter"), str(tmp_path / "in.wav")]
+    assert calls[0][2] == "-o" and out.read_bytes() == b"df"
+
+
+def test_restore_runs_voicefixer_cpu(tmp_path, monkeypatch):
+    tools = _fake_tools(tmp_path, monkeypatch)
+    calls = []
+
+    def runner(cmd, **kw):
+        calls.append(cmd)
+        Path(cmd[cmd.index("--outfile") + 1]).write_bytes(b"vf")
+
+    out = restore.restore(tmp_path / "in.wav", tmp_path / "vf.wav", mode=1, runner=runner)
+    assert calls[0][0] == str(tools / "voicefixer/bin/voicefixer")
+    assert calls[0][calls[0].index("--mode") + 1] == "1" and "--disable-cuda" in calls[0]
+    assert out.read_bytes() == b"vf" and restore.status()["VoiceFixer"]
 
 
 def test_dialogue_assembly_gaps_room_tone_loudness(tmp_path):
