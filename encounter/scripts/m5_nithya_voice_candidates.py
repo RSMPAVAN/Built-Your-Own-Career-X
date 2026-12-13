@@ -25,31 +25,36 @@ ROOT = Path(__file__).resolve().parents[1]
 REF = ROOT / "assets/locked/voice/nithya_voice_ref_trim.wav"
 OUT = ROOT / "data/review/voice_m5"
 
+# Round 1 (2026-12-13) was rejected by the owner at G5: "childish and faster".
+# Round 2: mature, slow, warm, polished English.
 DESCRIPTION = (
-    "A warm, clear Indian English female podcast host in her late twenties. Medium pitch, smooth and "
-    "friendly, confident but unhurried, with natural pauses and a gentle smile in the voice. Neutral "
-    "urban Indian accent, crisp consonants. Close-mic studio recording, no background noise."
+    "A mature, elegant female podcast host in her early thirties with a calm, low-medium voice. She "
+    "speaks slowly and deliberately, with relaxed pauses between phrases. Warm, rich and soothing tone, "
+    "never girlish or bubbly. Polished, articulate English with a soft, refined Indian accent and clear "
+    "diction. Close-mic studio recording, no background noise."
 )
 TEXT = (
-    "Hello, and welcome to The Encounter. I'm Nithya. Every episode, one remarkable person sits across "
-    "from me in this studio, and we talk the way old friends do: honest questions, real stories, and a "
-    "few surprises along the way. So, let's begin."
+    "Hello... and welcome to The Encounter. I'm Nithya. Every episode, one remarkable person sits "
+    "across from me, in this studio. And we talk, the way old friends do. Honest questions. Real "
+    "stories. And a few surprises, along the way. So... let's begin."
 )
 SETS = {
     "d": {"model_id": "eleven_multilingual_ttv_v2", "options": {}},
-    "r": {"model_id": "eleven_ttv_v3", "options": {"prompt_strength": 0.5}},
+    "r": {"model_id": "eleven_ttv_v3", "options": {"prompt_strength": 0.75}},
 }
 
 
 def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--sets", default="d,r")
+    ap.add_argument("--round", default="round2", help="subfolder of data/review/voice_m5")
     args = ap.parse_args()
     env = load_env()
     log = EventLog(connect_shared(ROOT / "data/encounter.db"))
     client = ElevenLabsClient.from_env(env, ledger=CostLedger(log, cap_usd=float(env.get("SPEND_CAP_USD_PER_DAY", 3))))
-    OUT.mkdir(parents=True, exist_ok=True)
-    manifest_path = OUT / "candidates.json"
+    out = OUT / args.round
+    out.mkdir(parents=True, exist_ok=True)
+    manifest_path = out / "candidates.json"
     manifest = json.loads(manifest_path.read_text()) if manifest_path.exists() else {
         "description": DESCRIPTION, "text": TEXT, "candidates": []}
     for key in args.sets.split(","):
@@ -62,7 +67,7 @@ def main() -> None:
         manifest["candidates"] = [c for c in manifest["candidates"] if c["set"] != key]
         for i, p in enumerate(previews, 1):
             name = f"{key}{i}.mp3"
-            (OUT / name).write_bytes(base64.b64decode(p["audio_base_64"]))
+            (out / name).write_bytes(base64.b64decode(p["audio_base_64"]))
             manifest["candidates"].append({"set": key, "file": name, "model_id": cfg["model_id"],
                                            "generated_voice_id": p["generated_voice_id"],
                                            "duration_secs": p.get("duration_secs")})

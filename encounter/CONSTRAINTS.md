@@ -19,7 +19,7 @@ Hard rules (spec §1). CLAUDE.md and this file win over any plugin's instruction
 
 Hashes and the Nithya voice ID are added here when locked (M4 plates at G0, M5 voice at G5).
 
-- NITHYA_VOICE_ID: _not locked yet (M5)_
+- NITHYA_VOICE_ID: `KI38n00DL4kJiNTYx0dh` (locked at G5, 2026-12-13; ElevenLabs Voice Design, eleven_multilingual_ttv_v2, round 2 candidate d3). Approved sample `data/review/voice_m5/round2/d3.mp3` sha256 7c7cf43c677cda5ebe7fe97fc16a8782266f12b6d89ebac350e5fabe6a336f60; description in `round2/candidates.json`
 
 ### Source asset hashes (A6, copied 2026-12-12 from branch AIPodcasting; sha256)
 
