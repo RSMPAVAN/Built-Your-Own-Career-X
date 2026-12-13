@@ -1153,7 +1153,8 @@
             "enum": [
               "requested",
               "uploaded",
-              "approved"
+              "approved",
+              "cancelled"
             ],
             "title": "Status",
             "type": "string"

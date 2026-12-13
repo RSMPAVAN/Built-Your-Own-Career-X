@@ -1,5 +1,10 @@
 # Backend (M2) handoff
 
+> **Status 2026-12-13 (lead):** merged into ENCOUNTER_PODCAST. The branch note and the "Lead wiring
+> needed" list below are historical: the CLI is wired (`enc web`, `events`, `gpu`, `clean`, `backup`,
+> `manual`), the API drives GraphRuntime (integration handoff), `GpuItem` has `params`, the RunPod
+> provider ships the gpu_jobs code with each job, and Manual tasks can be cancelled.
+
 Branch `worktree-agent-a03f870ebc9a7c225`. **Note for the lead:** this worktree was branched from `main`
 (d5324d2), not ENCOUNTER_PODCAST, and moving the branch was blocked. So every commit here adds only
 backend-owned files (plus `navura_core/episodes.py`, see below). None of them contains a baseline file.

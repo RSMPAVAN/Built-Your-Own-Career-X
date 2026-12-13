@@ -46,7 +46,7 @@ export const EVENT_TYPES = [
   "gate.opened", "gate.user_picked", "gate.claude_revealed", "gate.why", "gate.reply", "gate.decided",
   "gpu.submitted", "gpu.progress", "gpu.completed", "gpu.failed", "gpu.pod_stopped",
   "cost.gpu", "cost.voice",
-  "manual.requested", "manual.uploaded", "manual.approved",
+  "manual.requested", "manual.uploaded", "manual.approved", "manual.cancelled",
   "review.requested", "review.passed", "review.changes_requested",
   "qa.passed", "qa.failed",
   "graph.resumed", "graph.interrupted",
@@ -231,7 +231,7 @@ export interface ManualTask {
   title: string;
   prompt: string;
   reference_paths: string[];
-  status: "requested" | "uploaded" | "approved";
+  status: "requested" | "uploaded" | "approved" | "cancelled";
   uploads: string[];
   created_at: string;
 }

@@ -23,6 +23,7 @@ const STATUS: Record<ManualTask["status"], { label: string; cls: string }> = {
   requested: { label: "Waiting for you", cls: "border-gold/60 bg-gold-soft text-gold-text" },
   uploaded: { label: "Uploaded", cls: "border-teal-text/30 bg-teal-soft text-teal-text" },
   approved: { label: "Approved", cls: "text-muted-foreground" },
+  cancelled: { label: "Cancelled", cls: "text-muted-foreground line-through" },
 };
 
 function TaskCard({ task, episodeName, highlighted }: { task: ManualTask; episodeName: string | null; highlighted: boolean }) {
@@ -98,7 +99,7 @@ function TaskCard({ task, episodeName, highlighted }: { task: ManualTask; episod
         </div>
       )}
 
-      {task.status !== "approved" && (
+      {task.status !== "approved" && task.status !== "cancelled" && (
         <div className="space-y-3">
           <DropZone files={files} onChange={setFiles} accept={task.kind === "nano_banana" ? "image/*" : undefined} disabled={upload.isPending} label={task.kind === "nano_banana" ? "Drop the generated images here" : "Drop the file here"} hint="Several files at once is fine." />
           {error && <p role="alert" className="rounded-md border border-destructive/40 bg-danger-soft px-3 py-2 text-[13px] text-destructive">{error}</p>}
@@ -129,8 +130,9 @@ export default function ManualTasksPage() {
     if (target && q.data) document.getElementById(target)?.scrollIntoView({ block: "start" });
   }, [target, q.data]);
   const name = (id: string | null) => (id ? eps.data?.find((e) => e.id === id)?.guest_name ?? null : null);
-  const open = q.data?.filter((t) => t.status !== "approved") ?? [];
-  const closed = q.data?.filter((t) => t.status === "approved") ?? [];
+  const isClosed = (t: ManualTask) => t.status === "approved" || t.status === "cancelled";
+  const open = q.data?.filter((t) => !isClosed(t)) ?? [];
+  const closed = q.data?.filter(isClosed) ?? [];
   return (
     <div className="space-y-6">
       <PageHeader title="Manual tasks" description="Jobs only you can do: generate in the Gemini app, upload the results here, and the paused episode continues." className="pb-0" />

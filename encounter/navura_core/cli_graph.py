@@ -30,6 +30,8 @@ claude_app = typer.Typer(help="Claude task queue.", no_args_is_help=True)
 graph_app = typer.Typer(help="LangGraph episodes.", no_args_is_help=True)
 app.add_typer(claude_app, name="claude")
 app.add_typer(graph_app, name="graph")
+manual_app = typer.Typer(help="Manual tasks (owner jobs).", no_args_is_help=True)
+app.add_typer(manual_app, name="manual")
 
 
 def runtime(vertical: str = "encounter"):
@@ -170,3 +172,31 @@ def gate(episode_id: str, gate_id: str) -> None:
         typer.echo(f"Decided: {g.final}")
     except GateError as e:
         _fail(f"{e.code}: {e}")
+
+
+@manual_app.command("list")
+def manual_list(status: str = typer.Option(None, help="requested | uploaded | approved | cancelled")) -> None:
+    rt = runtime()
+    for t in rt.manual.list(status=status):
+        typer.echo(f"{t.id}  {t.status:<9}  {t.title}")
+
+
+@manual_app.command("cancel")
+def manual_cancel(task_id: str = typer.Argument(None), reason: str = typer.Option(..., "--reason"),
+                  key_prefix: str = typer.Option(None, "--key-prefix", help="Cancel every open task whose key starts with this.")) -> None:
+    from navura_core.manual_tasks import ManualTaskError
+    rt = runtime()
+    if key_prefix:
+        ids = rt.manual.open_ids_with_key_prefix(key_prefix)
+    elif task_id:
+        ids = [task_id]
+    else:
+        _fail("give a task id or --key-prefix")
+    for tid in ids:
+        try:
+            t = rt.manual.cancel(tid, reason)
+            typer.echo(f"cancelled {t.id}  {t.title}")
+        except ManualTaskError as e:
+            _fail(f"{tid}: {e}")
+    if not ids:
+        typer.echo("nothing to cancel")

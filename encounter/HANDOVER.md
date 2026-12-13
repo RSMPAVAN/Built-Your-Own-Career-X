@@ -41,3 +41,20 @@ Plan: `docs/plans/m1-frontend.md` (brand tokens sampled from the logo). Start at
 - Run it: `cd web/app && pnpm build` then `enc web`, or `pnpm dev` for the mock site. Screenshots: `tests/e2e/screenshots/`.
 - Owner: Sheets off, no launchd, M5 downloads approved. Next owner step: gate G-UI (approve the look).
 - Open: `enc claude done` and the server both resume the graph: complete tasks via the API while `enc web` runs. Heavy stage work should use `wait_job` jobs. Face model for QA not chosen yet (owner asked about using the anchor refs).
+
+## Session 2026-12-13: M9 merged, G0 done, contract requests closed
+- M9 real stage bodies merged (behind `ENC_STAGE_MODE`, pinned per episode). G-UI approved by the owner.
+- G0: owner made the plates in the **teal silk saree** and skipped the close and over-the-shoulder angles; the owner delegated the pick. Plates in `library/wardrobe/teal_silk_saree/angles/` (A1_wide = wide v1, A2_guest_medium = guest v1, mic, mug, window), Git LFS, hashes in `approved.json`. Gemini's corner mark removed by cropping to 2400x1350. Review copies: `data/review/angles_m4/`.
+- Code: REQUIRED_PLATES = A1_wide + A2_guest_medium, missing angles fall back to the wide; default outfit teal silk saree; `GpuItem.params`; RunPod ships gpu_jobs code to `/workspace/code`; Manual tasks can be cancelled (`enc manual list|cancel`), 11 grey-blazer tasks cancelled; `gpu_jobs` added to the installed packages (the `enc` CLI could not import the graph before).
+- Tests: 304 Python, 75 website; typecheck and build clean.
+- Watch on the first real episode: the wide's guest-side mic arm sits in front of the guest chair, and both guest plates show the chair back slightly toward camera.
+
+## Waiting on the owner (2026-12-13)
+1. Studio plate: replace the locked `assets/locked/studio/plate_master.png` (still has the mark) with `data/review/angles_m4/studio_empty_wide.png` or `data/review/studio_m4/plate_master_v4.png`.
+2. Nithya voice files → `assets/locked/voice/`, then M5 Voice Design → `NITHYA_VOICE_ID` in `.env`.
+3. Transparent logo PNG → `assets/raw/`.
+4. `.env`: `SHEETS_LOG_ENABLED=false`, delete `ENC_*` and `COLAB_*` lines, `GPU_PROVIDER_ORDER=runpod,kaggle` (RunPod key, volume and Kaggle token already pass enc doctor).
+5. OK for downloads: rembg u2net (~170 MB), optionally MediaPipe `face_landmarker.task`.
+
+## Next (no owner input needed)
+- At M5: confirm the ElevenLabs Voice Design endpoints against the live docs. At M6: check the composite and voice_convert pod setup scripts against their repos like talking_shot.

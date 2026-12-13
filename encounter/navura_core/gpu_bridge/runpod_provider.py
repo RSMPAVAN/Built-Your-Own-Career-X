@@ -23,6 +23,10 @@ DEFAULT_IMAGE = "runpod/pytorch:2.4.0-py3.11-cuda12.4.1-devel-ubuntu22.04"  # pi
 DEFAULT_GPU_TYPES = ["NVIDIA GeForce RTX 4090", "NVIDIA RTX A6000", "NVIDIA L40S"]
 POD_NAME = "encounter-gpu"
 REMOTE_ROOT = "/workspace/gpu_jobs"
+REMOTE_CODE = "/workspace/code"  # ENC_CODE_DIR on the pod: the run_job.py shim imports gpu_jobs.<kind>.run here
+CODE_DIR = Path(__file__).resolve().parents[2] / "gpu_jobs"
+# pinned job code shipped with every job (job folders gpu_jobs/<job_id>/ and caches stay local)
+CODE_INCLUDE = ["__init__.py", "pins.env", "lib/***", "talking_shot/***", "composite/***", "voice_convert/***"]
 
 
 def subprocess_runner(args: list[str], timeout: float) -> tuple[int, str]:
@@ -159,6 +163,9 @@ class RunPodProvider:
                               f"root@{host}:{remote}/"], 1800)
         if code:
             raise ProviderFailed(f"upload failed: {out[-300:]}")
+        code, out = self.sync_code(h, rsh)
+        if code:
+            raise ProviderFailed(f"code upload failed: {out[-300:]}")
         start = (f"cd {shlex.quote(remote)} && rm -f DONE FAILED && "
                  f"(nohup sh -c 'python {shlex.quote(job.script)} job.json > job.log 2>&1 "
                  f"&& touch DONE || touch FAILED' > /dev/null 2>&1 &)")
@@ -166,6 +173,15 @@ class RunPodProvider:
         if code:
             raise ProviderFailed(f"start failed: {out[-300:]}")
         return h
+
+    def sync_code(self, h: Handle, rsh: str) -> tuple[int, str]:
+        """Ship the pinned gpu_jobs code to REMOTE_CODE (rsync sends only what changed)."""
+        code, out = self._ssh(h, f"mkdir -p {REMOTE_CODE}/gpu_jobs")
+        if code:
+            return code, out
+        filt = [f"--include={p}" for p in CODE_INCLUDE] + ["--exclude=__pycache__/", "--exclude=*"]
+        return self.run(["rsync", "-az", "--delete", *filt, "-e", rsh, f"{CODE_DIR}/",
+                         f"root@{h.ref['host']}:{REMOTE_CODE}/gpu_jobs/"], 600)
 
     def poll(self, h: Handle) -> PollResult:
         remote = f"{REMOTE_ROOT}/{h.job_id}"

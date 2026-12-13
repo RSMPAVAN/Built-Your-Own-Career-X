@@ -26,6 +26,7 @@ class GpuItem:
     out_name: str
     resolution: str = "720p"
     seed: int = 0
+    params: dict[str, Any] = field(default_factory=dict)  # per-kind options (prompt, outscale, low_vram)
 
 
 @dataclass

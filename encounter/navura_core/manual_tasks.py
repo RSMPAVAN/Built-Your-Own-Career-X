@@ -55,6 +55,13 @@ class ManualTasks:
                 key: str | None = None) -> tuple[ManualTask, bool]:
         if key:
             r = self.conn.execute("SELECT * FROM manual_tasks WHERE key=?", (key,)).fetchone()
+            if r and r["status"] == "cancelled":  # asked for again after a cancel: open it again
+                self.conn.execute("UPDATE manual_tasks SET status='requested', title=?, prompt=?, reference_paths=?"
+                                  " WHERE id=?", (title, prompt, json.dumps(reference_paths or []), r["id"]))
+                self.log.emit("manual.requested", actor="system", episode_id=episode_id, stage=stage,
+                              summary=f"Manual task for you: {title}", payload={"manual_task_id": r["id"], "kind": kind},
+                              artifacts=reference_paths or [])
+                return self.get(r["id"]), True
             if r:
                 return _row(r), False
         tid = str(ULID())
@@ -84,8 +91,8 @@ class ManualTasks:
     def upload(self, task_id: str, files: list[Path | str]) -> ManualTask:
         """Copy the owner's files into episodes/<id>/manual/<task_id>/ (or manual/<task_id>/)."""
         task = self.get(task_id)
-        if task.status == "approved":
-            raise ManualTaskError("bad_state", "task already approved")
+        if task.status in ("approved", "cancelled"):
+            raise ManualTaskError("bad_state", f"task already {task.status}")
         if not files:
             raise ManualTaskError("no_files", "upload at least one file")
         base = self.root / "episodes" / task.episode_id / "manual" / task_id if task.episode_id \
@@ -106,6 +113,22 @@ class ManualTasks:
         self.log.emit("manual.uploaded", actor="user", episode_id=task.episode_id, stage=task.stage,
                       summary=f"You uploaded {len(files)} file(s) for: {task.title}",
                       payload={"manual_task_id": task_id}, artifacts=stored)
+        return self.get(task_id)
+
+    def open_ids_with_key_prefix(self, prefix: str) -> list[str]:
+        rows = self.conn.execute("SELECT id FROM manual_tasks WHERE key LIKE ? ESCAPE '\\' AND status IN"
+                                 " ('requested','uploaded') ORDER BY rowid",
+                                 (prefix.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_") + "%",)).fetchall()
+        return [r["id"] for r in rows]
+
+    def cancel(self, task_id: str, reason: str) -> ManualTask:
+        """Close a task the owner no longer needs (e.g. a skipped plate). Uploads are kept."""
+        task = self.get(task_id)
+        if task.status in ("approved", "cancelled"):
+            raise ManualTaskError("bad_state", f"task is {task.status}")
+        self.conn.execute("UPDATE manual_tasks SET status='cancelled' WHERE id=?", (task_id,))
+        self.log.emit("manual.cancelled", actor="user", episode_id=task.episode_id, stage=task.stage,
+                      summary=f"Cancelled: {task.title} ({reason})", payload={"manual_task_id": task_id, "reason": reason})
         return self.get(task_id)
 
     def approve(self, task_id: str) -> ManualTask:

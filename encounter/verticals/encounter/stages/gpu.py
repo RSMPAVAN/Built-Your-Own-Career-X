@@ -2,13 +2,13 @@
 a `run_job.py` shim) and run it as a scheduler `gpu_batch` job with `wait_job`, so the GPU slot,
 the daily spend cap, provider fallback (RunPod -> Kaggle) and restart-resume all apply.
 
-job.json items use the bridge's `GpuItem` fields (no `params`; see Contract requests in
-docs/handoff/stages.md): talking items at "1080p" get Real-ESRGAN inside the talking job.
+job.json items use the bridge's `GpuItem` fields, `params` included; talking items at "1080p" get
+Real-ESRGAN inside the talking job. The RunPod provider ships the gpu_jobs code with each job.
 """
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from pathlib import Path
 
 from gpu_jobs.lib import manifest as M
@@ -39,6 +39,7 @@ class Item:
     out_name: str
     resolution: str = "1080p"
     seed: int = 42
+    params: dict = field(default_factory=dict)
 
 
 def check_gpu(n, state, stage: str) -> None:
@@ -72,11 +73,11 @@ def build_job(root: Path, episode_id: str, job_id: str, items: list[Item]) -> st
             copy_into(src, folder / "in" / name)
             ins.append(f"in/{name}")
         rows.append(M.JobItem(shot_id=it.shot_id, kind=it.kind, inputs=ins, out_name=it.out_name,
-                              resolution=it.resolution, seed=it.seed))
+                              resolution=it.resolution, seed=it.seed, params=dict(it.params)))
     job = M.Job(job_id, rows)
     job.validate()
     write_json(folder / "job.json", {"job_id": job_id, "episode_id": episode_id,
-                                     "items": [{k: v for k, v in r.__dict__.items() if k != "params"} for r in rows]})
+                                     "items": [dict(r.__dict__) for r in rows]})
     module = KIND_MODULE[items[0].kind]
     (folder / "run_job.py").write_text(SHIM.replace("{module}", module))
     return str(folder.relative_to(root))

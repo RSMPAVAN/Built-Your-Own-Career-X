@@ -59,7 +59,12 @@ No network, no spend, `.env` never read by the tests (pytest forces stub before 
 5. **To run real episodes:** set `ENC_STAGE_MODE=real` (or have all the keys). Episodes created while keys were missing stay pinned to stub; make a new episode, or delete its `stage_mode.json`.
 6. **Per guest:** upload 3+ (ideally 20–40) photos when the guest_look Manual task asks. Respect site terms and note licences.
 
-## Contract requests
+## Contract requests (status 2026-12-13, lead)
+- 1 DONE: `GpuItem.params` added; stages write params into job.json.
+- 2 DONE: the RunPod provider rsyncs gpu_jobs code to `/workspace/code` with each job.
+- 3 open (doc only). 4 not needed: `waiting_on: "job"` maps to state running in the API sync.
+- Owner skipped the close angles: REQUIRED_PLATES is now A1_wide + A2_guest_medium, first outfit teal silk saree (see DECISIONS 2026-12-13).
+
 1. `navura_core.gpu_bridge.base.GpuItem`: add `params: dict = {}`, so `load_job` accepts manifest items with params (prompts, outscale, low_vram). Today a `params` key would raise TypeError, so the stages leave it out.
 2. GPU bridge: upload `gpu_jobs/<kind>/` + `lib` + `pins.env` with each job, or confirm the volume path the shim uses (media handoff request, still open).
 3. `ManualTask` interrupt payload: document the optional `need: "approved"` key (used by `GraphDriver.ready`).

@@ -55,7 +55,7 @@ EVENT_TYPES: list[str] = [
     "gate.opened", "gate.user_picked", "gate.claude_revealed", "gate.why", "gate.reply", "gate.decided",
     "gpu.submitted", "gpu.progress", "gpu.completed", "gpu.failed", "gpu.pod_stopped",
     "cost.gpu", "cost.voice",
-    "manual.requested", "manual.uploaded", "manual.approved",
+    "manual.requested", "manual.uploaded", "manual.approved", "manual.cancelled",
     "review.requested", "review.passed", "review.changes_requested",
     "qa.passed", "qa.failed",
     "graph.resumed", "graph.interrupted",
@@ -237,7 +237,7 @@ class ManualTask(BaseModel):
     title: str
     prompt: str
     reference_paths: list[str] = Field(default_factory=list)
-    status: Literal["requested", "uploaded", "approved"]
+    status: Literal["requested", "uploaded", "approved", "cancelled"]
     uploads: list[str] = Field(default_factory=list)
     created_at: str
 

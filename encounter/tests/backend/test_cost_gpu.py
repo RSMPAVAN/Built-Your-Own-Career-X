@@ -229,6 +229,8 @@ def test_runpod_provider_flow_with_fakes(tmp_path):
     assert ("create", "NVIDIA GeForce RTX 4090") in sdk.calls and ("create", "NVIDIA RTX A6000") in sdk.calls
     assert h.ref["host"] == "1.2.3.4" and h.ref["port"] == 40022 and h.ref["usd_per_hour"] == 0.49
     assert any(c[0] == "rsync" for c in cmds)
+    code_sync = [c for c in cmds if c[0] == "rsync" and c[-1].endswith(":/workspace/code/gpu_jobs/")]
+    assert code_sync and "--include=talking_shot/***" in code_sync[0] and "--exclude=*" in code_sync[0]
     assert p.poll(h).state == "running" and p.poll(h).state == "done"
     p.fetch(h, tmp_path / "dl")
     p.release(h)
@@ -319,3 +321,17 @@ def test_scheduler_gpu_batch_handler_end_to_end(make_app, root):
     done = core.queue.get(q.id)
     assert done.status == "done" and done.result["provider"] == "runpod"
     assert done.result["files"] == ["episodes/20261212-alpha/clips/raw/jobx.mp4"]
+
+
+def test_load_job_keeps_item_params(tmp_path):
+    import json
+
+    from navura_core.gpu_bridge import load_job
+
+    (tmp_path / "job.json").write_text(json.dumps({"job_id": "j", "episode_id": None, "items": [
+        {"shot_id": "s1", "kind": "talking", "inputs": ["in/a.png"], "out_name": "s1.mp4",
+         "params": {"low_vram": True}}]}))
+    j = load_job(tmp_path)
+    assert j.items[0].params == {"low_vram": True}
+    j.write_manifest()
+    assert json.loads((tmp_path / "job.json").read_text())["items"][0]["params"] == {"low_vram": True}
