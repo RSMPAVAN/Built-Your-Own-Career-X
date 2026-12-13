@@ -46,6 +46,8 @@ M0 verified 2026-12-12: pytest 36 passed; `enc doctor` green for M0–M1 except 
 - [x] 3 English test lines (`data/review/voice_m5/test_lines/`), owner: good
 - [x] 60 s two-speaker English dialogue: 64.7 s, −16.6 LUFS, −1.0 dBTP, overlaps; owner: good
 - [x] Archive chain, Mac: Demucs → DeepFilterNet → VoiceFixer → 30 s timbre reference (public-domain 1931 recording)
-- [x] Archive chain, RunPod: AudioSR → Seed-VC converted line (`archive/gpu_out/a01.wav`, L4, 405 s, $0.078); pod stopped after · [ ] owner listens (`archive/listen/`)
+- [x] Archive chain, RunPod: AudioSR → Seed-VC converted line (`archive/gpu_out/a01.wav`, L4, 405 s, $0.078); pod stopped after · [x] owner: close to his voice (2026-12-13)
 - [x] Costs logged: every ElevenLabs call (`cost.voice`) and RunPod time (`cost.gpu`)
 - [x] pytest green (319, 2026-12-13); spend today $1.27 (GPU $0.81 incl. failed tries, voice $0.46) under the $3 cap
+
+M5 verified 2026-12-13: every item above passed; owner approved voice (G5), test lines, dialogue and archive result.

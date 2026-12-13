@@ -17,4 +17,4 @@ Work in order; a milestone is done only when its CHECKLIST.md items pass (spec �
 | **M10** | Packaging | Shorts bake-off, 8 shorts, 3 thumbnails, `post_copy.md` with the label checklist, OpenMotion end card, release-tracker rows; show name locked |
 | **M11** | Final polish | Website re-audited against the real M9 episode (design rules §20.1, accessibility, performance); HANDOVER.md written as the operating manual |
 
-Status: **Phase 1 + M0 done** (2026-12-12). Next: Phase 2 / M1 (frontend).
+Status: **M0–M5 done** (M5 on 2026-12-13; M9 stage code and M1–M3 merged earlier). Next: **M6** talking-shot test on RunPod.
