@@ -225,7 +225,8 @@ class GpuBridge:
                                    "usd": usd, "files": len(files)},
                           artifacts=[str(p) for p in files[:50]], correlation_id=cid)
             return JobResult(provider=prov.name, files=files, gpu_seconds=seconds, usd=usd)
-        except BaseException:
+        except BaseException as e:
+            h = h or getattr(e, "handle", None)  # submit failed after the pod started: bill + stop it
             if h is not None and prov.name == "runpod":
                 # bill what ran, even on failure (money spent is money logged, C1)
                 secs = max(0.0, self.monotonic() - t0)

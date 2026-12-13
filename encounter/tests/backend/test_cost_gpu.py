@@ -379,3 +379,29 @@ def test_load_job_keeps_item_params(tmp_path):
     assert j.items[0].params == {"low_vram": True}
     j.write_manifest()
     assert json.loads((tmp_path / "job.json").read_text())["items"][0]["params"] == {"low_vram": True}
+
+
+def test_runpod_submit_failure_after_pod_start_stops_and_bills(log, tmp_path):
+    """A failed upload after the pod is up must not leak the pod (M5 real run, 2026-12-13)."""
+    key = tmp_path / "id_ed25519"
+    key.write_text("k")
+    sdk = FakeRunpodSDKv2()
+
+    def run(args, timeout):
+        return (12, "rsync: command not found") if args[0] == "rsync" else (0, "")
+
+    rp = RunPodProvider(api_key="x", network_volume_id="vol", ssh_key_path=str(key), sdk=sdk, run=run,
+                        sleep=lambda s: None)
+    led = CostLedger(log, cap_usd=3.0)
+    br = GpuBridge(log, [rp], led, poll_s=0, sleep=lambda s: None)
+    with pytest.raises(ProviderFailed):
+        br.run_job(job(tmp_path), tmp_path / "out")
+    assert all(p["status"] == "EXITED" for p in sdk.pods.values())
+    assert ("stop", "pod1") in sdk.calls
+    assert log.conn.execute("select count(*) from events where type='cost.gpu'").fetchone()[0] >= 1
+    ssh_cmds = []  # rsync is installed on the pod when missing
+    sdk.pods["pod1"]["status"] = "RUNNING"
+    rp.run = lambda a, t: (ssh_cmds.append(a), (0, ""))[1]
+    rp._start_job(job(tmp_path, jid="j3"), sdk.pods["pod1"] | {"status": "RUNNING"}, __import__(
+        "navura_core.gpu_bridge.base", fromlist=["Handle"]).Handle("runpod", "j3", {"pod_id": "pod1"}))
+    assert any("apt-get install -y -qq rsync" in c[-1] for c in ssh_cmds if c[0] == "ssh")

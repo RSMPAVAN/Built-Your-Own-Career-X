@@ -37,6 +37,8 @@ CLEAN_LINE = ("There is an indefinable, mysterious power that pervades everythin
               "I feel it, though I do not see it.")  # his words, from this same speech
 REF_SECONDS = 30.0
 JOB_ID = "m5-archive-voice-convert"
+VOICE_GPUS = ["NVIDIA RTX A5000", "NVIDIA GeForce RTX 3090", "NVIDIA A40", "NVIDIA RTX 4000 Ada Generation",
+              "NVIDIA RTX A4500", "NVIDIA L4", "NVIDIA RTX 2000 Ada Generation"]
 
 
 def ff(*args: str) -> None:
@@ -119,7 +121,10 @@ def gpu_phase(env: dict, log: EventLog, ledger: CostLedger) -> Path:
                                               "inference_cfg_rate": 0.7, "f0_condition": False})]
     rel = build_job(ROOT, "m5-archive-test", JOB_ID, items)
     job = load_job(ROOT / rel, estimate_usd=estimate_usd(items))
-    bridge = GpuBridge(log, [RunPodProvider.from_env(env)], ledger, timeout_s=3600)
+    prov = RunPodProvider.from_env(env)
+    # Voice jobs fit in ~16 GB: after the default list, take any of these (volume in EU-RO-1).
+    prov.gpu_types = prov.gpu_types + [g for g in VOICE_GPUS if g not in prov.gpu_types]
+    bridge = GpuBridge(log, [prov], ledger, timeout_s=3600)
     dest = A / "gpu_out"
     res = bridge.run_job(job, dest, correlation_id="m5-archive-gpu")
     print("gpu result:", res)

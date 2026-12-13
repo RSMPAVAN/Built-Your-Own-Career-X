@@ -170,16 +170,27 @@ class RunPodProvider:
             raise ProviderUnavailable(why)
         job.write_manifest()
         pod = self._ensure_pod()
-        host, port = self._ssh_endpoint(pod["id"])
+        # From here a pod exists: any failure carries its handle so the bridge bills and stops it.
         h = Handle(provider=self.name, job_id=job.job_id, ref={
-            "pod_id": pod["id"], "host": host, "port": port, "usd_per_hour": self._cost(pod),
-            "gpu": self._gpu_name(pod),
+            "pod_id": pod["id"], "usd_per_hour": self._cost(pod), "gpu": self._gpu_name(pod),
             "started_at": datetime.now(timezone.utc).isoformat(), "started_mono": time.monotonic()})
+        try:
+            self._start_job(job, pod, h)
+        except BaseException as e:
+            e.handle = h  # type: ignore[attr-defined]
+            raise
+        return h
+
+    def _start_job(self, job: GpuJob, pod: dict[str, Any], h: Handle) -> None:
+        host, port = self._ssh_endpoint(pod["id"])
+        h.ref.update({"host": host, "port": port})
         remote = f"{REMOTE_ROOT}/{job.job_id}"
         rsh = " ".join(shlex.quote(a) for a in self._ssh_base(port))
-        code, out = self._ssh(h, f"mkdir -p {shlex.quote(remote)}")
+        code, out = self._ssh(h, f"mkdir -p {shlex.quote(remote)} && (command -v rsync >/dev/null || "
+                                 "(apt-get update -qq && apt-get install -y -qq rsync) >/dev/null 2>&1)",
+                              timeout=600)
         if code:
-            raise ProviderFailed(f"mkdir failed: {out[-300:]}")
+            raise ProviderFailed(f"mkdir/rsync install failed: {out[-300:]}")
         code, out = self.run(["rsync", "-az", "--delete", "-e", rsh, f"{job.folder}/",
                               f"root@{host}:{remote}/"], 1800)
         if code:
@@ -193,7 +204,6 @@ class RunPodProvider:
         code, out = self._ssh(h, start)
         if code:
             raise ProviderFailed(f"start failed: {out[-300:]}")
-        return h
 
     def sync_code(self, h: Handle, rsh: str) -> tuple[int, str]:
         """Ship the pinned gpu_jobs code to REMOTE_CODE (rsync sends only what changed)."""
