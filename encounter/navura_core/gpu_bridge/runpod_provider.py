@@ -29,6 +29,11 @@ CODE_DIR = Path(__file__).resolve().parents[2] / "gpu_jobs"
 CODE_INCLUDE = ["__init__.py", "pins.env", "lib/***", "talking_shot/***", "composite/***", "voice_convert/***"]
 
 
+# The network volume refuses chown/chmod: copy files, times and links only (no -a owner/group/perms).
+PUSH_FLAGS = ["-rltz", "--no-owner", "--no-group", "--no-perms"]
+SSH_READY_TRIES = 12  # first ssh after start/resume: sshd may refuse for a while (10 s apart)
+
+
 def subprocess_runner(args: list[str], timeout: float) -> tuple[int, str]:
     try:
         p = subprocess.run(args, capture_output=True, text=True, timeout=timeout, stdin=subprocess.DEVNULL)
@@ -182,16 +187,20 @@ class RunPodProvider:
         return h
 
     def _start_job(self, job: GpuJob, pod: dict[str, Any], h: Handle) -> None:
-        host, port = self._ssh_endpoint(pod["id"])
-        h.ref.update({"host": host, "port": port})
         remote = f"{REMOTE_ROOT}/{job.job_id}"
+        prep = (f"mkdir -p {shlex.quote(remote)} && (command -v rsync >/dev/null || "
+                "(apt-get update -qq && apt-get install -y -qq rsync) >/dev/null 2>&1)")
+        for _ in range(SSH_READY_TRIES):
+            host, port = self._ssh_endpoint(pod["id"])  # re-read: a resumed pod gets a new mapping
+            h.ref.update({"host": host, "port": port})
+            code, out = self._ssh(h, prep, timeout=600)
+            if code != 255 or "Connection refused" not in out and "timed out" not in out:
+                break  # 255 + refused/timeout = sshd not up yet
+            self.sleep(10)
         rsh = " ".join(shlex.quote(a) for a in self._ssh_base(port))
-        code, out = self._ssh(h, f"mkdir -p {shlex.quote(remote)} && (command -v rsync >/dev/null || "
-                                 "(apt-get update -qq && apt-get install -y -qq rsync) >/dev/null 2>&1)",
-                              timeout=600)
         if code:
             raise ProviderFailed(f"mkdir/rsync install failed: {out[-300:]}")
-        code, out = self.run(["rsync", "-az", "--delete", "-e", rsh, f"{job.folder}/",
+        code, out = self.run(["rsync", *PUSH_FLAGS, "--delete", "-e", rsh, f"{job.folder}/",
                               f"root@{host}:{remote}/"], 1800)
         if code:
             raise ProviderFailed(f"upload failed: {out[-300:]}")
@@ -211,14 +220,15 @@ class RunPodProvider:
         if code:
             return code, out
         filt = [f"--include={p}" for p in CODE_INCLUDE] + ["--exclude=__pycache__/", "--exclude=*"]
-        return self.run(["rsync", "-az", "--delete", *filt, "-e", rsh, f"{CODE_DIR}/",
+        return self.run(["rsync", *PUSH_FLAGS, "--delete", *filt, "-e", rsh, f"{CODE_DIR}/",
                          f"root@{h.ref['host']}:{REMOTE_CODE}/gpu_jobs/"], 600)
 
     def poll(self, h: Handle) -> PollResult:
         remote = f"{REMOTE_ROOT}/{h.job_id}"
         code, out = self._ssh(h, f"cd {shlex.quote(remote)} && "
                                  "(test -f DONE && echo STATE=done || (test -f FAILED && echo STATE=failed"
-                                 " || echo STATE=running)); tail -n 20 job.log 2>/dev/null")
+                                 " || echo STATE=running)); tail -n 20 job.log 2>/dev/null; "
+                                 "(test -f FAILED && tail -c 1500 out/results.json 2>/dev/null) || true")
         if code:
             return PollResult(state="running", progress="ssh poll failed, retrying", log_tail=out[-500:])
         lines = out.splitlines()

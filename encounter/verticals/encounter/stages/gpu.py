@@ -26,7 +26,7 @@ pinned gpu_jobs code installed on the pod volume (ENC_CODE_DIR, default /workspa
 import os, runpy, subprocess, sys
 code = os.environ.get("ENC_CODE_DIR", "/workspace/code")
 setup = os.path.join(code, "gpu_jobs", "{module}", "setup_pod.sh")
-if os.environ.get("RUNPOD_POD_ID") and os.path.exists(setup) and os.environ.get("ENC_GPU_BACKEND", "real") == "real":
+if os.path.isdir("/workspace") and os.path.exists(setup) and os.environ.get("ENC_GPU_BACKEND", "real") == "real":
     subprocess.run(["bash", setup], check=True)  # idempotent: markers on the volume skip done steps
 sys.path.insert(0, code)
 sys.argv = ["run", "--job", sys.argv[1] if len(sys.argv) > 1 else "job.json",

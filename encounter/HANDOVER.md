@@ -74,9 +74,7 @@ Plan: `docs/plans/m1-frontend.md` (brand tokens sampled from the logo). Start at
 
 ## Next (M5 remaining)
 1. ~~60 s dialogue~~ done: `scripts/m5_dialogue_test.py` → `data/review/voice_m5/dialogue/dialogue.wav` (64.7 s, −16.6 LUFS, −1.0 dBTP, 13 lines, 2 overlaps); fictional test guest voice (station master), not a locked asset. Owner said the test lines are good. ElevenLabs left: 38,288.
-2. Archive chain (`scripts/m5_archive_chain.py`, Gandhi 1931 "Spiritual Message", Commons public domain):
-   - **Mac half done**: Demucs → DeepFilterNet → VoiceFixer → 30 s `timbre_ref.wav` + 8 s ElevenLabs `clean_take.wav` in `data/review/voice_m5/archive/`. DeepFilterNet and VoiceFixer live in `.venv-tools/` (pins clash with `.venv`).
-   - **GPU half not run yet**: EU-RO-1 (the volume's data center) had no stock for any of 10 GPU types at 16:22 UTC. Retry: `python scripts/m5_archive_chain.py --phase gpu`. The first run installs Seed-VC + AudioSR onto the volume via the job shim (`setup_pod.sh`, idempotent).
-   - Fixed on the way: RunPod SDK 2.5 / REST v2 shapes; rsync installed on the pod; a submit failure after the pod starts now stops and bills the pod (one pod leaked ~5 min, stopped by hand, $0.074 logged).
-   - If EU-RO-1 stays empty: the owner may move the volume to another data center, or give the API key `catalog:read` so the bridge can see stock.
-3. Add an M5 section to CHECKLIST.md and prove it.
+2. Archive chain done end to end (`scripts/m5_archive_chain.py`, Gandhi 1931, public domain): Mac (Demucs → DeepFilterNet → VoiceFixer → 30 s ref) + RunPod L4 (AudioSR → Seed-VC), 405 s, $0.078. Listen: `data/review/voice_m5/archive/listen/`. Volume now holds the Seed-VC + AudioSR venvs (later voice jobs skip setup).
+   - Real-run fixes: REST v2 pod shapes; rsync + ffmpeg installed per pod; rsync without chown (network volume); SSH re-read after resume; pod never leaks on submit failure; setup runs when /workspace exists (SSH sessions lack RUNPOD_* env); runner uses an absolute job dir; matplotlib added to both venvs; failed polls show out/results.json.
+   - Seed-VC outputs 22.05 kHz; the dialogue mix resamples. Consider the 44.1 kHz Seed-VC model at M6.
+3. CHECKLIST M5 written; only the owner's listen of the archive result is open. Next milestone: M6 talking-shot test.

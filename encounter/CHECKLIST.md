@@ -22,7 +22,7 @@ M0 verified 2026-12-12: pytest 36 passed; `enc doctor` green for M0–M1 except 
 - [x] `enc doctor` green for everything up to M1 (9 green, 0 red; 2026-12-12)
 - [x] 6 `colab` rules removed from `.claude/settings.json`
 - [ ] Owner: remove `COLAB_ENABLED`, `COLAB_GPU` and set `GPU_PROVIDER_ORDER=runpod,kaggle` in `.env` and `.env.example`
-- [x] A6 assets copied (Git LFS), hashes in CONSTRAINTS.md · [ ] Owner: Nithya voice files (before M5)
+- [x] A6 assets copied (Git LFS), hashes in CONSTRAINTS.md · [x] Owner: Nithya voice file `nithya_voice_ref_trim.wav` (2026-12-13)
 - [x] ElevenLabs key valid (2026-12-12)
 
 ## Deferred installs (adopted in §6.1/§19.3; install at the milestone)
@@ -38,3 +38,14 @@ M0 verified 2026-12-12: pytest 36 passed; `enc doctor` green for M0–M1 except 
 - [x] Integration: API drives the LangGraph runtime; end-to-end test through all 11 gates; live `enc web` serves the site, health 200, bad Host 403, write without Origin 403
 - [x] M4–M8 code: media/voice helpers, GPU job runners, HyperFrames title + lower third (real runs need the owner at M4–M8)
 - Python 264 tests pass.
+
+## M5 — Voices (spec §12 M5, §8 stage 8)
+- [x] Voice Design endpoint checked against live ElevenLabs docs (`/v1/text-to-voice/design`, 2026-12-13)
+- [x] Nithya: 3 candidates from her clip's style; owner picked blind at G5 (round 2, C=d3); Claude pick sealed first; DECISIONS.md entry
+- [x] Voice ID locked in CONSTRAINTS.md (`KI38n00DL4kJiNTYx0dh`) and in `.env` (owner)
+- [x] 3 English test lines (`data/review/voice_m5/test_lines/`), owner: good
+- [x] 60 s two-speaker English dialogue: 64.7 s, −16.6 LUFS, −1.0 dBTP, overlaps; owner: good
+- [x] Archive chain, Mac: Demucs → DeepFilterNet → VoiceFixer → 30 s timbre reference (public-domain 1931 recording)
+- [x] Archive chain, RunPod: AudioSR → Seed-VC converted line (`archive/gpu_out/a01.wav`, L4, 405 s, $0.078); pod stopped after · [ ] owner listens (`archive/listen/`)
+- [x] Costs logged: every ElevenLabs call (`cost.voice`) and RunPod time (`cost.gpu`)
+- [x] pytest green (319, 2026-12-13); spend today $1.27 (GPU $0.81 incl. failed tries, voice $0.46) under the $3 cap

@@ -209,7 +209,7 @@ class GpuBridge:
                 if r.state == "done":
                     break
                 if r.state == "failed":
-                    raise ProviderFailed(f"job script failed: {r.log_tail[-300:]}")
+                    raise ProviderFailed(f"job script failed: {r.log_tail[-1500:]}")
                 self.sleep(self.poll_s)
             files = prov.fetch(h, dest)
             seconds = max(0.0, self.monotonic() - t0)

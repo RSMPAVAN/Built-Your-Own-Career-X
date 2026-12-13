@@ -55,7 +55,7 @@ def run_job(job_path: Path | str, backend: Backend, *, out_dir: Path | str | Non
             retries: int = 1, only: list[str] | None = None,
             progress: Callable[[dict[str, Any]], None] | None = None) -> dict[str, Any]:
     job_path = Path(job_path)
-    job_dir = job_path.parent
+    job_dir = job_path.resolve().parent  # absolute: the real backend runs commands in a tmp work dir
     job = manifest.load(job_path)
     out = Path(out_dir) if out_dir else job_dir / "out"
     out.mkdir(parents=True, exist_ok=True)
