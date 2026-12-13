@@ -64,3 +64,4 @@ Non-gate decisions (dependencies, architecture) use `<date> DECISION <topic> rea
 2026-12-13 DECISION voice-design-endpoint reason="ElevenLabs Voice Design moved to POST /v1/text-to-voice/design (checked live docs); eleven_ttv_v3 can take reference audio; Nithya locked voice is description-only v2"
 2026-12-13 M5 archive-test user=approve claude=approve final=approve agreed=true reason="Seed-VC conversion of a clean ElevenLabs take into the restored 1931 timbre judged close by the owner; chain runs end to end"
 2026-12-13 DECISION m6-plate reason="Owner: skip the close-up plate for now; the M6 talking-shot test runs from the approved A1_wide plate (spec named A3 close)"
+2026-12-13 DECISION runpod-volume-200gb reason="Owner: grow encounter-weights 50 -> 200 GB ($0.07/GB/month = $14/month) so InfiniteTalk + Wan2.1-I2V-14B (~110 GB with venvs) and later Qwen-Image-Edit fit; resized via PATCH /v2/network-volumes"

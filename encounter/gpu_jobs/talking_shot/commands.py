@@ -2,14 +2,13 @@
 
 Item conventions:
 - kind "talking": inputs = [frame.png, line.wav]; params: prompt, sample_steps (40),
-  upscale (true → Real-ESRGAN to 1080p after generation), low_vram (Kaggle).
+  upscale (true → Real-ESRGAN to 1080p after generation), low_vram (true/false/"auto" = by GPU memory).
 - kind "upscale": inputs = [clip.mp4]; params: outscale (1.5 = 720p → 1080p).
 
 InfiniteTalk (MeiGen-AI/InfiniteTalk README, `generate_infinitetalk.py`): image-to-video
 with audio conditioning, `--size infinitetalk-720` on the RTX 4090 (RunPod),
 `infinitetalk-480` + `--num_persistent_param_in_dit 0` on Kaggle's T4/P100.
-TODO(M6): verify flags against the pinned commit; Wan2GP is the alternative runtime
-(`python wgp.py`, Gradio/queue based) if the plain script is too heavy.
+Flags checked against generate_infinitetalk.py at INFINITETALK_COMMIT (2026-12-13).
 
 Real-ESRGAN (`inference_realesrgan_video.py`): light settings, NO --face_enhance
 (no "plastic skin", §21.2); identity is re-checked after upscaling (QA).
@@ -18,6 +17,7 @@ Real-ESRGAN (`inference_realesrgan_video.py`): light settings, NO --face_enhance
 from __future__ import annotations
 
 import json
+import subprocess
 from pathlib import Path
 
 from gpu_jobs.lib.backends import Plan
@@ -29,6 +29,24 @@ VERSIONS = versions("INFINITETALK_COMMIT", "HF_WAN_I2V_REV", "HF_INFINITETALK_RE
 
 DEFAULT_PROMPT = ("A woman talking naturally in a podcast studio, looking at the other person, "
                   "subtle head movement, natural blinking, photoreal")
+
+
+def gpu_mem_mib() -> int:
+    """Total memory of GPU 0 (nvidia-smi); 0 when unknown. Runs on the pod at plan time."""
+    try:
+        out = subprocess.run(["nvidia-smi", "--query-gpu=memory.total", "--format=csv,noheader,nounits"],
+                             capture_output=True, text=True, timeout=20).stdout
+        return int(out.split()[0])
+    except Exception:  # noqa: BLE001 - no nvidia-smi (tests, Mac)
+        return 0
+
+
+def _low_vram(flag) -> bool:
+    """True/False as given; "auto": offload when the GPU has < 40 GB (the 14B DiT needs ~28 GB
+    resident plus activations at 720p; 48 GB cards run it at full speed)."""
+    if flag == "auto":
+        return gpu_mem_mib() < 40_000
+    return bool(flag)
 
 
 def _py(vol: Path, env: str) -> str:
@@ -51,8 +69,8 @@ def infinitetalk_cmd(item: JobItem, frame: Path, wav: Path, work: Path, vol: Pat
            "--mode", "streaming", "--motion_frame", "9",
            "--base_seed", str(item.seed),
            "--save_file", str(work / "raw")]
-    if item.params.get("low_vram"):
-        cmd += ["--num_persistent_param_in_dit", "0"]
+    if _low_vram(item.params.get("low_vram", "auto")):
+        cmd += ["--num_persistent_param_in_dit", "0"]  # README "very low VRAM": offload the DiT
     return cmd, {"input.json": json.dumps(spec, indent=1)}, work / "raw.mp4"
 
 

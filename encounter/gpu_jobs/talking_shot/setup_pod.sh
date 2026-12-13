@@ -4,6 +4,8 @@
 . "$(dirname "$0")/../lib/setup_common.sh"
 require_pinned INFINITETALK_COMMIT HF_WAN_I2V_REV HF_INFINITETALK_REV HF_WAV2VEC_REV HF_WAV2VEC_SAFETENSORS_REV REALESRGAN_COMMIT REALESRGAN_MODEL_SHA256
 ensure_hf_cli
+# System tools live on the container disk (reset with each pod): check every run, no marker.
+command -v ffmpeg >/dev/null || (apt-get update -qq && apt-get install -y -qq ffmpeg >/dev/null)
 
 clone_at "$INFINITETALK_REPO" InfiniteTalk "$INFINITETALK_COMMIT"
 if ! done_or_mark venv_infinitetalk; then
@@ -15,7 +17,6 @@ if ! done_or_mark venv_infinitetalk; then
   "$P" install "misaki[en]" ninja psutil packaging wheel librosa
   "$P" install "flash_attn==$IT_FLASH_ATTN" --no-build-isolation
   "$P" install -r "$ENC_VOLUME/repos/InfiniteTalk/requirements.txt"
-  command -v ffmpeg >/dev/null || (apt-get update -qq && apt-get install -y -qq ffmpeg)
   mark venv_infinitetalk
 fi
 hf_get "$HF_WAN_I2V" "$HF_WAN_I2V_REV" Wan2.1-I2V-14B-480P
