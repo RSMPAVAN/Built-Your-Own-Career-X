@@ -74,7 +74,7 @@ def test_outfit_without_plates_asks_the_owner(world, tmp_path):
     st = drv.drive(EID, until=lambda s: s["waiting_on"] == "owner" and s["interrupt"].get("manual_task_id")
                    and rt.manual.get(s["interrupt"]["manual_task_id"]).stage == "studio_adapter")
     mt = rt.manual.get(st["interrupt"]["manual_task_id"])
-    assert mt.kind == "nano_banana" and "grey blazer" in mt.title
+    assert mt.kind == "nano_banana" and W.CATALOGUE[W.DEFAULT_OUTFIT].name in mt.title
     assert all(pid in mt.prompt for pid in W.REQUIRED_PLATES)
     assert "assets/locked/studio/plate_master.png" in mt.reference_paths
     assert not (rt.root / "episodes" / EID / "continuity.json").exists()
@@ -89,10 +89,10 @@ def test_outfit_without_plates_asks_the_owner(world, tmp_path):
     assert rt.status(EID)["interrupt"]["manual_task_id"] == mt.id  # still waiting for Done (approval)
     rt.manual.approve(mt.id)
     rt.resume(EID, {"manual_task_id": mt.id})
-    approved = json.loads((rt.root / "library/wardrobe/grey_blazer/angles/approved.json").read_text())
+    approved = json.loads((rt.root / "library/wardrobe" / W.DEFAULT_OUTFIT / "angles/approved.json").read_text())
     assert approved["approved"] and set(approved["plates"]) == set(W.REQUIRED_PLATES)
-    assert W.missing_plates(rt.root, "grey_blazer") == []
-    assert json.loads((rt.root / "episodes" / EID / "studio.json").read_text())["outfit"] == "grey_blazer"
+    assert W.missing_plates(rt.root, W.DEFAULT_OUTFIT) == []
+    assert json.loads((rt.root / "episodes" / EID / "studio.json").read_text())["outfit"] == W.DEFAULT_OUTFIT
 
 
 def test_gpu_composite_failure_uses_the_rembg_fallback(world, tmp_path):

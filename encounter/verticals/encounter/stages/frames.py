@@ -44,10 +44,18 @@ def plate_for(shot: s.Shot, segment: str | None, available: dict[str, str]) -> s
     if a == "broll" or shot.type == "broll":
         return None
     if a == "A3":
-        return "A3_anchor_to_camera" if segment in ("intro", "outro") else "A3_anchor_medium"
-    pid = {"A1": "A1_wide", "A2": "A2_guest_medium", "A4": "A4_ots_anchor", "A5": "A5_ots_guest"}.get(a)
+        pid = "A3_anchor_to_camera" if segment in ("intro", "outro") else "A3_anchor_medium"
+    else:
+        pid = {"A1": "A1_wide", "A2": "A2_guest_medium", "A4": "A4_ots_anchor", "A5": "A5_ots_guest"}.get(a)
     if a == "A6":
         pid = next((p for p in ("A6_insert_mic", "A6_insert_mug", "window_cutaway") if p in available), "A1_wide")
+    if pid and available and pid not in available:
+        # optional angle not made for this outfit (owner decision 2026-12-13): anchor shots fall
+        # back to the wide, guest shots to the guest medium, then the wide
+        chain = {"A3_anchor_to_camera": ("A3_anchor_medium", "A1_wide"), "A3_anchor_medium": ("A1_wide",),
+                 "A4_ots_anchor": ("A2_guest_medium", "A1_wide"), "A5_ots_guest": ("A1_wide",),
+                 "A2_guest_close": ("A2_guest_medium", "A1_wide")}.get(pid, ("A1_wide",))
+        pid = next((p for p in chain if p in available), pid)
     return pid
 
 

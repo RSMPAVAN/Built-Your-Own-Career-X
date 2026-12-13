@@ -1,0 +1,32 @@
+{
+  "approved": true,
+  "plates": {
+    "A1_wide": "3881a4e70def1f133e97e311f8a2604c1103427ab80a8e3c7ded95b2a3aa442a",
+    "A2_guest_medium": "9c60d5bb294babbc6c9b351e3f827b85a95ac5a8b5173220dcca69bfe7aa2775",
+    "A6_insert_mic": "3959000a181f6a1321ddf2a35a489fbb22395f57445084bcea93cb67a4e01a78",
+    "A6_insert_mug": "c4465d8555a2b5a04a4c2b6cca7af66ecd1551b98a96787466e1a19781daefe4",
+    "window_cutaway": "d1fcc393e9696e32e8626c85a6d0519fbbf01151e7505be1c3149e882b53eb11"
+  },
+  "approved_at": "2026-12-13T12:26:05+00:00",
+  "gate": "G0",
+  "picked_by": "claude (owner delegated the G0 pick, 2026-12-13)",
+  "sources": {
+    "A1_wide": "A1_wide_v1",
+    "A2_guest_medium": "A2_guest_v1"
+  },
+  "crop": "2400x1350 from the 2720x1530 Gemini output, cut to exclude the corner mark",
+  "guest_boxes": {
+    "A1_wide": [
+      0.74,
+      0.28,
+      0.98,
+      0.95
+    ],
+    "A2_guest_medium": [
+      0.52,
+      0.12,
+      0.95,
+      1.0
+    ]
+  }
+}

@@ -31,7 +31,7 @@ Anchor refs `w1–w10` (no w6) stay in `assets/raw/` until M4 removes the waterm
 
 ### Anchor refs (watermark removed, approved by owner 2026-12-12; sha256)
 
-Outfits: teal silk saree w01–w02 · rust kurta w03–w04 · maroon saree w05 · maroon embroidered kurta w07 · grey blazer w08–w10 (w08 ≈ w10). First angle-plate set: **grey blazer**.
+Outfits: teal silk saree w01–w02 · rust kurta w03–w04 · maroon saree w05 · maroon embroidered kurta w07 · grey blazer w08–w10 (w08 ≈ w10). First angle-plate set: **teal silk saree** (G0, 2026-12-13): `library/wardrobe/teal_silk_saree/angles/` holds A1_wide + A2_guest_medium (required) and the mic, mug and window inserts. The close and over-the-shoulder angles were skipped by the owner; shots needing them fall back to the wide.
 
 - `assets/locked/anchor/w01.png` 2847cca199f255c203b73c0d04532b6b1c34b98e5adfeeddec44e19e2e5a3e28
 - `assets/locked/anchor/w02.png` 32db9ce89e3cdcbf80a65685225ec523c527c2d3f524cb806ecdde083c089631

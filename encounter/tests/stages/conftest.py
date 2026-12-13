@@ -80,7 +80,7 @@ def install_plates(root: Path, slug: str = "grey_blazer", only: tuple[str, ...] 
     adir = root / "library" / "wardrobe" / slug / "angles"
     adir.mkdir(parents=True, exist_ok=True)
     plates = {}
-    for pid in only or W.REQUIRED_PLATES:
+    for pid in only or (W.REQUIRED_PLATES + W.OPTIONAL_PLATES):
         img = empty_plate() if pid.startswith("A2") else anchor_plate()
         cv2.imwrite(str(adir / f"{pid}.png"), img)
         plates[pid] = sha256_file(adir / f"{pid}.png")

@@ -118,11 +118,17 @@ def test_plate_for_angles():
     def shot(angle, **kw):
         return s.Shot(id="x", start=0, end=2, duration=2, type=kw.pop("type", "talking"), angle=angle,
                       speaker="anchor", line_id="l1", source_frame="frames/x.png", **kw)
-    have = {p: p for p in W.REQUIRED_PLATES}
+    have = {p: p for p in W.REQUIRED_PLATES + ("A2_guest_close", "A3_anchor_medium", "A3_anchor_to_camera")}
     assert FR.plate_for(shot("A3"), "intro", have) == "A3_anchor_to_camera"  # intro/outro look into camera
     assert FR.plate_for(shot("A3"), "slice_1", have) == "A3_anchor_medium"
     assert FR.plate_for(shot("A2"), "slice_1", have) == "A2_guest_medium"
     assert FR.plate_for(shot("A6", type="insert"), None, have) == "A1_wide"  # optional insert plate missing
+    # only the required plates (owner skipped the close angles): fall back to the wide / guest medium
+    minimal = {p: p for p in W.REQUIRED_PLATES}
+    assert FR.plate_for(shot("A3"), "intro", minimal) == "A1_wide"
+    assert FR.plate_for(shot("A3"), "slice_1", minimal) == "A1_wide"
+    assert FR.plate_for(shot("A4"), "slice_1", minimal) == "A2_guest_medium"
+    assert FR.plate_for(shot("A5"), "slice_1", minimal) == "A1_wide"
     hinted = s.Shot(id="y", start=0, end=2, duration=2, type="talking", angle="A2", speaker="guest", line_id="l1",
                     source_frame="A2_guest_close.png")
     assert FR.plate_for(hinted, None, have) == "A2_guest_close"

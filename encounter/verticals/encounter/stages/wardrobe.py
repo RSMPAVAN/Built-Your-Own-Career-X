@@ -19,9 +19,11 @@ from pathlib import Path
 from verticals.encounter.stages.common import sha256_file
 from verticals.encounter.templates.angle_plates import PLATES
 
-# Plates a full episode needs (inserts and the window cutaway are optional).
-REQUIRED_PLATES = ("A1_wide", "A2_guest_medium", "A2_guest_close", "A3_anchor_medium", "A3_anchor_close",
-                   "A3_anchor_to_camera", "A4_ots_anchor", "A5_ots_guest")
+# Plates an episode needs (owner decision 2026-12-13: wide + guest chair only). The closer and
+# over-the-shoulder angles are optional; frames.plate_for falls back to the wide when one is missing.
+REQUIRED_PLATES = ("A1_wide", "A2_guest_medium")
+OPTIONAL_PLATES = ("A2_guest_close", "A3_anchor_medium", "A3_anchor_close", "A3_anchor_to_camera",
+                   "A4_ots_anchor", "A5_ots_guest", "A6_insert_mic", "A6_insert_mug", "window_cutaway")
 GUEST_PLATES = ("A1_wide", "A2_guest_medium", "A2_guest_close", "A4_ots_anchor", "A5_ots_guest")
 
 
@@ -52,7 +54,7 @@ CATALOGUE: dict[str, Outfit] = {o.slug: o for o in [
                                           "startup", "economy", "space", "engineer", "founder", "product"],
            ["assets/locked/anchor/w08.png", "assets/locked/anchor/w09.png", "assets/locked/anchor/w10.png"]),
 ]}
-DEFAULT_OUTFIT = "grey_blazer"  # the first angle-plate set (CONSTRAINTS.md)
+DEFAULT_OUTFIT = "teal_silk_saree"  # the first angle-plate set (G0, 2026-12-13)
 
 
 def wardrobe_dir(root: Path) -> Path:
@@ -103,7 +105,7 @@ def missing_plates(root: Path, slug: str) -> list[str]:
 
 def pick(root: Path, text: str, *, exclude: tuple[str, ...] = ()) -> list[tuple[str, int]]:
     """Outfits ranked by keyword hits in the episode text (Art Director's rule, §8 stage 9).
-    Ties keep the default (grey blazer) first, then those with approved plates."""
+    Ties go to outfits whose plates are all approved, then the default (teal silk saree)."""
     words = set(w.strip(".,;:!?()\"'").lower() for w in text.split())
     ranked = []
     for slug, o in outfits(root).items():
@@ -111,7 +113,7 @@ def pick(root: Path, text: str, *, exclude: tuple[str, ...] = ()) -> list[tuple[
             continue
         hits = sum(1 for t in o.tags if t in words or any(w.startswith(t) for w in words))
         ranked.append((slug, hits))
-    ranked.sort(key=lambda x: (-x[1], x[0] != DEFAULT_OUTFIT, not approved_plates(root, x[0]), x[0]))
+    ranked.sort(key=lambda x: (-x[1], bool(missing_plates(root, x[0])), x[0] != DEFAULT_OUTFIT, x[0]))
     return ranked
 
 
