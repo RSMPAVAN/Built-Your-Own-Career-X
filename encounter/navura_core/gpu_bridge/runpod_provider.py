@@ -124,6 +124,8 @@ class RunPodProvider:
         for p in self.sdk.get_pods() or []:
             if p.get("name") != self.pod_name:
                 continue
+            if self._gpu_name(p) not in self.gpu_types:
+                continue  # wrong GPU for this job (e.g. a voice L4 when talking wants 48 GB): new pod
             if self._status(p) == "RUNNING":
                 return p
             try:
