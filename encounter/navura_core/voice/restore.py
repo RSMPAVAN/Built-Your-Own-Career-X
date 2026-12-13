@@ -7,7 +7,7 @@ Each step is a `Step` with a fixed interface `(src, dst, **opts) -> dst`; a miss
 raises `NotInstalled`. Seed-VC and AudioSR run on RunPod through `gpu_jobs/voice_convert/`.
 DeepFilterNet and VoiceFixer run on the Mac, each in its own venv under `.venv-tools/<venv>/`
 (M5, 2026-12-13): their pins clash with the main venv (DeepFilterNet 0.5.6 needs torchaudio
-< 2.1 and numpy 1.x; VoiceFixer 0.1.3 needs librosa 0.9). Nothing is installed from here.
+< 2.1 and numpy 1.x; VoiceFixer 0.1.3 needs librosa 0.9 and torch >= 2.1). Nothing is installed from here.
 """
 
 from __future__ import annotations
@@ -61,7 +61,7 @@ DEEPFILTERNET = Step("DeepFilterNet", "M5", "Mac", None, "deepFilter",
                      "Install: .venv-tools/deepfilter (torch 2.0.1, torchaudio 2.0.2, deepfilternet 0.5.6)",
                      venv="deepfilter")
 VOICEFIXER = Step("VoiceFixer", "M5", "Mac", None, "voicefixer",
-                  "Install: .venv-tools/voicefixer (torch 2.0.1, numpy<1.24, librosa 0.9.2, "
+                  "Install: .venv-tools/voicefixer (torch 2.1.2, numpy<1.24, librosa 0.9.2, "
                   "setuptools<70, voicefixer 0.1.3)", venv="voicefixer")
 AUDIOSR = Step("AudioSR", "M6", "RunPod (gpu_jobs/voice_convert)", "audiosr", "audiosr",
                "Command once installed: audiosr -i in.wav -s <out_dir> --model_name speech")

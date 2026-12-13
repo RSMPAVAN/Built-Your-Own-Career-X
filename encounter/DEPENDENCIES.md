@@ -51,8 +51,10 @@ Only what is listed here may be installed (CLAUDE.md). Ask the owner before addi
 | langchain-groq | _allowed, not installed (optional, off by default)_ |
 | bcrypt | _not a direct dependency (no login); stays as paramiko's dependency_ |
 | gspread, google-auth | _allowed only if the service-account Sheets writer is used_ |
+| deepfilternet | 0.5.6, own venv `.venv-tools/deepfilter` (torch 2.0.1, torchaudio 2.0.2; M5) |
+| voicefixer | 0.1.3, own venv `.venv-tools/voicefixer` (torch 2.1.2, torchaudio 2.1.2, numpy<1.24, librosa 0.9.2, setuptools<70; M5) |
 
-Later, by milestone: DeepFilterNet, VoiceFixer, F5-TTS, Chatterbox, IndicF5 (M5); LivePortrait (M8); AudioSR, Seed-VC, InfiniteTalk/Wan2GP, Qwen-Image-Edit, Real-ESRGAN in the RunPod image (M6).
+Later, by milestone: F5-TTS, Chatterbox, IndicF5 (M5); LivePortrait (M8); AudioSR, Seed-VC, InfiniteTalk/Wan2GP, Qwen-Image-Edit, Real-ESRGAN in the RunPod image (M6).
 
 ## Claude Code plugins, skills, MCP servers (Part A4, project scope)
 
