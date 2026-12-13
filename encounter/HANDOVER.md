@@ -73,6 +73,6 @@ Plan: `docs/plans/m1-frontend.md` (brand tokens sampled from the logo). Start at
 - Claude cannot write `.env` or `assets/locked/` (deny rules): owner adds `NITHYA_VOICE_ID=KI38n00DL4kJiNTYx0dh` to `.env`.
 
 ## Next (M5 remaining)
-1. 60 s two-speaker English dialogue (Nithya + a designed test guest) through `navura_core/voice/dialogue.py`.
+1. ~~60 s dialogue~~ done: `scripts/m5_dialogue_test.py` → `data/review/voice_m5/dialogue/dialogue.wav` (64.7 s, −16.6 LUFS, −1.0 dBTP, 13 lines, 2 overlaps); fictional test guest voice (station master), not a locked asset. Owner said the test lines are good. ElevenLabs left: 38,288.
 2. Archive-guest chain end to end on one public-domain recording (yt-dlp → Demucs → DeepFilterNet → VoiceFixer → AudioSR → Seed-VC on RunPod); M5 downloads approved; stop the pod after.
 3. Add an M5 section to CHECKLIST.md and prove it.
