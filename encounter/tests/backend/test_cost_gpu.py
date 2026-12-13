@@ -241,6 +241,50 @@ def test_runpod_provider_flow_with_fakes(tmp_path):
     assert h2.ref["pod_id"] == h.ref["pod_id"]
 
 
+class FakeRunpodSDKv2(FakeRunpodSDK):
+    """runpod SDK 2.x / REST v2 shapes: status, cost, gpu.id, ssh.direct; strict kwargs."""
+
+    def get_pods(self):  # the list never carries ssh.direct
+        return [{**p, "ssh": {"proxy": None, "direct": None}} for p in self.pods.values()]
+
+    def create_pod(self, *, support_public_ip=False, **kw):
+        if support_public_ip is not False:
+            raise ValueError("REST API v2 does not support: support_public_ip")
+        self.calls.append(("create", kw["gpu_type_id"]))
+        if kw["gpu_type_id"] not in self.stock:
+            raise RuntimeError("no instances available")
+        pid = f"pod{len(self.pods) + 1}"
+        self.pods[pid] = {"id": pid, "name": kw["name"], "status": "RUNNING", "cost": 0.59,
+                          "gpu": {"id": kw["gpu_type_id"], "count": 1},
+                          "ssh": {"proxy": None, "direct": {"host": "5.6.7.8", "port": 41022,
+                                                            "username": "root", "command": "ssh"}}}
+        return self.pods[pid]
+
+    def resume_pod(self, pid, gpu_count=None):
+        if gpu_count is not None:
+            raise ValueError("REST API v2 does not support gpu_count when resuming a pod")
+        self.pods[pid]["status"] = "RUNNING"
+
+    def stop_pod(self, pid):
+        self.calls.append(("stop", pid))
+        self.pods[pid]["status"] = "EXITED"
+
+
+def test_runpod_provider_rest_v2_shapes(tmp_path):
+    key = tmp_path / "id_ed25519"
+    key.write_text("k")
+    sdk = FakeRunpodSDKv2()
+    p = RunPodProvider(api_key="x", network_volume_id="vol", ssh_key_path=str(key), sdk=sdk,
+                       run=lambda a, t: (0, ""), sleep=lambda s: None)
+    h = p.submit(job(tmp_path))
+    assert h.ref["host"] == "5.6.7.8" and h.ref["port"] == 41022 and h.ref["usd_per_hour"] == 0.59
+    assert h.ref["gpu"] == "NVIDIA RTX A6000"
+    p.release(h)
+    assert [x.status for x in p.list_pods()] == ["EXITED"]
+    h2 = p.submit(job(tmp_path, jid="job2"))  # resume without gpu_count
+    assert h2.ref["pod_id"] == h.ref["pod_id"] and sdk.pods[h.ref["pod_id"]]["status"] == "RUNNING"
+
+
 def test_runpod_no_stock_is_unavailable(tmp_path):
     from navura_core.gpu_bridge.base import ProviderUnavailable
 

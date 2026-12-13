@@ -86,11 +86,26 @@ class RunPodProvider:
 
     # ---- pods --------------------------------------------------------------------
 
+    # The runpod SDK 2.x talks to REST API v2 (status, cost, gpu.id, ssh.direct); older SDKs
+    # returned GraphQL shapes (desiredStatus, costPerHr, machine.gpuDisplayName, runtime.ports).
+    # Read both (checked against https://api.runpod.io/v2/openapi.json, 2026-12-13).
     @staticmethod
-    def _pod_info(p: dict[str, Any]) -> PodInfo:
-        gpu = ((p.get("machine") or {}).get("gpuDisplayName") or p.get("gpuTypeId") or "GPU")
-        return PodInfo(id=p["id"], provider="runpod", gpu=gpu, status=str(p.get("desiredStatus") or ""),
-                       usd_per_hour=float(p.get("costPerHr") or 0.0), name=p.get("name") or "")
+    def _status(p: dict[str, Any]) -> str:
+        return str(p.get("status") or p.get("desiredStatus") or "")
+
+    @staticmethod
+    def _cost(p: dict[str, Any]) -> float:
+        return float(p.get("cost") or p.get("costPerHr") or 0.0)
+
+    @staticmethod
+    def _gpu_name(p: dict[str, Any]) -> str:
+        return ((p.get("gpu") or {}).get("id") or (p.get("machine") or {}).get("gpuDisplayName")
+                or p.get("gpuTypeId") or "GPU")
+
+    @classmethod
+    def _pod_info(cls, p: dict[str, Any]) -> PodInfo:
+        return PodInfo(id=p["id"], provider="runpod", gpu=cls._gpu_name(p), status=cls._status(p),
+                       usd_per_hour=cls._cost(p), name=p.get("name") or "")
 
     def list_pods(self) -> list[PodInfo]:
         if not self.api_key:
@@ -104,10 +119,13 @@ class RunPodProvider:
         for p in self.sdk.get_pods() or []:
             if p.get("name") != self.pod_name:
                 continue
-            if p.get("desiredStatus") == "RUNNING":
+            if self._status(p) == "RUNNING":
                 return p
             try:
-                self.sdk.resume_pod(p["id"], gpu_count=1)
+                try:
+                    self.sdk.resume_pod(p["id"])  # SDK 2.x (REST v2) refuses gpu_count
+                except TypeError:
+                    self.sdk.resume_pod(p["id"], gpu_count=1)
                 return self.sdk.get_pod(p["id"]) or p
             except Exception:  # noqa: BLE001 - no GPU on that machine any more: make a new pod
                 break
@@ -118,15 +136,18 @@ class RunPodProvider:
                     name=self.pod_name, image_name=self.image, gpu_type_id=gpu,
                     cloud_type=self.cloud_type, gpu_count=1, network_volume_id=self.volume,
                     volume_mount_path="/workspace", ports="22/tcp", start_ssh=True,
-                    support_public_ip=True, container_disk_in_gb=20)
+                    container_disk_in_gb=20)  # REST v2 has no support_public_ip; 22/tcp gives ssh.direct
             except Exception as e:  # noqa: BLE001 - next GPU type in the fallback list
-                errors.append(f"{gpu}: {type(e).__name__}")
+                errors.append(f"{gpu}: {type(e).__name__}: {str(e)[:160]}")
         raise ProviderUnavailable("no RunPod GPU free (" + "; ".join(errors) + ")")
 
     def _ssh_endpoint(self, pod_id: str) -> tuple[str, int]:
         waited = 0.0
         while waited <= self.ssh_wait_s:
             pod = self.sdk.get_pod(pod_id) or {}
+            direct = (pod.get("ssh") or {}).get("direct")
+            if direct and self._status(pod) == "RUNNING":
+                return direct["host"], int(direct["port"])
             for port in ((pod.get("runtime") or {}).get("ports") or []):
                 if port.get("privatePort") == 22 and port.get("isIpPublic"):
                     return port["ip"], int(port["publicPort"])
@@ -151,8 +172,8 @@ class RunPodProvider:
         pod = self._ensure_pod()
         host, port = self._ssh_endpoint(pod["id"])
         h = Handle(provider=self.name, job_id=job.job_id, ref={
-            "pod_id": pod["id"], "host": host, "port": port, "usd_per_hour": float(pod.get("costPerHr") or 0),
-            "gpu": ((pod.get("machine") or {}).get("gpuDisplayName") or ""),
+            "pod_id": pod["id"], "host": host, "port": port, "usd_per_hour": self._cost(pod),
+            "gpu": self._gpu_name(pod),
             "started_at": datetime.now(timezone.utc).isoformat(), "started_mono": time.monotonic()})
         remote = f"{REMOTE_ROOT}/{job.job_id}"
         rsh = " ".join(shlex.quote(a) for a in self._ssh_base(port))
