@@ -2,7 +2,7 @@
 // writes rely on the browser's own same-origin Origin header.
 import type {
   ApiErrorBody, ClaudeTask, ClaudeTaskComplete, Episode, EpisodeCreate, Event, Gate, GateDecide,
-  GateId, GatePick, GateWhy, Health, ManualTask, TaskState, Transcript,
+  GateId, GatePick, GateWhy, Health, ManualPick, ManualTask, TaskState, Transcript,
 } from "./types";
 
 export const API_BASE = "/api";
@@ -118,6 +118,8 @@ export const api = {
     return request<ManualTask>("POST", `/manual-tasks/${enc(id)}/upload`, { form });
   },
   doneManualTask: (id: string) => request<ManualTask>("POST", `/manual-tasks/${enc(id)}/done`),
+  pickManualTask: (id: string, path: string) =>
+    request<ManualTask>("POST", `/manual-tasks/${enc(id)}/pick`, { json: { path } satisfies ManualPick }),
 
   event: (id: string, signal?: AbortSignal) => request<Event>("GET", `/events/${enc(id)}`, { signal }),
   events: (q: { episode_id?: string; since?: string; type?: string; limit?: number } = {}, signal?: AbortSignal) =>
@@ -130,7 +132,15 @@ export const api = {
 };
 
 /** URL for an artifact path relative to the project root (e.g. `episodes/<id>/frames/a.png`). */
+/** Folders the API serves read-only at /api/files (Manual task references and uploads). */
+const PROJECT_FILES = /^(library|assets\/locked|manual|data\/review)\//;
+
+export function referencesZipUrl(taskId: string): string {
+  return `${API_BASE}/manual-tasks/${enc(taskId)}/references.zip`;
+}
+
 export function artifactUrl(path: string, episodeId?: string | null): string {
+  if (PROJECT_FILES.test(path)) return `${API_BASE}/files/${path.split("/").map(enc).join("/")}`;
   const m = path.match(/^episodes\/([^/]+)\/(.+)$/);
   const ep = m ? m[1] : (episodeId ?? "_library");
   const rest = m ? m[2] : path;

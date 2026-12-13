@@ -29,7 +29,7 @@ from starlette.types import ASGIApp, Receive, Scope, Send
 from navura_core import __version__
 from navura_core.artifacts import UnsafePath, resolve_artifact, safe_join
 from navura_core.contract import (ClaudeTask, ClaudeTaskComplete, Episode, EpisodeCreate, Event, Gate,
-                                  GateDecide, GatePick, GateWhy, Health, ManualTask, Transcript)
+                                  GateDecide, GatePick, GateWhy, Health, ManualPick, ManualTask, Transcript)
 from navura_core.cost_ledger import CostLedger
 from navura_core.db import connect_shared
 from navura_core.disk import disk_status
@@ -393,6 +393,30 @@ def create_app(settings: Settings | None = None, *, services: Services | None = 
     def manual_done(task_id: str) -> ManualTask:
         return core.services.manual_tasks.done(task_id)
 
+    @api.post("/manual-tasks/{task_id}/pick", response_model=ManualTask, tags=["tasks"])
+    def manual_pick(task_id: str, body: ManualPick) -> ManualTask:
+        """Overrule the system's pick: use this upload instead."""
+        return core.services.manual_tasks.pick(task_id, body.path)
+
+    @api.get("/manual-tasks/{task_id}/references.zip", tags=["tasks"], response_class=Response,
+             responses={200: {"content": {"application/zip": {}}, "description": "reference images, numbered in attach order"}})
+    def manual_references(task_id: str) -> Response:
+        import io
+        import zipfile
+
+        t = core.services.manual_tasks.get(task_id)
+        buf = io.BytesIO()
+        with zipfile.ZipFile(buf, "w", zipfile.ZIP_STORED) as z:
+            for i, rel in enumerate(t.reference_paths, 1):
+                try:
+                    p = readable_file(Path(settings.root), rel)
+                except UnsafePath:
+                    continue
+                if p.is_file():
+                    z.write(p, f"{i}_{p.name}")
+        return Response(buf.getvalue(), media_type="application/zip",
+                        headers={"Content-Disposition": f'attachment; filename="references_{task_id}.zip"'})
+
     # ---- events ---------------------------------------------------------------------
     @api.get("/events", response_model=list[Event], tags=["events"])
     def list_events(episode_id: str | None = None, since: str | None = None, type: str | None = None,
@@ -445,6 +469,19 @@ def create_app(settings: Settings | None = None, *, services: Services | None = 
             raise ApiException(404, "artifact_not_found", f"no file {episode_id}/{path}")
         return FileResponse(p)
 
+    @api.get("/files/{path:path}", tags=["artifacts"], response_class=FileResponse,
+             responses={200: {"content": {"application/octet-stream": {}}, "description": "the file"}})
+    def project_file(path: str) -> FileResponse:
+        """Read-only files outside episodes (Manual task references and uploads): library/,
+        assets/locked/, manual/, data/review/."""
+        try:
+            p = readable_file(Path(settings.root), path)
+        except UnsafePath as e:
+            raise ApiException(400, "unsafe_path", str(e), hint="only " + ", ".join(READABLE_DIRS)) from None
+        if not p.is_file():
+            raise ApiException(404, "file_not_found", f"no file {path}")
+        return FileResponse(p)
+
     @api.api_route("/{rest:path}", methods=["GET", "POST", "PUT", "PATCH", "DELETE"], include_in_schema=False)
     def api_404(rest: str) -> None:
         raise ApiException(404, "not_found", f"no endpoint /api/{rest}")
@@ -455,6 +492,17 @@ def create_app(settings: Settings | None = None, *, services: Services | None = 
     app.version = API_VERSION
     app.extra = {"navura_core": __version__}
     return app
+
+
+READABLE_DIRS = ("library/", "assets/locked/", "manual/", "data/review/", "episodes/")
+
+
+def readable_file(root: Path, rel: str) -> Path:
+    """`rel` resolved under one of READABLE_DIRS (no traversal, no symlink escape)."""
+    top = next((d for d in READABLE_DIRS if rel.startswith(d)), None)
+    if top is None:
+        raise UnsafePath("not a readable folder")
+    return safe_join(root / top.rstrip("/"), rel[len(top):])
 
 
 def _mount_site(app: FastAPI, settings: Settings) -> None:

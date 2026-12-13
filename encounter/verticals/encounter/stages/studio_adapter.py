@@ -2,12 +2,13 @@
 `library/wardrobe/`, make sure its angle plates are approved, write continuity.json + studio.json.
 
 The Art Director's rule is deterministic here: keyword hits of the episode (brief, guest plan,
-fact sheet) against each outfit's tags; ties go to the grey blazer (the first plate set). A G6
-redo note "outfit <slug>" forces an outfit. If the outfit has no approved angle plates, a Nano
-Banana Manual task asks the owner for them (prompts from templates/angle_plates.py, upload files
-named `<plate_id>.png`), and the stage waits for upload + Done. Approved uploads are copied into
-`library/wardrobe/<outfit>/angles/` under the shared-library lock with their hashes. Room
-geometry is never touched (C2).
+fact sheet) against each outfit's tags; ties go to outfits with approved plates, then the default.
+A G6 redo note "outfit <slug>" forces an outfit. If the outfit is missing a required plate, one
+Nano Banana Manual task per plate gives the owner the reference images and the prompt (owner rule
+2026-12-13); the owner uploads any number of versions with any file names, the system cleans them,
+face-checks Nithya and picks one, and the pick hook copies it into
+`library/wardrobe/<outfit>/angles/` under the shared-library lock with its hash. An owner overrule
+on the card re-installs. Room geometry is never touched (C2).
 """
 
 from __future__ import annotations
@@ -16,12 +17,13 @@ import re
 from pathlib import Path
 
 from navura_core.artifacts import file_lock
-from navura_core.contract import GateOption
+from navura_core.contract import GateOption, ManualTask
+from navura_core.manual_tasks import register_pick_hook
 from navura_core.events import now_iso
 from verticals.encounter import schemas as s
 from verticals.encounter.stages import wardrobe as W
-from verticals.encounter.stages.common import (copy_into, edir, options_key, prereq, read_json, sha256_file,
-                                               wait_manual_approved, write_gate_options, write_json)
+from verticals.encounter.stages.common import (copy_into, edir, options_key, prereq, read_json, request_images,
+                                               sha256_file, write_gate_options, write_json)
 from verticals.encounter.templates.angle_plates import prompt as plate_prompt
 
 STUDIO_FACTS = {
@@ -53,21 +55,64 @@ def forced(note: str | None, known: dict) -> str | None:
     return next((k for k in known if k == want or k.startswith(want)), None)
 
 
-def install_plates(root: Path, slug: str, uploads: list[str], task_id: str) -> dict[str, str]:
-    """Copy approved uploads named <plate_id>.* into the library and record their hashes."""
+STUDIO_REF = "assets/locked/studio/plate_master.png"
+PLATE_KEY = "plate:"  # plate:<outfit>:<plate_id>, shared by every episode (plates live in the library)
+
+
+def install_plate(root: Path, slug: str, pid: str, src: Path, by: str) -> dict[str, str]:
+    """Copy one picked image into the library as <plate_id>.png and record its hash; other keys of
+    approved.json (guest_boxes, sources, ...) are kept."""
     adir = W.wardrobe_dir(root) / slug / "angles"
     with file_lock(adir / "approved.json"):
         meta = read_json(adir / "approved.json", {}) or {}
         plates = dict(meta.get("plates") or {})
-        for u in uploads:
-            p = root / u
-            pid = p.stem
-            if pid in W.PLATES and p.suffix.lower() in (".png", ".jpg", ".jpeg", ".webp"):
-                dst = copy_into(p, adir / f"{pid}{p.suffix.lower()}")
-                plates[pid] = sha256_file(dst)
-        write_json(adir / "approved.json", {"approved": True, "plates": plates, "approved_at": now_iso(),
-                                            "approved_by": f"owner (manual task {task_id})"})
+        for old in adir.glob(f"{pid}.*"):
+            if old.suffix.lower() in (".png", ".jpg", ".jpeg", ".webp") and old.suffix.lower() != src.suffix.lower():
+                old.unlink()
+        dst = copy_into(src, adir / f"{pid}{src.suffix.lower()}")
+        plates[pid] = sha256_file(dst)
+        meta.update({"approved": True, "plates": plates, "approved_at": now_iso()})
+        meta.setdefault("picked_by", {})[pid] = by
+        write_json(adir / "approved.json", meta)
     return W.approved_plates(root, slug)
+
+
+def install_plates(root: Path, slug: str, uploads: list[str], task_id: str) -> dict[str, str]:
+    """Uploads named <plate_id>.* (older multi-plate tasks and tests)."""
+    for u in uploads:
+        p = root / u
+        if p.stem in W.PLATES and p.suffix.lower() in (".png", ".jpg", ".jpeg", ".webp"):
+            install_plate(root, slug, p.stem, p, f"owner (manual task {task_id})")
+    return W.approved_plates(root, slug)
+
+
+def _on_plate_pick(store, task: ManualTask) -> None:
+    """Pick hook: the picked version becomes the library plate (system pick or owner overrule)."""
+    key = store._key(task.id) or ""
+    _, slug, pid = key.split(":", 2)
+    if task.picked:
+        install_plate(store.root, slug, pid, store.root / task.picked, f"{task.picked_by} (manual task {task.id})")
+
+
+register_pick_hook(PLATE_KEY, _on_plate_pick)
+
+
+def plate_items(root: Path, slug: str, outfit, missing: list[str]) -> list[dict]:
+    nithya_refs = [r for r in outfit.anchor_refs if (root / r).exists()]
+    items = []
+    for pid in missing:
+        with_nithya = W.PLATES[pid][2]
+        refs = [STUDIO_REF] + (nithya_refs if with_nithya else [])
+        items.append({
+            "slot": pid, "key": f"{PLATE_KEY}{slug}:{pid}", "refs": refs,
+            "face_refs": nithya_refs if with_nithya else [],
+            "title": f"Nithya in the {outfit.name} · {W.PLATES[pid][0]}",
+            "prompt": (f"In the Gemini app (Nano Banana), start a new chat, attach the reference images in the order "
+                       f"shown (Download all gives them numbered), paste this prompt and upload every version you "
+                       f"like here, with any file names. The system removes the Gemini mark, checks Nithya's face "
+                       f"and picks the best; you can switch to another version on this card.\n\n"
+                       f"{plate_prompt(pid, outfit.name)}")})
+    return items
 
 
 def run(n, state: s.EpisodeState) -> dict:
@@ -78,22 +123,16 @@ def run(n, state: s.EpisodeState) -> dict:
     outfit = known[chosen]
     missing = W.missing_plates(root, chosen)
     if missing:
-        refs = ["assets/locked/studio/plate_master.png"] + [r for r in outfit.anchor_refs if (root / r).exists()]
-        body = "\n\n".join(f"--- {pid}.png ---\n{plate_prompt(pid, outfit.name)}" for pid in missing)
-        mt = wait_manual_approved(
-            n.rt, episode_id=state.episode_id, stage="studio_adapter", kind="nano_banana",
-            title=f"Angle plates for Nithya in the {outfit.name} ({len(missing)} plates)",
-            prompt=(f"The {outfit.name} has no approved angle plates yet. In the Gemini app (Nano Banana), attach "
-                    f"Image 1 = the studio plate and Images 2-3 = Nithya in the {outfit.name}, generate each plate "
-                    f"below, and upload the best version of each named exactly <plate_id>.png. Press Done to approve "
-                    f"them (this is gate G0 for this outfit).\n\n{body}"),
-            reference_paths=refs, key=n.key(state, "studio_adapter", f"plates_{chosen}"), need_approval=True)
-        install_plates(root, chosen, mt.uploads, mt.id)
+        picked = request_images(n.rt, episode_id=state.episode_id, stage="studio_adapter",
+                                items=plate_items(root, chosen, outfit, missing))
+        for pid, path in picked.items():  # the pick hook installs too; this covers uploads without checks
+            if pid not in W.approved_plates(root, chosen):
+                install_plate(root, chosen, pid, root / path, "system")
         missing = W.missing_plates(root, chosen)
     with n.step(state, "studio_adapter") as ev:
         if missing:
             raise prereq(ev, f"the {outfit.name} still has no approved plates for {', '.join(missing)}",
-                         "upload the missing plates (named <plate_id>.png) on the Manual tasks page, or redo G6 "
+                         "upload the missing plates on their Manual task cards, or redo G6 "
                          "with the note 'outfit <another outfit>'")
         plates = W.approved_plates(root, chosen)
         brief = n.brief(state)

@@ -96,6 +96,14 @@ export function useUploadManual() {
   });
 }
 
+export function usePickManual() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: ({ id, path }: { id: string; path: string }) => api.pickManualTask(id, path),
+    onSettled: () => qc.invalidateQueries({ queryKey: qk.manualTasks }),
+  });
+}
+
 export function useDoneManual() {
   const qc = useQueryClient();
   return useMutation({

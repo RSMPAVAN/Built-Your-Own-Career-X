@@ -55,7 +55,7 @@ EVENT_TYPES: list[str] = [
     "gate.opened", "gate.user_picked", "gate.claude_revealed", "gate.why", "gate.reply", "gate.decided",
     "gpu.submitted", "gpu.progress", "gpu.completed", "gpu.failed", "gpu.pod_stopped",
     "cost.gpu", "cost.voice",
-    "manual.requested", "manual.uploaded", "manual.approved", "manual.cancelled",
+    "manual.requested", "manual.uploaded", "manual.approved", "manual.cancelled", "manual.picked",
     "review.requested", "review.passed", "review.changes_requested",
     "qa.passed", "qa.failed",
     "graph.resumed", "graph.interrupted",
@@ -229,6 +229,19 @@ class ClaudeTaskComplete(BaseModel):
     output: dict[str, Any]
 
 
+class ImageCheck(BaseModel):
+    """Automatic checks on an uploaded image (Gemini mark removed, size, face match)."""
+    width: int
+    height: int
+    out_width: int
+    out_height: int
+    marks: list[list[int]] = Field(default_factory=list)
+    mark_removed: bool = False
+    face_distance: float | None = None
+    face_ok: bool | None = None
+    notes: list[str] = Field(default_factory=list)
+
+
 class ManualTask(BaseModel):
     id: str
     episode_id: str | None = None
@@ -240,6 +253,15 @@ class ManualTask(BaseModel):
     status: Literal["requested", "uploaded", "approved", "cancelled"]
     uploads: list[str] = Field(default_factory=list)
     created_at: str
+    slot: str | None = None  # the one picture this task asks for (e.g. a plate id)
+    checks: dict[str, ImageCheck] = Field(default_factory=dict)  # upload path -> automatic checks
+    picked: str | None = None  # the upload in use; the system picks, the owner may overrule
+    pick_reason: str | None = None
+    picked_by: Literal["system", "owner"] | None = None
+
+
+class ManualPick(BaseModel):
+    path: str
 
 
 # ---- system (§14.4 /health, §14.6 System, §23.3) --------------------------------
@@ -308,6 +330,9 @@ class Transcript(BaseModel):
 # GET  /manual-tasks                              -> list[ManualTask]
 # POST /manual-tasks/{id}/upload  multipart files -> ManualTask
 # POST /manual-tasks/{id}/done                    -> ManualTask
+# POST /manual-tasks/{id}/pick   ManualPick       -> ManualTask  (owner overrules the system pick)
+# GET  /manual-tasks/{id}/references.zip         -> zip of the references, numbered in attach order
+# GET  /files/{path}                             -> read-only file from library/, assets/locked/, manual/, data/review/
 # GET  /events?episode_id=&since=&type=&limit=    -> list[Event] (newest first)
 # GET  /events/{id}                              -> Event (Sheets "Event ID" links here)
 # GET  /events/stream?episode_id=                 -> SSE: `event: event`, `id: <ULID>`, `data: <Event JSON>`;

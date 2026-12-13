@@ -46,7 +46,7 @@ export const EVENT_TYPES = [
   "gate.opened", "gate.user_picked", "gate.claude_revealed", "gate.why", "gate.reply", "gate.decided",
   "gpu.submitted", "gpu.progress", "gpu.completed", "gpu.failed", "gpu.pod_stopped",
   "cost.gpu", "cost.voice",
-  "manual.requested", "manual.uploaded", "manual.approved", "manual.cancelled",
+  "manual.requested", "manual.uploaded", "manual.approved", "manual.cancelled", "manual.picked",
   "review.requested", "review.passed", "review.changes_requested",
   "qa.passed", "qa.failed",
   "graph.resumed", "graph.interrupted",
@@ -223,6 +223,22 @@ export interface ClaudeTaskComplete {
   output: Record<string, unknown>;
 }
 
+export interface ImageCheck {
+  width: number;
+  height: number;
+  out_width: number;
+  out_height: number;
+  marks: number[][];
+  mark_removed: boolean;
+  face_distance: number | null;
+  face_ok: boolean | null;
+  notes: string[];
+}
+
+export interface ManualPick {
+  path: string;
+}
+
 export interface ManualTask {
   id: string;
   episode_id: string | null;
@@ -234,6 +250,14 @@ export interface ManualTask {
   status: "requested" | "uploaded" | "approved" | "cancelled";
   uploads: string[];
   created_at: string;
+  /** The one picture this card asks for (e.g. a plate id). */
+  slot: string | null;
+  /** Upload path -> automatic checks (Gemini mark removed, size, face match). */
+  checks: Record<string, ImageCheck>;
+  /** The upload in use: the system picks, the owner may overrule. */
+  picked: string | null;
+  pick_reason: string | null;
+  picked_by: "system" | "owner" | null;
 }
 
 // ---- system (§14.4 /health, §14.6 System, §23.3) -----------------------------------

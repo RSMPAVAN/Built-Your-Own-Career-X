@@ -24,6 +24,14 @@ def register_schema(name: str, sql: str) -> None:
     _schemas[name] = sql
 
 
+def apply_schemas(conn) -> None:
+    """Create every registered table (IF NOT EXISTS). For a connection opened before a module
+    registered its schema (e.g. the API's shared connection, opened before the graph imports)."""
+    with _lock:
+        for sql in list(_schemas.values()):
+            conn.executescript(sql)
+
+
 def connect(path: Path | str | None = None) -> sqlite3.Connection:
     """Open the database with WAL, foreign keys and Row results; apply schemas."""
     db = Path(path) if path else DEFAULT_DB

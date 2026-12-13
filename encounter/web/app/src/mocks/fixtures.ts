@@ -397,13 +397,13 @@ export function seedManualTasks(): ManualTask[] {
       title: "Composite Kurien into the A4 guest-chair plate, handing over the milk can",
       prompt: "Using image 1 (studio angle A4, empty guest chair) and image 2 (Dr. Verghese Kurien, three-quarter, 1970s), place him seated in the right chair, wearing the grey bandhgala from image 2, both hands on a steel milk can on the table. Keep the room, lights, mic arm and window exactly as in image 1. Photoreal, 16:9, no text.",
       reference_paths: [amulPath("frames/A4_plate.png"), "library/guests/verghese-kurien/reference_set/three_quarter.jpg", amulPath("frames/A4-012.png")],
-      uploads: [],
+      uploads: [], slot: "A4-012", checks: {}, picked: null, pick_reason: null, picked_by: null,
     },
     {
       id: "mt_02", episode_id: null, stage: null, kind: "other", status: "requested", created_at: minutesAgo(180),
       title: "Renew the Kaggle API token (expires in 2 days)",
       prompt: "Open kaggle.com → Settings → API → Create New Token, then upload the new kaggle.json here. It is stored in ~/.kaggle/ and never in git.",
-      reference_paths: [], uploads: [],
+      reference_paths: [], uploads: [], slot: null, checks: {}, picked: null, pick_reason: null, picked_by: null,
     },
     {
       id: "mt_03", episode_id: EP.bhagat, stage: "studio_adapter", kind: "nano_banana", status: "approved", created_at: minutesAgo(25000),
@@ -411,6 +411,12 @@ export function seedManualTasks(): ManualTask[] {
       prompt: "Using Nithya's reference images, keep her face, hair and build identical; change only the clothing to an off-white handloom khadi saree with a thin red border, plain blouse. Seated, studio angle A3, same light.",
       reference_paths: ["library/anchor/nithya_front.png", "library/anchor/nithya_three_quarter.png"],
       uploads: ["library/wardrobe/khadi_offwhite/front.png", "library/wardrobe/khadi_offwhite/three_quarter.png", "library/wardrobe/khadi_offwhite/seated_a3.png"],
+      slot: "outfit", picked: "library/wardrobe/khadi_offwhite/front.png", pick_reason: "closest face match (0.34), 2400x1350, best of 3", picked_by: "system",
+      checks: {
+        "library/wardrobe/khadi_offwhite/front.png": { width: 2720, height: 1530, out_width: 2400, out_height: 1350, marks: [[2422, 1222, 2553, 1357]], mark_removed: true, face_distance: 0.34, face_ok: true, notes: ["Gemini mark removed by cropping to 2400x1350"] },
+        "library/wardrobe/khadi_offwhite/three_quarter.png": { width: 2720, height: 1530, out_width: 2400, out_height: 1350, marks: [[2422, 1222, 2553, 1357]], mark_removed: true, face_distance: 0.41, face_ok: true, notes: ["Gemini mark removed by cropping to 2400x1350"] },
+        "library/wardrobe/khadi_offwhite/seated_a3.png": { width: 2720, height: 1530, out_width: 2400, out_height: 1350, marks: [[2422, 1222, 2553, 1357]], mark_removed: true, face_distance: 0.66, face_ok: false, notes: ["Gemini mark removed by cropping to 2400x1350", "face does not match the references (distance 0.66); regenerate"] },
+      },
     },
   ];
 }

@@ -22,7 +22,7 @@ from navura_core.media import ff
 from navura_core.media.video import conform_fps, still_to_clip
 from verticals.encounter import schemas as s
 from verticals.encounter.stages import gpu
-from verticals.encounter.stages.common import IMAGE_EXT, copy_into, edir, prereq, read_json, wait_manual_approved
+from verticals.encounter.stages.common import IMAGE_EXT, copy_into, edir, prereq, read_json, request_images
 
 PUSH_IN = 0.04
 
@@ -69,16 +69,15 @@ def run(n, state: s.EpisodeState) -> dict:
     # B-roll images first (owner uploads), so the GPU batch is not held up later
     missing_broll = [sh for sh in todo if sh.type == "broll" and broll_image(root, ed, sh) is None]
     if missing_broll:
-        mt = wait_manual_approved(
-            n.rt, episode_id=eid, stage="shot_gen", kind="other",
-            title=f"B-roll images for {len(missing_broll)} shot(s)",
-            prompt=("Upload one archive photo per B-roll shot, named <shot_id>.png/.jpg (public-domain or licensed; "
-                    "note the source in a .txt): " + ", ".join(f"{sh.id} ({sh.source_frame})" for sh in missing_broll)),
-            key=n.key(state, "shot_gen", "broll_" + hashlib.sha256(",".join(sh.id for sh in missing_broll).encode()).hexdigest()[:8]))
-        for u in mt.uploads:
-            p = root / u
-            if p.suffix.lower() in IMAGE_EXT:
-                copy_into(p, ed / "broll" / p.name)
+        items = [{"slot": sh.id, "kind": "other", "expect_16x9": False,
+                  "key": n.key(state, "shot_gen", f"broll_{sh.id}"),
+                  "title": f"B-roll photo for shot {sh.id}",
+                  "prompt": (f"Upload one archive photo for shot {sh.id} ({sh.source_frame}), any file name. Use "
+                             f"public-domain or licensed images and add a .txt with the source and licence.")}
+                 for sh in missing_broll]
+        for sid, path in request_images(n.rt, episode_id=eid, stage="shot_gen", items=items).items():
+            p = root / path
+            copy_into(p, ed / "broll" / f"{sid}{p.suffix.lower()}")
     talking = [sh for sh in todo if sh.type == "talking"]
     dialogue = root / state.artifacts.get("dialogue", f"episodes/{eid}/audio/dialogue.wav")
     job = None

@@ -304,8 +304,8 @@ class GraphManualTasks:
 
     def upload(self, task_id: str, files: list[tuple[str, bytes]]) -> ManualTask:
         t = self.get(task_id)
-        if t.status == "approved":
-            raise ApiException(409, "task_closed", "this task is already approved")
+        if t.status in ("approved", "cancelled"):
+            raise ApiException(409, "task_closed", f"this task is already {t.status}")
         if not files:
             raise ApiException(400, "no_files", "attach at least one file")
         tmp = self.rt.root / "data" / "tmp" / f"upload-{ULID()}"
@@ -323,6 +323,15 @@ class GraphManualTasks:
             shutil.rmtree(tmp, ignore_errors=True)
         if mt.episode_id:
             self.driver.resume(mt.episode_id, "manual_upload", {"manual_task_id": task_id})
+        return mt
+
+    def pick(self, task_id: str, path: str) -> ManualTask:
+        try:
+            mt = self.rt.manual.pick(task_id, path, by="owner")
+        except ManualTaskError as e:
+            raise api_error(e, "task") from None
+        if mt.episode_id:
+            self.driver.resume(mt.episode_id, "manual_pick", {"manual_task_id": task_id})
         return mt
 
     def done(self, task_id: str) -> ManualTask:

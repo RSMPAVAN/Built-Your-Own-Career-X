@@ -5,7 +5,7 @@ import { describe, expect, it } from "vitest";
 import spec from "./openapi.snapshot.json";
 import type {
   ApiErrorBody, BriefField, ClaudeTask, Episode, Event, Gate, GateDecide, GateOption, GatePick, GateRound, GateWhy,
-  Health, HealthCheck, ManualTask, Pod, Slot, StageStatus, Transcript,
+  Health, HealthCheck, ImageCheck, ManualPick, ManualTask, Pod, Slot, StageStatus, Transcript,
 } from "./types";
 
 type Keys<T> = Record<keyof T, true>;
@@ -23,7 +23,9 @@ const MODELS: Record<string, string[]> = {
   GateWhy: k<GateWhy>({ text: true }),
   GateDecide: k<GateDecide>({ final: true, note: true }),
   ClaudeTask: k<ClaudeTask>({ id: true, episode_id: true, stage: true, kind: true, agent: true, status: true, instructions: true, input: true, output: true, created_at: true, claimed_at: true, completed_at: true }),
-  ManualTask: k<ManualTask>({ id: true, episode_id: true, stage: true, kind: true, title: true, prompt: true, reference_paths: true, status: true, uploads: true, created_at: true }),
+  ManualTask: k<ManualTask>({ id: true, episode_id: true, stage: true, kind: true, title: true, prompt: true, reference_paths: true, status: true, uploads: true, created_at: true, slot: true, checks: true, picked: true, pick_reason: true, picked_by: true }),
+  ImageCheck: k<ImageCheck>({ width: true, height: true, out_width: true, out_height: true, marks: true, mark_removed: true, face_distance: true, face_ok: true, notes: true }),
+  ManualPick: k<ManualPick>({ path: true }),
   HealthCheck: k<HealthCheck>({ name: true, status: true, detail: true }),
   Pod: k<Pod>({ id: true, provider: true, gpu: true, episode_id: true, started_at: true, cost_so_far_usd: true }),
   Slot: k<Slot>({ used: true, total: true, queue: true }),
@@ -55,9 +57,9 @@ describe("types.ts matches the backend OpenAPI", () => {
       "GET /api/health", "GET /api/episodes", "POST /api/episodes", "GET /api/episodes/{episode_id}", "POST /api/episodes/{episode_id}/run",
       "GET /api/gates", "GET /api/episodes/{episode_id}/gates/{gate_id}", "POST /api/episodes/{episode_id}/gates/{gate_id}/pick",
       "POST /api/episodes/{episode_id}/gates/{gate_id}/why", "POST /api/episodes/{episode_id}/gates/{gate_id}/decide",
-      "POST /api/transcribe", "GET /api/manual-tasks", "POST /api/manual-tasks/{task_id}/upload", "POST /api/manual-tasks/{task_id}/done",
+      "POST /api/transcribe", "GET /api/manual-tasks", "POST /api/manual-tasks/{task_id}/upload", "POST /api/manual-tasks/{task_id}/done", "POST /api/manual-tasks/{task_id}/pick", "GET /api/manual-tasks/{task_id}/references.zip",
       "GET /api/events", "GET /api/events/{event_id}", "GET /api/events/stream", "GET /api/claude-tasks",
-      "POST /api/claude-tasks/{task_id}/complete", "GET /api/artifacts/{episode_id}/{path}",
+      "POST /api/claude-tasks/{task_id}/complete", "GET /api/artifacts/{episode_id}/{path}", "GET /api/files/{path}",
     ].sort();
     const served = Object.entries(paths).flatMap(([p, ops]) => Object.keys(ops).map((m) => `${m.toUpperCase()} ${p}`)).sort();
     expect(served).toEqual(used);

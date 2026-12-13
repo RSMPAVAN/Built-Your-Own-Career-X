@@ -1,13 +1,15 @@
-// Manual tasks (§14.6 page 6): Nano Banana jobs and other owner-only chores. Prompt with copy,
-// references to download, multi-file drop zone, status. Upload resumes the paused graph.
+// Manual tasks (§14.6 page 6): Nano Banana jobs and other owner-only chores. One card per picture
+// (owner rule 2026-12-13): prompt with copy, numbered references with "Download all", a drop zone
+// for any number of versions with any names. The system cleans each image (Gemini mark), checks
+// Nithya's face and picks one; the owner can switch with "Use this one". Upload resumes the graph.
 // Optimistic upload with rollback on error. Works at 390 px.
-import { CheckCheck, Hand, Loader2, Upload } from "lucide-react";
+import { CheckCheck, Download, Hand, Loader2, Upload } from "lucide-react";
 import { useEffect, useState } from "react";
 import { Link, useLocation } from "react-router";
 import { toast } from "sonner";
-import { ApiError } from "@/api/client";
-import { useDoneManual, useEpisodes, useManualTasks, useUploadManual } from "@/api/queries";
-import type { ManualTask } from "@/api/types";
+import { ApiError, artifactUrl, referencesZipUrl } from "@/api/client";
+import { useDoneManual, useEpisodes, useManualTasks, usePickManual, useUploadManual } from "@/api/queries";
+import type { ImageCheck, ManualTask } from "@/api/types";
 import { ArtifactPreview, fileName } from "@/components/app/artifact-preview";
 import { CopyButton } from "@/components/app/copy-button";
 import { DropZone } from "@/components/app/drop-zone";
@@ -25,6 +27,68 @@ const STATUS: Record<ManualTask["status"], { label: string; cls: string }> = {
   approved: { label: "Approved", cls: "text-muted-foreground" },
   cancelled: { label: "Cancelled", cls: "text-muted-foreground line-through" },
 };
+
+function CheckBadges({ check }: { check: ImageCheck | undefined }) {
+  if (!check) return null;
+  const bad = check.face_ok === false;
+  return (
+    <ul className="flex flex-wrap gap-1 text-[11px]">
+      {check.mark_removed && <li className="rounded border px-1.5 py-0.5 text-muted-foreground">Mark removed</li>}
+      {check.face_distance !== null && (
+        <li className={cn("rounded border px-1.5 py-0.5", bad ? "border-destructive/40 bg-danger-soft text-destructive" : "border-teal-text/30 bg-teal-soft text-teal-text")}>
+          {bad ? `Face doesn't match (${check.face_distance.toFixed(2)})` : `Face match ${check.face_distance.toFixed(2)}`}
+        </li>
+      )}
+      {check.out_width > 0 && <li className="rounded border px-1.5 py-0.5 text-muted-foreground tabular-nums">{check.out_width}×{check.out_height}</li>}
+    </ul>
+  );
+}
+
+function Versions({ task }: { task: ManualTask }) {
+  const pick = usePickManual();
+  const images = task.uploads.filter((u) => !u.startsWith("pending/") && /\.(png|jpe?g|webp)$/i.test(u));
+  if (task.kind !== "nano_banana" || images.length === 0) return null;
+  const choose = (path: string) =>
+    pick.mutate({ id: task.id, path }, {
+      onSuccess: () => toast.success(`Using ${fileName(path)}.`),
+      onError: (e) => toast.error(e instanceof ApiError ? e.message : "Couldn't switch. Try again."),
+    });
+  return (
+    <div className="space-y-2">
+      <h3 className="text-xs font-medium text-muted-foreground">
+        Your versions ({images.length})
+        {task.picked && task.pick_reason && <> · {task.picked_by === "owner" ? "your pick" : `system pick: ${task.pick_reason}`}</>}
+      </h3>
+      <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+        {images.map((u) => {
+          const inUse = u === task.picked;
+          const check = task.checks[u];
+          return (
+            <li key={u} className={cn("space-y-2 rounded-md border p-2", inUse && "ring-2 ring-teal-text/60")}>
+              <a href={artifactUrl(u, task.episode_id)} target="_blank" rel="noreferrer">
+                <img src={artifactUrl(u, task.episode_id)} alt={`Version ${fileName(u)}`} width={640} height={360} loading="lazy" className="aspect-video w-full rounded border bg-muted object-cover" />
+              </a>
+              <CheckBadges check={check} />
+              {check?.notes.filter((n) => !n.startsWith("Gemini mark removed")).map((n) => (
+                <p key={n} className="text-[12px] text-muted-foreground">{n}</p>
+              ))}
+              <div className="flex items-center justify-between gap-2">
+                <span className="truncate font-mono text-[11px] text-muted-foreground" translate="no">{fileName(u)}</span>
+                {inUse ? (
+                  <Badge variant="outline" className="border-teal-text/30 bg-teal-soft font-normal text-teal-text">In use</Badge>
+                ) : (
+                  <Button size="sm" variant="outline" onClick={() => choose(u)} disabled={pick.isPending || task.status === "cancelled"}>
+                    Use this one
+                  </Button>
+                )}
+              </div>
+            </li>
+          );
+        })}
+      </ul>
+    </div>
+  );
+}
 
 function TaskCard({ task, episodeName, highlighted }: { task: ManualTask; episodeName: string | null; highlighted: boolean }) {
   const [files, setFiles] = useState<File[]>([]);
@@ -78,14 +142,23 @@ function TaskCard({ task, episodeName, highlighted }: { task: ManualTask; episod
 
       {task.reference_paths.length > 0 && (
         <div className="space-y-2">
-          <h3 className="text-xs font-medium text-muted-foreground">Reference images ({task.reference_paths.length}) · attach them in this order</h3>
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h3 className="text-xs font-medium text-muted-foreground">Reference images ({task.reference_paths.length}) · attach them in this order</h3>
+            <Button asChild size="sm" variant="outline">
+              <a href={referencesZipUrl(task.id)} download>
+                <Download aria-hidden /> Download all
+              </a>
+            </Button>
+          </div>
           <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
             {task.reference_paths.map((p) => <ArtifactPreview key={p} path={p} episodeId={task.episode_id} />)}
           </div>
         </div>
       )}
 
-      {(uploadsShown.length > 0 || pendingUploads.length > 0) && (
+      <Versions task={task} />
+
+      {(task.kind !== "nano_banana" || pendingUploads.length > 0) && (uploadsShown.length > 0 || pendingUploads.length > 0) && (
         <div className="space-y-2">
           <h3 className="text-xs font-medium text-muted-foreground">Your uploads</h3>
           <ul className="flex flex-wrap gap-2 text-xs">
@@ -101,14 +174,14 @@ function TaskCard({ task, episodeName, highlighted }: { task: ManualTask; episod
 
       {task.status !== "approved" && task.status !== "cancelled" && (
         <div className="space-y-3">
-          <DropZone files={files} onChange={setFiles} accept={task.kind === "nano_banana" ? "image/*" : undefined} disabled={upload.isPending} label={task.kind === "nano_banana" ? "Drop the generated images here" : "Drop the file here"} hint="Several files at once is fine." />
+          <DropZone files={files} onChange={setFiles} accept={task.kind === "nano_banana" ? "image/*" : undefined} disabled={upload.isPending} label={task.kind === "nano_banana" ? "Drop the generated images here" : "Drop the file here"} hint={task.kind === "nano_banana" ? "Any file names, as many versions as you like. The system picks one; you can switch." : "Several files at once is fine."} />
           {error && <p role="alert" className="rounded-md border border-destructive/40 bg-danger-soft px-3 py-2 text-[13px] text-destructive">{error}</p>}
           <div className="flex flex-wrap gap-2">
             <Button size="sm" onClick={doUpload} disabled={!files.length || upload.isPending} className="max-sm:flex-1">
               {upload.isPending ? <Loader2 aria-hidden className="animate-spin" /> : <Upload aria-hidden />}
               {upload.isPending ? "Uploading…" : files.length ? `Upload ${files.length} file${files.length > 1 ? "s" : ""}` : "Upload"}
             </Button>
-            {task.status === "uploaded" && !upload.isPending && pendingUploads.length === 0 && (
+            {task.status === "uploaded" && task.kind !== "nano_banana" && !upload.isPending && pendingUploads.length === 0 && (
               <Button size="sm" variant="outline" onClick={doDone} disabled={done.isPending} className="max-sm:flex-1">
                 {done.isPending ? <Loader2 aria-hidden className="animate-spin" /> : <CheckCheck aria-hidden />}
                 Approve and resume

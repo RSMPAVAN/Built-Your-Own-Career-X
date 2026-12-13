@@ -369,9 +369,31 @@ export function uploadManual(db: MockDb, id: string, names: string[]): ManualTas
   if (t.status === "approved") throw new MockHttpError(409, "task_approved", "This task is already approved.");
   if (!names.length) throw new MockHttpError(422, "no_files", "Add at least one file.");
   const dir = t.episode_id ? `episodes/${t.episode_id}/manual/${t.id}` : `library/manual/${t.id}`;
-  t.uploads = [...t.uploads, ...names.map((n) => `${dir}/${n}`)];
+  const added = names.map((n) => `${dir}/${n.replace(/\.[^.]+$/, "")}.png`);
+  t.uploads = [...t.uploads, ...added.filter((u) => !t.uploads.includes(u))];
   t.status = "uploaded";
+  if (t.kind === "nano_banana") {
+    added.forEach((u, i) => {
+      t.checks[u] = { width: 2720, height: 1530, out_width: 2400, out_height: 1350, marks: [[2422, 1222, 2553, 1357]], mark_removed: true, face_distance: 0.3 + i * 0.05, face_ok: true, notes: ["Gemini mark removed by cropping to 2400x1350"] };
+    });
+    if (t.picked_by !== "owner") {
+      t.picked = added[0];
+      t.pick_reason = `closest face match (0.30), 2400x1350${t.uploads.length > 1 ? `, best of ${t.uploads.length}` : ""}`;
+      t.picked_by = "system";
+    }
+  }
   emit(db, { episode_id: t.episode_id, stage: t.stage, type: "manual.uploaded", actor: "user", summary: `You uploaded ${names.length} file${names.length > 1 ? "s" : ""} for “${t.title}”.`, artifacts: t.uploads.slice(-names.length) });
+  return clone(t);
+}
+
+export function pickManual(db: MockDb, id: string, path: string): ManualTask {
+  const t = db.manualTasks.find((x) => x.id === id);
+  if (!t) throw new MockHttpError(404, "task_not_found", `No manual task ${id}.`);
+  if (!t.uploads.includes(path)) throw new MockHttpError(409, "not_uploaded", "That file is not one of this task's uploads.");
+  t.picked = path;
+  t.pick_reason = "owner's choice";
+  t.picked_by = "owner";
+  emit(db, { episode_id: t.episode_id, stage: t.stage, type: "manual.picked", actor: "user", summary: `You picked ${path.split("/").pop()} for “${t.title}”.`, artifacts: [path] });
   return clone(t);
 }
 

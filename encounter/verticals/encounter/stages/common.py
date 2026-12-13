@@ -134,6 +134,27 @@ def wait_manual_approved(rt: GraphRuntime, *, episode_id: str, stage: str, title
     return mt
 
 
+def request_images(rt: GraphRuntime, *, episode_id: str, stage: str, items: list[dict]) -> dict[str, str]:
+    """One Manual task card per picture (owner rule 2026-12-13). Every card is created first, so the
+    owner sees all of them at once; then the stage waits for each upload. The system picks among
+    the uploaded versions (the owner may overrule on the card). Returns {slot: picked path}.
+
+    item: {slot, key, title, prompt, refs[], face_refs[], kind="nano_banana", expect_16x9=True}"""
+    for it in items:
+        rt.manual.request(episode_id=episode_id, stage=stage, kind=it.get("kind", "nano_banana"), title=it["title"],
+                          prompt=it["prompt"], reference_paths=it.get("refs") or [], key=it["key"], slot=it["slot"],
+                          face_refs=it.get("face_refs") or [], expect_16x9=it.get("expect_16x9", True))
+    out = {}
+    for it in items:
+        mt = wait_manual(rt, episode_id=episode_id, stage=stage, title=it["title"], prompt=it["prompt"],
+                         key=it["key"], reference_paths=it.get("refs") or [], kind=it.get("kind", "nano_banana"))
+        mt = rt.manual.get(mt.id)
+        chosen = mt.picked or next((u for u in mt.uploads if Path(u).suffix.lower() in IMAGE_EXT), None)
+        if chosen:
+            out[it["slot"]] = chosen
+    return out
+
+
 def write_gate_options(n, ev, state: s.EpisodeState, gate_id: str, options: list[GateOption]) -> str:
     """Real gate options (§9) proposed by the stage; the gate node shows these instead of stub A/B."""
     s.GateOptionsFile.model_validate([o.model_dump() for o in options])  # 2-3 options

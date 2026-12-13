@@ -28,7 +28,7 @@ from pydantic import BaseModel
 
 from navura_core.claude_queue import ClaudeQueue
 from navura_core.contract import GATES, Brief, ClaudeTask, Gate, GateDecide, GateOption, GatePick, ManualTask
-from navura_core.db import DEFAULT_DB, connect
+from navura_core.db import DEFAULT_DB, apply_schemas, connect
 from navura_core.envfile import PROJECT_ROOT
 from navura_core.events import EventLog
 from navura_core.gates import GateStore
@@ -51,6 +51,7 @@ class GraphRuntime:
         self._own_conn = log is None
         self.conn = log.conn if log is not None else connect(self.db_path)
         self.log = log if log is not None else EventLog(self.conn)
+        apply_schemas(self.conn)  # tables registered after a shared connection was opened
         self.jobs = jobs
         self.queue = ClaudeQueue(self.conn, self.log)
         self.gates = GateStore(self.conn, self.log, self.root, decisions_path=decisions_path, queue=self.queue)

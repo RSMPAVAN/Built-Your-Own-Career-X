@@ -81,8 +81,13 @@ describe("artifactUrl / streamUrl", () => {
       "/api/artifacts/20261205-amul/frames/A4%20012.png",
     );
   });
-  it("uses the given episode for library paths", () => {
-    expect(artifactUrl("library/wardrobe/teal/a.jpg", "e1")).toBe("/api/artifacts/e1/library/wardrobe/teal/a.jpg");
+  it("serves library, locked assets and manual uploads from /api/files", () => {
+    expect(artifactUrl("library/wardrobe/teal/a.jpg", "e1")).toBe("/api/files/library/wardrobe/teal/a.jpg");
+    expect(artifactUrl("assets/locked/anchor/w01.png")).toBe("/api/files/assets/locked/anchor/w01.png");
+    expect(artifactUrl("manual/01ABC/Gemini 1.png")).toBe("/api/files/manual/01ABC/Gemini%201.png");
+  });
+  it("keeps episode-relative paths on /api/artifacts", () => {
+    expect(artifactUrl("frames/x.png", "e1")).toBe("/api/artifacts/e1/frames/x.png");
   });
   it("filters the stream by episode", () => {
     expect(streamUrl("e1")).toBe("/api/events/stream?episode_id=e1");

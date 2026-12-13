@@ -73,24 +73,42 @@ def test_outfit_without_plates_asks_the_owner(world, tmp_path):
     drv = Driver(rt, gpu, photos=guest_photos(tmp_path))
     st = drv.drive(EID, until=lambda s: s["waiting_on"] == "owner" and s["interrupt"].get("manual_task_id")
                    and rt.manual.get(s["interrupt"]["manual_task_id"]).stage == "studio_adapter")
-    mt = rt.manual.get(st["interrupt"]["manual_task_id"])
-    assert mt.kind == "nano_banana" and W.CATALOGUE[W.DEFAULT_OUTFIT].name in mt.title
-    assert all(pid in mt.prompt for pid in W.REQUIRED_PLATES)
-    assert "assets/locked/studio/plate_master.png" in mt.reference_paths
+    # one card per required plate, all open at once, global plate keys (owner rule 2026-12-13)
+    cards = [t for t in rt.manual.list() if t.stage == "studio_adapter"]
+    assert sorted(t.slot for t in cards) == sorted(W.REQUIRED_PLATES)
+    name = W.CATALOGUE[W.DEFAULT_OUTFIT].name
+    for t in cards:
+        assert t.kind == "nano_banana" and name in t.title and t.slot in t.prompt
+        assert t.reference_paths[0] == "assets/locked/studio/plate_master.png"
     assert not (rt.root / "episodes" / EID / "continuity.json").exists()
-    # the owner uploads the plates (named <plate_id>.png) and presses Done
+    # the owner uploads 2 versions per card with Gemini's own file names; no Done needed
     up = tmp_path / "plates"
     up.mkdir()
-    files = []
-    for pid in W.REQUIRED_PLATES:
-        cv2.imwrite(str(up / f"{pid}.png"), empty_plate() if pid.startswith("A2") else anchor_plate())
-        files.append(up / f"{pid}.png")
-    rt.upload_manual(mt.id, files)
-    assert rt.status(EID)["interrupt"]["manual_task_id"] == mt.id  # still waiting for Done (approval)
-    rt.manual.approve(mt.id)
-    rt.resume(EID, {"manual_task_id": mt.id})
+    for t in sorted(cards, key=lambda t: t.slot):
+        files = []
+        for v in (1, 2):
+            img = empty_plate() if t.slot.startswith("A2") else anchor_plate()
+            if v == 2:
+                img = cv2.resize(img, (img.shape[1] // 2, img.shape[0] // 2))  # smaller version loses
+            f = up / f"Gemini_Generated_Image_{t.slot}_{v}.png"
+            cv2.imwrite(str(f), img)
+            files.append(f)
+        rt.upload_manual(t.id, files)
+        got = rt.manual.get(t.id)
+        assert got.picked_by == "system" and got.picked.endswith(f"Gemini_Generated_Image_{t.slot}_1.png")
+        assert set(got.checks) == set(got.uploads)
+    drv.drive(EID, until=lambda s: rt.status(EID)["stage"] not in ("studio_adapter",) or s["waiting_on"] == "owner"
+              and s["interrupt"].get("gate_id"))
     approved = json.loads((rt.root / "library/wardrobe" / W.DEFAULT_OUTFIT / "angles/approved.json").read_text())
     assert approved["approved"] and set(approved["plates"]) == set(W.REQUIRED_PLATES)
+    assert W.missing_plates(rt.root, W.DEFAULT_OUTFIT) == []
+    # the owner overrules one pick on the card: the library plate follows
+    t = next(t for t in cards if t.slot == "A1_wide")
+    t = rt.manual.get(t.id)
+    other = next(u for u in t.uploads if u != t.picked)
+    rt.manual.pick(t.id, other)
+    approved = json.loads((rt.root / "library/wardrobe" / W.DEFAULT_OUTFIT / "angles/approved.json").read_text())
+    assert approved["picked_by"]["A1_wide"].startswith("owner")
     assert W.missing_plates(rt.root, W.DEFAULT_OUTFIT) == []
     assert json.loads((rt.root / "episodes" / EID / "studio.json").read_text())["outfit"] == W.DEFAULT_OUTFIT
 

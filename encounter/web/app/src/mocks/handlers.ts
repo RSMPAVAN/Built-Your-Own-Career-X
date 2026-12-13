@@ -2,7 +2,7 @@
 import { HttpResponse, bypass, delay, http, sse } from "msw";
 import type { ClaudeTaskComplete, EpisodeCreate, Event, GateDecide, GatePick, GateWhy, Transcript } from "@/api/types";
 import {
-  MockHttpError, completeClaudeTask, createEpisode, decideGate, doneManual, getEpisode, getGate, listEpisodes,
+  MockHttpError, completeClaudeTask, createEpisode, decideGate, doneManual, pickManual, getEpisode, getGate, listEpisodes,
   listEvents, listGates, getEvent, eventsAfter, pickGate, runEpisode, simulateTick, subscribe, uploadManual, whyGate, type MockDb,
 } from "./db";
 import { artifactJson } from "./artifacts";
@@ -134,6 +134,11 @@ export function createHandlers(db: MockDb, opts: HandlerOptions) {
       }
       return HttpResponse.json(uploadManual(db, params.id, names));
     })),
+    http.post<{ id: string }>(P("/api/manual-tasks/:id/pick"), guard(async ({ params, request }) => {
+      await wait();
+      const body = (await request.json()) as { path: string };
+      return HttpResponse.json(pickManual(db, params.id, body.path));
+    })),
     http.post<{ id: string }>(P("/api/manual-tasks/:id/done"), guard(async ({ params }) => {
       await wait();
       return HttpResponse.json(doneManual(db, params.id));
@@ -202,6 +207,17 @@ export function createHandlers(db: MockDb, opts: HandlerOptions) {
       }
       const media = mediaFor(path);
       if (!media) throw new MockHttpError(404, "artifact_not_found", `No artifact at ${path}.`);
+      const res = await fetch(bypass(new URL(media, url.origin)));
+      return new HttpResponse(await res.arrayBuffer(), { headers: { "Content-Type": contentType(media), "Cache-Control": "max-age=3600" } });
+    })),
+    http.get(P("/api/files/*"), guard(async ({ request }) => {
+      const url = new URL(request.url);
+      const path = decodeURIComponent(url.pathname.replace(/^\/api\/files\//, ""));
+      if (!/^(library|assets\/locked|manual|data\/review)\//.test(path) || path.includes("..")) {
+        throw new MockHttpError(400, "unsafe_path", "Only library/, assets/locked/, manual/ and data/review/.");
+      }
+      const media = mediaFor(path);
+      if (!media) throw new MockHttpError(404, "file_not_found", `No file ${path}.`);
       const res = await fetch(bypass(new URL(media, url.origin)));
       return new HttpResponse(await res.arrayBuffer(), { headers: { "Content-Type": contentType(media), "Cache-Control": "max-age=3600" } });
     })),

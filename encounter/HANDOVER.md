@@ -58,3 +58,8 @@ Plan: `docs/plans/m1-frontend.md` (brand tokens sampled from the logo). Start at
 
 ## Next (no owner input needed)
 - At M5: confirm the ElevenLabs Voice Design endpoints against the live docs. At M6: check the composite and voice_convert pod setup scripts against their repos like talking_shot.
+
+## Image requests (2026-12-13, later)
+- One Manual task card per picture; references numbered with "Download all" (zip); any file names; the system crops Gemini's mark, checks Nithya's face, picks the best version; "Use this one" overrules and reinstalls the plate. Plates use global keys `plate:<outfit>:<plate_id>`; B-roll asks one card per shot.
+- New API: `POST /api/manual-tasks/{id}/pick`, `GET /api/manual-tasks/{id}/references.zip`, `GET /api/files/{path}`. GraphRuntime now creates every registered table on start (the Manual tasks table could be missing on a fresh API start).
+- Tests: 315 Python, 78 website; typecheck and build clean.
