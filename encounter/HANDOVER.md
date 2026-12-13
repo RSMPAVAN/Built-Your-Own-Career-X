@@ -63,3 +63,16 @@ Plan: `docs/plans/m1-frontend.md` (brand tokens sampled from the logo). Start at
 - One Manual task card per picture; references numbered with "Download all" (zip); any file names; the system crops Gemini's mark, checks Nithya's face, picks the best version; "Use this one" overrules and reinstalls the plate. Plates use global keys `plate:<outfit>:<plate_id>`; B-roll asks one card per shot.
 - New API: `POST /api/manual-tasks/{id}/pick`, `GET /api/manual-tasks/{id}/references.zip`, `GET /api/files/{path}`. GraphRuntime now creates every registered table on start (the Manual tasks table could be missing on a fresh API start).
 - Tests: 315 Python, 78 website; typecheck and build clean.
+
+## Session 2026-12-13 (evening): M5 started, G5 done
+- Pushed the image-requests work (4f8b0a8). `episodes/20261212-a-p-j-abdul-kalam/` is a stub test run, left untracked.
+- Voice Design moved to `POST /v1/text-to-voice/design` (live docs); client takes `model_id` + `options` (v3 reference audio, prompt_strength).
+- G5: round 1 rejected ("childish, too fast"); round 2 (mature, slow, polished English) → owner locked **d3**, voice ID `KI38n00DL4kJiNTYx0dh` (CONSTRAINTS.md, DECISIONS.md). Script: `scripts/m5_nithya_voice_candidates.py`; files in `data/review/voice_m5/`.
+- 3 English test lines: `data/review/voice_m5/test_lines/` (awaiting owner listen). ElevenLabs used ~980 credits today (39,022 left).
+- Note: Nithya speaks ~120 wpm, not the spec's 150 wpm assumption; the script stage's length target (~150 wpm × duration) will overshoot for her lines. Fix at the dialogue step (measure, then set a per-speaker wpm).
+- Claude cannot write `.env` or `assets/locked/` (deny rules): owner adds `NITHYA_VOICE_ID=KI38n00DL4kJiNTYx0dh` to `.env`.
+
+## Next (M5 remaining)
+1. 60 s two-speaker English dialogue (Nithya + a designed test guest) through `navura_core/voice/dialogue.py`.
+2. Archive-guest chain end to end on one public-domain recording (yt-dlp → Demucs → DeepFilterNet → VoiceFixer → AudioSR → Seed-VC on RunPod); M5 downloads approved; stop the pod after.
+3. Add an M5 section to CHECKLIST.md and prove it.
