@@ -74,5 +74,9 @@ Plan: `docs/plans/m1-frontend.md` (brand tokens sampled from the logo). Start at
 
 ## Next (M5 remaining)
 1. ~~60 s dialogue~~ done: `scripts/m5_dialogue_test.py` → `data/review/voice_m5/dialogue/dialogue.wav` (64.7 s, −16.6 LUFS, −1.0 dBTP, 13 lines, 2 overlaps); fictional test guest voice (station master), not a locked asset. Owner said the test lines are good. ElevenLabs left: 38,288.
-2. Archive-guest chain end to end on one public-domain recording (yt-dlp → Demucs → DeepFilterNet → VoiceFixer → AudioSR → Seed-VC on RunPod); M5 downloads approved; stop the pod after.
+2. Archive chain (`scripts/m5_archive_chain.py`, Gandhi 1931 "Spiritual Message", Commons public domain):
+   - **Mac half done**: Demucs → DeepFilterNet → VoiceFixer → 30 s `timbre_ref.wav` + 8 s ElevenLabs `clean_take.wav` in `data/review/voice_m5/archive/`. DeepFilterNet and VoiceFixer live in `.venv-tools/` (pins clash with `.venv`).
+   - **GPU half not run yet**: EU-RO-1 (the volume's data center) had no stock for any of 10 GPU types at 16:22 UTC. Retry: `python scripts/m5_archive_chain.py --phase gpu`. The first run installs Seed-VC + AudioSR onto the volume via the job shim (`setup_pod.sh`, idempotent).
+   - Fixed on the way: RunPod SDK 2.5 / REST v2 shapes; rsync installed on the pod; a submit failure after the pod starts now stops and bills the pod (one pod leaked ~5 min, stopped by hand, $0.074 logged).
+   - If EU-RO-1 stays empty: the owner may move the volume to another data center, or give the API key `catalog:read` so the bridge can see stock.
 3. Add an M5 section to CHECKLIST.md and prove it.
