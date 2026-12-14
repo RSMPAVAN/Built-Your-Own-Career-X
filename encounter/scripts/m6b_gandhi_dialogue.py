@@ -9,7 +9,12 @@ converted to his timbre with Seed-VC (RunPod) against the restored 1931 public-d
 Facts used: 1931 London visit for the Second Round Table Conference; he stayed at Kingsley Hall
 in Bow, East London; the RBI "Mahatma Gandhi series" banknotes since 1996.
 
-Out: data/review/gandhi_conv/{lines/, clean_voice.json, gpu_out/, conversation.wav, timings.json}
+v2 (2026-12-14, listener feedback "too professional for his natural tone"): his lines rewritten to
+his measured register (navura_core/voice/speech_profile.py on the 1931 transcript) and voiced at his
+pace: ElevenLabs speed + break tags from the profile, then fit_pace() toward his words per minute.
+Extra fact: he carried his spinning wheel and spun on the voyage (Commons photo, 1931).
+
+Out: data/review/gandhi_conv_v2/{lines/, gpu_out/, conversation.wav, timings.json} (v1 kept in gandhi_conv/)
 Run: python scripts/m6b_gandhi_dialogue.py
 """
 from __future__ import annotations
@@ -30,13 +35,17 @@ from navura_core.gpu_bridge import GpuBridge, load_job
 from navura_core.gpu_bridge.runpod_provider import RunPodProvider
 from navura_core.security import load_env
 from navura_core.voice.dialogue import Line, assemble_dialogue
+from navura_core.voice.speech_profile import (add_breaks, delivery, fit_pace, lint_line, load_profile,
+                                              measure_wpm, spoken_words)
 from verticals.encounter.stages.gpu import Item, build_job, estimate_usd
 
 ROOT = Path(__file__).resolve().parents[1]
-OUT = ROOT / "data/review/gandhi_conv"
+OUT = ROOT / "data/review/gandhi_conv_v2"
+V1 = ROOT / "data/review/gandhi_conv"           # clean voice designed in v1 is reused
+PROFILE = V1 / "speech_profile.json"            # built from the 1931 transcript
 REF = ROOT / "data/review/voice_m5/archive/timbre_ref.wav"
 REF_F0 = 134.0  # median voiced pitch of REF (YIN, 2026-12-13)
-JOB_ID = "gandhi-conv-voice"
+JOB_ID = "gandhi-conv-voice-v2"
 VOICE_GPUS = ["NVIDIA GeForce RTX 4090", "NVIDIA L4", "NVIDIA RTX A5000", "NVIDIA GeForce RTX 3090",
               "NVIDIA RTX A4500", "NVIDIA RTX 4000 Ada Generation", "NVIDIA A40", "NVIDIA L40S",
               "NVIDIA RTX A6000"]
@@ -49,13 +58,13 @@ CLEAN_DESC = (
 
 SCRIPT = [  # (id, speaker, text, gap_before)
     ("c01", "nithya", "Gandhiji, thank you for sitting with me. In 1931 you sailed to London for the Round Table Conference. What did you hope to bring back?", None),
-    ("c02", "guest", "I went with very little luggage... and a great deal of hope. I wanted England to understand that India asks only for what is already hers.", None),
+    ("c02", "guest", "I carried very little with me. A few clothes... my spinning wheel... and much hope. I went to tell England, in all humility, that India seeks nothing that is not already her own.", None),
     ("c03", "nithya", "And yet you didn't stay in a hotel. You stayed in the East End, at Kingsley Hall.", None),
-    ("c04", "guest", "Yes. The poor of London are my people too. Every morning I walked through those streets, and the children walked with me. I learned more there than in any conference room.", None),
+    ("c04", "guest", "The poor of London are my people also. So I lived amongst them. Every morning I walked in those streets, and the children walked with me. I confess, I learnt more from them than from the conference.", None),
     ("c05", "nithya", "Today, almost a hundred years later, your face is on every Indian banknote.", None),
-    ("c06", "guest", "On money? Hmm... I hope people remember that I owned very little of it.", -0.1),
+    ("c06", "guest", "On money? Hmm... Then I do hope people will also remember that I kept very little of it.", -0.1),
     ("c07", "nithya", "What would you say to a young person listening tonight?", None),
-    ("c08", "guest", "Begin with yourself. Be truthful in small things... and the big things will follow. That is all I have ever tried to do.", None),
+    ("c08", "guest", "Begin with yourself. Be truthful in small things, in your daily affairs. The larger things will follow. I have no other method. I have only tried it in my own life... and I have often failed.", None),
     ("c09", "nithya", "Thank you, Gandhiji.", None),
 ]
 
@@ -84,7 +93,7 @@ def median_f0(path: Path) -> float:
 
 
 def clean_voice(cl: ElevenLabsClient) -> dict:
-    f = OUT / "clean_voice.json"
+    f = V1 / "clean_voice.json"
     if f.exists():
         return json.loads(f.read_text())
     text = " ".join(t for _, s, t, _ in SCRIPT if s == "guest")[:1000]
@@ -116,11 +125,27 @@ def main() -> None:
     print("clean voice:", clean)
 
     voices = {"nithya": env["NITHYA_VOICE_ID"], "guest": clean["voice_id"]}
+    prof = load_profile(PROFILE)
+    clean_wpm = clean.get("wpm_at_1x", 165.0)  # v1 clean takes measured 151-218 wpm (median ~165)
+    deliv = delivery(prof, clean_wpm)
+    print("delivery:", deliv)
+    for lid, spk, text, _ in SCRIPT:
+        if spk == "guest":
+            issues = lint_line(text, prof)
+            if issues:
+                raise SystemExit(f"{lid} does not match his speech profile: {issues}")
     wavs: dict[str, Path] = {}
     for lid, spk, text, _ in SCRIPT:
         mp3, wav = lines_dir / f"{lid}_{spk}.mp3", lines_dir / f"{lid}_{spk}.wav"
+        v1_mp3 = V1 / "lines" / f"{lid}_{spk}.mp3"
+        if spk == "nithya" and not mp3.exists() and v1_mp3.exists():
+            mp3.write_bytes(v1_mp3.read_bytes())  # Nithya's lines are unchanged: no new charge
         if not mp3.exists():
-            cl.tts(voices[spk], text, mp3, correlation_id=f"gandhi-{lid}")
+            if spk == "guest":
+                cl.tts(voices[spk], add_breaks(text, deliv), mp3, correlation_id=f"gandhi2-{lid}",
+                       voice_settings={"speed": deliv["speed"]})
+            else:
+                cl.tts(voices[spk], text, mp3, correlation_id=f"gandhi2-{lid}")
         if not wav.exists():
             ff("-i", str(mp3), "-ac", "1", "-ar", "44100", str(wav))
         wavs[lid] = wav
@@ -142,8 +167,12 @@ def main() -> None:
         print("gpu:", res.gpu_seconds, "s", res.usd, "$")
 
     lines = []
-    for lid, spk, _, gap in SCRIPT:
-        src = conv_dir / f"{lid}.wav" if spk == "guest" else wavs[lid]
+    for lid, spk, text, gap in SCRIPT:
+        src = wavs[lid]
+        if spk == "guest":
+            src = conv_dir / f"{lid}_paced.wav"
+            f = fit_pace(conv_dir / f"{lid}.wav", src, words=spoken_words(text), target_wpm=prof.wpm)
+            print(lid, "tempo", f, "->", round(measure_wpm(src, spoken_words(text))), "wpm (target", prof.wpm, ")")
         lines.append(Line(id=lid, speaker=spk, wav=src, gap_before=gap))
     path, tims = assemble_dialogue(lines, OUT)
     final = OUT / "conversation.wav"

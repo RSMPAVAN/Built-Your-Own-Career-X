@@ -75,6 +75,18 @@ def variety(script: Script, episodes_dir: Path, episode_id: str) -> list[str]:
     return out
 
 
-def script_qa(script: Script, factsheet: Factsheet, brief: Brief, episodes_dir: Path, episode_id: str) -> list[str]:
+def guest_speech(script: Script, profile) -> list[str]:
+    """Archive guest: each guest line against their measured speech profile (register, contractions,
+    modern words, sentence length). `profile` None (no recordings) -> nothing to check."""
+    if profile is None:
+        return []
+    from navura_core.voice.speech_profile import lint_line  # noqa: PLC0415
+    return [f"{ln.id} guest style: {issue}" for ln in script.lines if ln.speaker == "guest"
+            for issue in lint_line(ln.text, profile)]
+
+
+def script_qa(script: Script, factsheet: Factsheet, brief: Brief, episodes_dir: Path, episode_id: str,
+              profile=None) -> list[str]:
     return (fact_trace(script, factsheet, brief) + must_rules(script, brief) + hook_first_15s(script)
-            + sensitive_topics(script) + variety(script, episodes_dir, episode_id))
+            + sensitive_topics(script) + variety(script, episodes_dir, episode_id)
+            + guest_speech(script, profile))

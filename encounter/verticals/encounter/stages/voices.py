@@ -27,12 +27,15 @@ from pathlib import Path
 
 from navura_core.contract import GateOption
 from navura_core.voice.dialogue import assemble_dialogue
+from navura_core.voice.speech_profile import add_breaks, delivery, fit_pace, spoken_words
 from verticals.encounter import schemas as s
 from verticals.encounter.stages import gpu
+from verticals.encounter.stages.speech import PROFILE, ensure_speech_profile
 from verticals.encounter.stages.common import (AUDIO_EXT, deps, edir, options_key, prereq, read_json,
                                                write_gate_options, write_json)
 
 MODEL = "eleven_multilingual_v2"
+CLEAN_WPM = 165.0  # designed clean voices at speed 1.0, pauses included (measured 2026-12-14: 151-218, median ~165)
 
 
 def _sha(*parts: str) -> str:
@@ -115,14 +118,18 @@ def guest_voice(n, state, script: s.Script, brief) -> dict:
     return v
 
 
-def tts_line(n, state, voice_id: str, line: s.ScriptLine, out_dir: Path) -> Path:
+def tts_line(n, state, voice_id: str, line: s.ScriptLine, out_dir: Path, deliv: dict | None = None) -> Path:
+    """One line -> mp3 (cached on voice, model, text and delivery). `deliv` (archive guests): the
+    speech profile's ElevenLabs speed + break tags, so the clean take already has their pace."""
     out = out_dir / f"{line.id}.mp3"
     side = out_dir / f"{line.id}.json"
-    key = _sha(voice_id, MODEL, line.text)
+    text = add_breaks(line.text, deliv) if deliv else line.text
+    key = _sha(voice_id, MODEL, text, json.dumps(deliv or {}, sort_keys=True))
     if out.exists() and (read_json(side, {}) or {}).get("key") == key:
         return out  # cached: no second charge
-    deps(n.rt).eleven.tts(voice_id, line.text, out, episode_id=state.episode_id, model_id=MODEL)
-    write_json(side, {"key": key, "voice_id": voice_id, "model": MODEL, "chars": len(line.text)})
+    deps(n.rt).eleven.tts(voice_id, text, out, episode_id=state.episode_id, model_id=MODEL,
+                          voice_settings={"speed": deliv["speed"]} if deliv else None)
+    write_json(side, {"key": key, "voice_id": voice_id, "model": MODEL, "chars": len(text), "delivery": deliv})
     return out
 
 
@@ -140,11 +147,15 @@ def run(n, state: s.EpisodeState) -> dict:
     if archive and has_guest:
         gpu.check_gpu(n, state, "voices")
     v = guest_voice(n, state, script, brief) if has_guest else {"guest_voice_id": None}
+    # archive guest: speak and pace the lines the way they really spoke (speech profile)
+    prof = ensure_speech_profile(ed, str(brief.guest_name.value or "guest")) if archive and has_guest else None
+    deliv = delivery(prof, CLEAN_WPM) if prof else None
     lines_dir = ed / "audio" / "lines"
     files: dict[str, Path] = {}
     for ln in script.lines:
-        vid = env["NITHYA_VOICE_ID"] if ln.speaker == "anchor" else v["guest_voice_id"]
-        files[ln.id] = tts_line(n, state, vid, ln, lines_dir)
+        guest = ln.speaker != "anchor"
+        vid = env["NITHYA_VOICE_ID"] if not guest else v["guest_voice_id"]
+        files[ln.id] = tts_line(n, state, vid, ln, lines_dir, deliv if guest else None)
     converted = False
     if archive and has_guest:  # generate clean, then convert to the guest's timbre (Seed-VC on the GPU)
         ref = archive[0]
@@ -160,9 +171,14 @@ def run(n, state: s.EpisodeState) -> dict:
                              "check the GPU job log on the System page; or pick the Voice Design voice at G5 "
                              "(§22 fallback) by redoing voices with the note 'no archive'")
         outs = gpu.outputs(root, job, dest)
+        text = {ln.id: ln.text for ln in script.lines}
         for it in items:
             if it.out_name in outs:
                 files[it.shot_id] = outs[it.out_name]
+                if prof:  # nudge toward their measured pace (at most ±12 %, pitch kept)
+                    paced = outs[it.out_name].with_name(f"{it.shot_id}_paced.wav")
+                    fit_pace(outs[it.out_name], paced, words=spoken_words(text[it.shot_id]), target_wpm=prof.wpm)
+                    files[it.shot_id] = paced
         converted = True
     with n.step(state, "voices") as ev:
         audio_dir = ed / "audio"
@@ -173,6 +189,7 @@ def run(n, state: s.EpisodeState) -> dict:
                  "guest_voice_chosen": v.get("chosen"), "description": v.get("description"),
                  "previews": v.get("previews", {}), "archive_reference": str(archive[0].relative_to(root)) if archive else None,
                  "converted": converted, "model": MODEL, "stub": False,
+                 "speech_profile": PROFILE if prof else None, "delivery": deliv,
                  "lines": {k: str(p.relative_to(root)) for k, p in files.items()}}
         vrel = n.write(ev, n.epath(state, "guest/voice/voice.json"), {**(read_json(ed / "guest/voice/voice.json", {}) or {}),
                                                                       **voice}, "script-editor")

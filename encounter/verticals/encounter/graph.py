@@ -31,7 +31,9 @@ from verticals.encounter import checks
 from verticals.encounter import schemas as s
 from verticals.encounter import stages as real_stages
 from verticals.encounter.stages import mode as stage_mode
-from verticals.encounter.stages.common import deps, options_key
+from verticals.encounter.stages.common import deps, edir, options_key
+from verticals.encounter.stages.speech import ensure_speech_profile
+from navura_core.voice.speech_profile import style_card
 from verticals.encounter.company import (COUNCIL_ADVISORS, COUNCIL_CHAIRMAN, COUNCIL_GATES, GATE_ARTIFACT,
                                          GATE_PICKER, GATE_REDO, REVIEW_TABLE, ReviewRule)
 
@@ -180,11 +182,16 @@ class Nodes:
 
     def script(self, state: s.EpisodeState) -> dict:
         brief, fs = self.brief(state), s.Factsheet.model_validate(self.load(state, "factsheet"))
-        out = self.ask(state, "script", "script", "head-writer", s.Script,
-                       "Write the script (~150 wpm x duration, blueprint §8 stage 5, the episode's format); "
-                       "every factual line cites fact_ids.",
-                       {"slices_path": state.artifacts["slices"], "factsheet_path": state.artifacts["factsheet"],
-                        "format": state.format, "duration_min": brief.duration_min.value},
+        prof = ensure_speech_profile(edir(self.rt, state.episode_id), str(brief.guest_name.value or "guest"))
+        inputs = {"slices_path": state.artifacts["slices"], "factsheet_path": state.artifacts["factsheet"],
+                  "format": state.format, "duration_min": brief.duration_min.value}
+        how = ("Write the script (~150 wpm x duration, blueprint §8 stage 5, the episode's format); "
+               "every factual line cites fact_ids.")
+        if prof:  # archive guest: write in their real register (measured from their recording)
+            inputs["guest_style_card"] = style_card(prof)
+            how += (" The guest's lines follow guest_style_card: their real words, pace and register, "
+                    f"about {prof.wpm:.0f} wpm for their lines.")
+        out = self.ask(state, "script", "script", "head-writer", s.Script, how, inputs,
                        validate=lambda sc: checks.fact_trace(sc, fs, brief))
         with self.step(state, "script") as ev:
             rel = self.write(ev, self.epath(state, "script.json"), out, "script_qa", "Script")
@@ -194,13 +201,15 @@ class Nodes:
     def script_qa(self, state: s.EpisodeState) -> dict:
         brief, fs = self.brief(state), s.Factsheet.model_validate(self.load(state, "factsheet"))
         eps = self.rt.root / "episodes"
+        prof = ensure_speech_profile(edir(self.rt, state.episode_id), str(brief.guest_name.value or "guest"))
         findings = checks.script_qa(s.Script.model_validate(self.load(state, "script")), fs, brief, eps,
-                                    state.episode_id)
+                                    state.episode_id, profile=prof)
         out = self.ask(state, "script_qa", "script_qa", "head-writer", s.ScriptQAOutput,
                        "Fix every automated finding (fact trace, must_include/avoid, hook, sensitive topics, "
-                       "variety) and return the fixed script.",
-                       {"script_path": state.artifacts["script"], "findings": findings})
-        remaining = checks.script_qa(out.script, fs, brief, eps, state.episode_id)
+                       "variety, guest speech style) and return the fixed script.",
+                       {"script_path": state.artifacts["script"], "findings": findings,
+                        **({"guest_style_card": style_card(prof)} if prof else {})})
+        remaining = checks.script_qa(out.script, fs, brief, eps, state.episode_id, profile=prof)
         with self.step(state, "script_qa") as ev:
             rel = self.write(ev, self.epath(state, "script.json"), out.script, "script-editor", "Script")
             rep = self.write(ev, self.epath(state, "script_qa.json"),
