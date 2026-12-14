@@ -36,3 +36,4 @@ One line per milestone or plugin commit: `<date> <hash> <message>`.
 2026-12-13 4f8b0a8 feat: image requests (Manual card per picture, system pick, overrule)
 2026-12-13 307ab74 feat(m5): voices milestone done
 - 17f96de feat(voice): guest speech profile from the archive recording (style card, lint, delivery, pace fit)
+- 52b27f9 feat(consent): living guests need a verified approval email
