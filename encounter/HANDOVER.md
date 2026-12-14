@@ -99,3 +99,8 @@ Owner is changing the podcast room and wants close-up plates. Hold all video wor
 - Files: navura_core/consent.py, verticals/encounter/stages/consent.py, contract ConsentStatus/ConsentCheck, ManualTask kind "consent", consent card on the Manual tasks page. Tests: tests/backend/test_consent.py, plus test_living_guest_needs_approval_email. Backend 331 passed, frontend 80 passed.
 - Old episodes get a guest_status Claude task the first time they reach voices or guest_look (the guard is lazy).
 - Hold for images still applies.
+
+## 2026-12-15: fictional actor tests (owner: "good")
+- English: data/review/fictional_actor/conversation.wav (74 s). Telugu: data/review/fictional_actor_te/conversation.wav (91 s, eleven_v4). Both use the designed voice of a fictional actor (Arjun Varma, film "Kondapalli").
+- Open: the voices stage MODEL is eleven_multilingual_v2, which has no Telugu. Telugu episodes need a language → model switch (v4: no speed, no SSML breaks). Not done yet.
+- HOLD: waiting for the owner's room and close-up images. Nothing is running; pods are stopped.
