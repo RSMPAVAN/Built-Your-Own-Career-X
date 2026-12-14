@@ -87,3 +87,8 @@ Owner is changing the podcast room and wants close-up plates. Hold all video wor
 - Open Manual task `guest:gandhi-1931:A2_guest_medium` uses the OLD guest plate: cancel or re-ask with the new plate.
 - `enc web` was started on 127.0.0.1:8787 (background); fine to leave or stop.
 - RunPod balance was ~$24 after the owner's $15 top-up; volume 200 GB = $14/month.
+
+## 2026-12-14 late: guest speech profile (audio only; the room/video hold still applies)
+- New: navura_core/voice/speech_profile.py and verticals/encounter/stages/speech.py. Wired into graph script/script_qa, checks.guest_speech, and voices (delivery + fit_pace). Tests in tests/media/test_speech_profile.py; full suite 325 passed. Pushed 17f96de.
+- Gandhi v2 audio: data/review/gandhi_conv_v2/conversation.wav (90 s; GPU $0.23). Waiting on the owner's verdict. If approved, the 1-min video plan needs the script trimmed to ~60 s at the slower pace.
+- All pods stopped (EXITED). The room redesign hold continues for video work.

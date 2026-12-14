@@ -66,3 +66,6 @@ Non-gate decisions (dependencies, architecture) use `<date> DECISION <topic> rea
 2026-12-13 DECISION m6-plate reason="Owner: skip the close-up plate for now; the M6 talking-shot test runs from the approved A1_wide plate (spec named A3 close)"
 2026-12-13 DECISION runpod-volume-200gb reason="Owner: grow encounter-weights 50 -> 200 GB ($0.07/GB/month = $14/month) so InfiniteTalk + Wan2.1-I2V-14B (~110 GB with venvs) and later Qwen-Image-Edit fit; resized via PATCH /v2/network-volumes"
 2026-12-14 OWNER-TEST gandhi-conversation user=approve reason="Owner: conversation audio is amazing (60.2 s, Nithya + Gandhi via archive chain). Next: 1-minute video with this audio"
+
+## 2026-12-14 · guest-speech-profile
+Owner feedback on Gandhi conversation v1: the voice is right, but the wording was "professional over natural"; it did not match his own tone. Fix: measure the guest's real speech from the archive recording (pace, pauses, sentence length, contractions, formal markers, signature phrases). Feed it to script/script_qa as a style card and lint, and to voices as TTS speed, pause breaks and a pace fit (±12 %). Gandhi profile: 116 wpm, 12.8 pauses/100 words, no contractions. Conversation v2 (data/review/gandhi_conv_v2/conversation.wav): 90 s, −16.8 LUFS, guest lines at 116–123 wpm (v1 was 151–218). Waiting on the owner's listen. Code: 17f96de.
