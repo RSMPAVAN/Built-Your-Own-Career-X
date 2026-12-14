@@ -92,3 +92,4 @@ Owner is changing the podcast room and wants close-up plates. Hold all video wor
 - New: navura_core/voice/speech_profile.py and verticals/encounter/stages/speech.py. Wired into graph script/script_qa, checks.guest_speech, and voices (delivery + fit_pace). Tests in tests/media/test_speech_profile.py; full suite 325 passed. Pushed 17f96de.
 - Gandhi v2 audio: data/review/gandhi_conv_v2/conversation.wav (90 s; GPU $0.23). Waiting on the owner's verdict. If approved, the 1-min video plan needs the script trimmed to ~60 s at the slower pace.
 - All pods stopped (EXITED). The room redesign hold continues for video work.
+- Owner on v2 (2026-12-14): "good for now". Owner is collecting more opinions. HOLD everything until the owner sends the new room/close-up images; nothing is running.
