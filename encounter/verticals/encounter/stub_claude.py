@@ -54,6 +54,10 @@ def answer(task: ClaudeTask, root: Path, *, gate_picks: dict[str, str] | None = 
         return {"shots": shots}
     if k == "resolve_guest":  # real mode only: the default is the hint
         return dict(inp["default"])
+    if k == "guest_status":  # stub guests are historical unless a test says otherwise
+        return {"living": False, "born": "1900", "died": "1980", "source_url": "https://en.wikipedia.org/wiki/Stub"}
+    if k == "consent_review":
+        return {"approved": True, "granted_by": "the guest", "scope": inp["email"]["scope"]}
     if k == "voice_brief":
         return {"description": f"Warm, unhurried voice of {inp.get('guest_name') or 'the guest'} in middle age, "
                                "clear Indian English, thoughtful pace", "age": "50s", "accent": "Indian English",

@@ -58,6 +58,24 @@ class GuestPlan(BaseModel):
     note: str = ""
 
 
+class GuestStatus(BaseModel):
+    """Is the guest a living person? (consent rule 2026-12-15). Unsure means living."""
+    living: bool
+    born: str = ""
+    died: str = ""  # empty when living
+    source_url: str = ""
+    note: str = ""
+
+
+class ConsentVerdict(BaseModel):
+    """Claude's reading of a living guest's approval email, after the hard checks passed."""
+    approved: bool
+    granted_by: str  # "the guest" | "representative: <name>, <role>" | "unknown"
+    scope: list[Literal["voice", "likeness"]] = Field(default_factory=list)
+    conditions: list[str] = Field(default_factory=list)
+    reasons: list[str] = Field(default_factory=list)
+
+
 # ---- slices (§8 stage 4) ------------------------------------------------------
 
 class SliceScores(BaseModel):

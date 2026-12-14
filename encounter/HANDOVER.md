@@ -93,3 +93,9 @@ Owner is changing the podcast room and wants close-up plates. Hold all video wor
 - Gandhi v2 audio: data/review/gandhi_conv_v2/conversation.wav (90 s; GPU $0.23). Waiting on the owner's verdict. If approved, the 1-min video plan needs the script trimmed to ~60 s at the slower pace.
 - All pods stopped (EXITED). The room redesign hold continues for video work.
 - Owner on v2 (2026-12-14): "good for now". Owner is collecting more opinions. HOLD everything until the owner sends the new room/close-up images; nothing is running.
+
+## 2026-12-15: living-guest consent gate
+- Owner asked for Mahesh Babu audio (a living actor). Declined: no clone of a living person without their approval. Built the consent gate the owner described instead. It is the only route to a living guest.
+- Files: navura_core/consent.py, verticals/encounter/stages/consent.py, contract ConsentStatus/ConsentCheck, ManualTask kind "consent", consent card on the Manual tasks page. Tests: tests/backend/test_consent.py, plus test_living_guest_needs_approval_email. Backend 331 passed, frontend 80 passed.
+- Old episodes get a guest_status Claude task the first time they reach voices or guest_look (the guard is lazy).
+- Hold for images still applies.

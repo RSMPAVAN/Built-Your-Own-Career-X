@@ -26,11 +26,12 @@ from navura_core.contract import ManualTask
 from navura_core.db import register_schema
 from navura_core.events import EventLog, now_iso
 
-ALLOWED_SUFFIXES = {".png", ".jpg", ".jpeg", ".webp", ".wav", ".mp3", ".mp4", ".json", ".txt"}
+ALLOWED_SUFFIXES = {".png", ".jpg", ".jpeg", ".webp", ".wav", ".mp3", ".mp4", ".json", ".txt", ".eml"}
 IMAGE_SUFFIXES = {".png", ".jpg", ".jpeg", ".webp"}
 # columns added after M2 (ALTER TABLE on old databases)
 EXTRA_COLUMNS = {"slot": "TEXT", "face_refs": "TEXT NOT NULL DEFAULT '[]'", "checks": "TEXT NOT NULL DEFAULT '{}'",
-                 "picked": "TEXT", "pick_reason": "TEXT", "picked_by": "TEXT", "expect_16x9": "INTEGER NOT NULL DEFAULT 1"}
+                 "picked": "TEXT", "pick_reason": "TEXT", "picked_by": "TEXT", "expect_16x9": "INTEGER NOT NULL DEFAULT 1",
+                 "consent": "TEXT"}
 # key prefix -> callable(ManualTasks, ManualTask) run after every pick (system or owner)
 PICK_HOOKS: dict[str, Callable] = {}
 
@@ -60,6 +61,7 @@ def _row(r: sqlite3.Row) -> ManualTask:
     d["reference_paths"] = json.loads(d["reference_paths"])
     d["uploads"] = json.loads(d["uploads"])
     d["checks"] = json.loads(d.get("checks") or "{}")
+    d["consent"] = json.loads(d["consent"]) if d.get("consent") else None
     return ManualTask(**d)
 
 
@@ -219,6 +221,17 @@ class ManualTasks:
         self.conn.execute("UPDATE manual_tasks SET status='cancelled' WHERE id=?", (task_id,))
         self.log.emit("manual.cancelled", actor="user", episode_id=task.episode_id, stage=task.stage,
                       summary=f"Cancelled: {task.title} ({reason})", payload={"manual_task_id": task_id, "reason": reason})
+        return self.get(task_id)
+
+    def set_consent(self, task_id: str, consent: dict, *, reopen: bool = False) -> ManualTask:
+        """Store the consent card's verdict; `reopen` puts a rejected task back to requested so the
+        owner can upload a better email (the episode waits on it again)."""
+        task = self.get(task_id)
+        self.conn.execute("UPDATE manual_tasks SET consent=?" + (", status='requested'" if reopen else "") + " WHERE id=?",
+                          (json.dumps(consent), task_id))
+        if reopen:
+            self.log.emit("manual.requested", actor="system", episode_id=task.episode_id, stage=task.stage,
+                          summary=f"Upload again: {task.title}", payload={"manual_task_id": task_id, "kind": task.kind})
         return self.get(task_id)
 
     def approve(self, task_id: str) -> ManualTask:

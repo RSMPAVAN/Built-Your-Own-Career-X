@@ -25,6 +25,7 @@ import numpy as np
 from navura_core.contract import GateOption
 from verticals.encounter import schemas as s
 from verticals.encounter.stages import faces as F
+from verticals.encounter.stages.consent import ensure_consent
 from verticals.encounter.stages.common import (IMAGE_EXT, copy_into, edir, options_key, prereq,
                                                wait_manual_approved, write_gate_options)
 
@@ -127,6 +128,7 @@ def gather(n, state: s.EpisodeState, name: str, uploads: list[str]) -> list[str]
 
 
 def run(n, state: s.EpisodeState) -> dict:
+    ensure_consent(n, state, "likeness")  # a living guest's likeness needs their approval (2026-12-15)
     brief = n.brief(state)
     name = brief.guest_name.value
     gt = brief.guest_type.value or "human"

@@ -4,6 +4,7 @@ work goes through the scheduler's job queue, ElevenLabs is a MockTransport, noth
 from __future__ import annotations
 
 import json
+from pathlib import Path
 
 from navura_core.media import ff
 
@@ -83,3 +84,49 @@ def test_real_episode_end_to_end(world, tmp_path):
     rel = json.loads((ed / "release.json").read_text())
     assert rel["manual"] is True and rel["checklist"]["labels"] is None  # no ticked boxes nobody checked
     assert not rt.log.list(episode_id=EID, type="stage.failed")
+
+
+def test_living_guest_needs_approval_email(world, tmp_path):
+    """Owner rule 2026-12-15: a living guest stops at resolve_guest until the approval email passes."""
+    from datetime import datetime, timezone
+    from email.message import EmailMessage
+    from email.utils import format_datetime
+
+    def mail(name: str, body: str) -> Path:
+        m = EmailMessage()
+        m["Authentication-Results"] = "mx.google.com; dkim=pass header.i=@testguest.org"
+        m["From"], m["Subject"] = "Test Guest <me@testguest.org>", "The Encounter"
+        m["Date"] = format_datetime(datetime.now(timezone.utc))
+        m.set_content(body)
+        p = tmp_path / name
+        p.write_bytes(bytes(m))
+        return p
+
+    rt, _, gpu = world()
+    eid = "20261215-living-guest"
+    rt.create_episode(eid, make_brief("Test Guest", duration_min=3, num_shorts=2))
+    drv = Driver(rt, gpu, answers={"guest_status": lambda t: {"living": True, "born": "1975"}})
+    consent = lambda st: (st["interrupt"] or {}).get("manual_task_id") and \
+        rt.manual.get(st["interrupt"]["manual_task_id"]).kind == "consent"
+    st = drv.drive(eid, until=consent)
+    tid = st["interrupt"]["manual_task_id"]
+    assert rt.status(eid)["stage"] in ("intake", "resolve_guest")
+    # a screenshot is refused; the card says why and asks again; nothing moves on
+    shot = tmp_path / "shot.png"
+    shot.write_bytes(b"\x89PNG")
+    rt.upload_manual(tid, [shot])
+    mt = rt.manual.get(tid)
+    assert mt.status == "requested" and mt.consent.status == "rejected" and "not an .eml" in mt.consent.reasons[0]
+    blocked = [e for e in rt.log.list(episode_id=eid, type="stage.progress") if e.payload.get("blocked") == "consent"]
+    assert blocked and "deepfake" in blocked[-1].summary
+    # voice only: still refused (likeness missing)
+    rt.upload_manual(tid, [mail("voice.eml", "I, Test Guest, approve AI-generated use of my voice.")])
+    assert rt.manual.get(tid).consent.reasons == ["does not cover the face / likeness"]
+    # a full approval passes the checks and the review; the episode goes on to G1
+    rt.upload_manual(tid, [mail("ok.eml", "I, Test Guest, approve AI-generated use of my voice and likeness "
+                                          "for The Encounter podcast.")])
+    st = drv.drive(eid, until=lambda st: (st["interrupt"] or {}).get("gate_id") == "g1_brief")
+    mt = rt.manual.get(tid)
+    assert mt.status == "approved" and mt.consent.status == "approved" and mt.consent.scope == ["voice", "likeness"]
+    rec = json.loads((rt.root / "episodes" / eid / "guest/consent.json").read_text())
+    assert rec["status"] == "approved" and rec["file"] == "ok.eml"

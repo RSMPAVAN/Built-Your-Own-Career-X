@@ -4,7 +4,7 @@
 import { describe, expect, it } from "vitest";
 import spec from "./openapi.snapshot.json";
 import type {
-  ApiErrorBody, BriefField, ClaudeTask, Episode, Event, Gate, GateDecide, GateOption, GatePick, GateRound, GateWhy,
+  ApiErrorBody, BriefField, ClaudeTask, ConsentCheck, ConsentStatus, Episode, Event, Gate, GateDecide, GateOption, GatePick, GateRound, GateWhy,
   Health, HealthCheck, ImageCheck, ManualPick, ManualTask, Pod, Slot, StageStatus, Transcript,
 } from "./types";
 
@@ -23,7 +23,9 @@ const MODELS: Record<string, string[]> = {
   GateWhy: k<GateWhy>({ text: true }),
   GateDecide: k<GateDecide>({ final: true, note: true }),
   ClaudeTask: k<ClaudeTask>({ id: true, episode_id: true, stage: true, kind: true, agent: true, status: true, instructions: true, input: true, output: true, created_at: true, claimed_at: true, completed_at: true }),
-  ManualTask: k<ManualTask>({ id: true, episode_id: true, stage: true, kind: true, title: true, prompt: true, reference_paths: true, status: true, uploads: true, created_at: true, slot: true, checks: true, picked: true, pick_reason: true, picked_by: true }),
+  ManualTask: k<ManualTask>({ id: true, episode_id: true, stage: true, kind: true, title: true, prompt: true, reference_paths: true, status: true, uploads: true, created_at: true, slot: true, checks: true, picked: true, pick_reason: true, picked_by: true, consent: true }),
+  ConsentCheck: k<ConsentCheck>({ name: true, ok: true, detail: true, hard: true }),
+  ConsentStatus: k<ConsentStatus>({ status: true, file: true, sender: true, date: true, scope: true, checks: true, reasons: true, review: true }),
   ImageCheck: k<ImageCheck>({ width: true, height: true, out_width: true, out_height: true, marks: true, mark_removed: true, face_distance: true, face_ok: true, notes: true }),
   ManualPick: k<ManualPick>({ path: true }),
   HealthCheck: k<HealthCheck>({ name: true, status: true, detail: true }),

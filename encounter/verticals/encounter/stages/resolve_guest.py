@@ -11,6 +11,7 @@ from __future__ import annotations
 from navura_core.contract import GateOption
 from verticals.encounter import schemas as s
 from verticals.encounter.stages.common import options_key, write_gate_options
+from verticals.encounter.stages.consent import ensure_consent
 
 EMBODIMENT = {
     "human": "the person, seated as guest",
@@ -42,5 +43,6 @@ def run(n, state: s.EpisodeState) -> dict:
                            artifact_paths=[state.brief_path, rel])]
         o = write_gate_options(n, ev, state, "g1_brief", opts)
         ev.summary = f"Guest resolved as {plan.guest_type}: {plan.embodiment}"
+    ensure_consent(n, state)  # living guest: stop here until their approval email passes (2026-12-15)
     return {"stage": "resolve_guest",
             "artifacts": {**state.artifacts, "guest_plan": rel, options_key("g1_brief"): o}}

@@ -30,6 +30,7 @@ from navura_core.voice.dialogue import assemble_dialogue
 from navura_core.voice.speech_profile import add_breaks, delivery, fit_pace, spoken_words
 from verticals.encounter import schemas as s
 from verticals.encounter.stages import gpu
+from verticals.encounter.stages.consent import ensure_consent
 from verticals.encounter.stages.speech import PROFILE, ensure_speech_profile
 from verticals.encounter.stages.common import (AUDIO_EXT, deps, edir, options_key, prereq, read_json,
                                                write_gate_options, write_json)
@@ -134,6 +135,7 @@ def tts_line(n, state, voice_id: str, line: s.ScriptLine, out_dir: Path, deliv: 
 
 
 def run(n, state: s.EpisodeState) -> dict:
+    ensure_consent(n, state, "voice")  # a living guest's voice needs their approval (2026-12-15)
     script = s.Script.model_validate(n.load(state, "script"))
     brief = n.brief(state)
     chars = sum(len(ln.text) for ln in script.lines)

@@ -437,6 +437,94 @@
         "title": "ClaudeTaskComplete",
         "type": "object"
       },
+      "ConsentCheck": {
+        "properties": {
+          "detail": {
+            "title": "Detail",
+            "type": "string"
+          },
+          "hard": {
+            "default": true,
+            "title": "Hard",
+            "type": "boolean"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "ok": {
+            "title": "Ok",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "name",
+          "ok",
+          "detail"
+        ],
+        "title": "ConsentCheck",
+        "type": "object"
+      },
+      "ConsentStatus": {
+        "description": "Approval of a living guest (owner rule 2026-12-15): the uploaded email, its checks, the verdict.",
+        "properties": {
+          "checks": {
+            "items": {
+              "$ref": "#/components/schemas/ConsentCheck"
+            },
+            "title": "Checks",
+            "type": "array"
+          },
+          "date": {
+            "default": "",
+            "title": "Date",
+            "type": "string"
+          },
+          "file": {
+            "title": "File",
+            "type": "string"
+          },
+          "reasons": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Reasons",
+            "type": "array"
+          },
+          "review": {
+            "default": "",
+            "title": "Review",
+            "type": "string"
+          },
+          "scope": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Scope",
+            "type": "array"
+          },
+          "sender": {
+            "default": "",
+            "title": "Sender",
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "approved",
+              "rejected",
+              "reviewing"
+            ],
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "status",
+          "file"
+        ],
+        "title": "ConsentStatus",
+        "type": "object"
+      },
       "Episode": {
         "properties": {
           "brief": {
@@ -1193,6 +1281,16 @@
             "title": "Checks",
             "type": "object"
           },
+          "consent": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ConsentStatus"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "created_at": {
             "title": "Created At",
             "type": "string"
@@ -1215,6 +1313,7 @@
           "kind": {
             "enum": [
               "nano_banana",
+              "consent",
               "other"
             ],
             "title": "Kind",

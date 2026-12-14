@@ -242,11 +242,30 @@ class ImageCheck(BaseModel):
     notes: list[str] = Field(default_factory=list)
 
 
+class ConsentCheck(BaseModel):
+    name: str
+    ok: bool
+    detail: str
+    hard: bool = True  # a failed hard check stops the episode; a soft one is a note for the review
+
+
+class ConsentStatus(BaseModel):
+    """Approval of a living guest (owner rule 2026-12-15): the uploaded email, its checks, the verdict."""
+    status: Literal["approved", "rejected", "reviewing"]
+    file: str
+    sender: str = ""
+    date: str = ""
+    scope: list[str] = Field(default_factory=list)  # voice | likeness
+    checks: list[ConsentCheck] = Field(default_factory=list)
+    reasons: list[str] = Field(default_factory=list)  # why it was rejected
+    review: str = ""  # Claude's reading of the email (who granted it, conditions)
+
+
 class ManualTask(BaseModel):
     id: str
     episode_id: str | None = None
     stage: str | None = None
-    kind: Literal["nano_banana", "other"]
+    kind: Literal["nano_banana", "consent", "other"]
     title: str
     prompt: str
     reference_paths: list[str] = Field(default_factory=list)
@@ -258,6 +277,7 @@ class ManualTask(BaseModel):
     picked: str | None = None  # the upload in use; the system picks, the owner may overrule
     pick_reason: str | None = None
     picked_by: Literal["system", "owner"] | None = None
+    consent: ConsentStatus | None = None  # kind consent: the latest email's checks and verdict
 
 
 class ManualPick(BaseModel):

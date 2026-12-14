@@ -239,11 +239,32 @@ export interface ManualPick {
   path: string;
 }
 
+/** One check on a living guest's approval email (hard: a failure stops the episode). */
+export interface ConsentCheck {
+  name: string;
+  ok: boolean;
+  detail: string;
+  hard: boolean;
+}
+
+/** Approval of a living guest (owner rule 2026-12-15): the uploaded email, its checks, the verdict. */
+export interface ConsentStatus {
+  status: "approved" | "rejected" | "reviewing";
+  file: string;
+  sender: string;
+  date: string;
+  /** voice | likeness */
+  scope: string[];
+  checks: ConsentCheck[];
+  reasons: string[];
+  review: string;
+}
+
 export interface ManualTask {
   id: string;
   episode_id: string | null;
   stage: string | null;
-  kind: "nano_banana" | "other";
+  kind: "nano_banana" | "consent" | "other";
   title: string;
   prompt: string;
   reference_paths: string[];
@@ -258,6 +279,8 @@ export interface ManualTask {
   picked: string | null;
   pick_reason: string | null;
   picked_by: "system" | "owner" | null;
+  /** kind consent: the latest email's checks and verdict. */
+  consent: ConsentStatus | null;
 }
 
 // ---- system (§14.4 /health, §14.6 System, §23.3) -----------------------------------

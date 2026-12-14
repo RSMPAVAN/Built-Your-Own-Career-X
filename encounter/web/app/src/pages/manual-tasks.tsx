@@ -3,13 +3,13 @@
 // for any number of versions with any names. The system cleans each image (Gemini mark), checks
 // Nithya's face and picks one; the owner can switch with "Use this one". Upload resumes the graph.
 // Optimistic upload with rollback on error. Works at 390 px.
-import { CheckCheck, Download, Hand, Loader2, Upload } from "lucide-react";
+import { Check, CheckCheck, Download, Hand, Loader2, Upload, X } from "lucide-react";
 import { useEffect, useState } from "react";
 import { Link, useLocation } from "react-router";
 import { toast } from "sonner";
 import { ApiError, artifactUrl, referencesZipUrl } from "@/api/client";
 import { useDoneManual, useEpisodes, useManualTasks, usePickManual, useUploadManual } from "@/api/queries";
-import type { ImageCheck, ManualTask } from "@/api/types";
+import type { ConsentStatus, ImageCheck, ManualTask } from "@/api/types";
 import { ArtifactPreview, fileName } from "@/components/app/artifact-preview";
 import { CopyButton } from "@/components/app/copy-button";
 import { DropZone } from "@/components/app/drop-zone";
@@ -90,6 +90,46 @@ function Versions({ task }: { task: ManualTask }) {
   );
 }
 
+const CONSENT: Record<ConsentStatus["status"], { label: string; cls: string }> = {
+  approved: { label: "Approval verified", cls: "border-teal-text/30 bg-teal-soft text-teal-text" },
+  reviewing: { label: "Checks passed · Claude is reading it", cls: "border-gold/60 bg-gold-soft text-gold-text" },
+  rejected: { label: "Not accepted", cls: "border-destructive/40 bg-danger-soft text-destructive" },
+};
+
+// Living guest (owner rule 2026-12-15): the approval email's checks and verdict. A rejected email
+// keeps the episode stopped; the owner uploads a better one.
+function ConsentCard({ consent }: { consent: ConsentStatus }) {
+  const c = CONSENT[consent.status];
+  return (
+    <section aria-label="Approval email checks" className="space-y-2 rounded-md border p-3">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <h3 className="text-xs font-medium text-muted-foreground">
+          Checked <span className="font-mono" translate="no">{consent.file || "(no file)"}</span>
+          {consent.sender && <> · from {consent.sender}</>}
+        </h3>
+        <Badge variant="outline" className={cn("font-normal", c.cls)}>{c.label}</Badge>
+      </div>
+      {consent.status === "rejected" && consent.reasons.length > 0 && (
+        <div role="alert" className="rounded-md border border-destructive/40 bg-danger-soft px-3 py-2 text-[13px] text-destructive">
+          <p className="font-medium">Stopped. No voice or likeness is made for a living person without their approval.</p>
+          <ul className="mt-1 list-disc pl-5">{consent.reasons.map((r) => <li key={r}>{r}</li>)}</ul>
+        </div>
+      )}
+      <ul className="space-y-1 text-[13px]">
+        {consent.checks.map((k) => (
+          <li key={k.name} className={cn("flex items-start gap-2", !k.hard && "text-muted-foreground")}>
+            {k.ok ? <Check aria-label="passed" className="mt-0.5 size-3.5 shrink-0 text-teal-text" />
+              : <X aria-label={k.hard ? "failed" : "note"} className={cn("mt-0.5 size-3.5 shrink-0", k.hard ? "text-destructive" : "text-gold-text")} />}
+            <span>{k.detail}{!k.hard && " (note)"}</span>
+          </li>
+        ))}
+      </ul>
+      {consent.review && <p className="text-xs text-muted-foreground">Review: {consent.review}</p>}
+      {consent.scope.length > 0 && <p className="text-xs text-muted-foreground">Covers: {consent.scope.join(" and ")}</p>}
+    </section>
+  );
+}
+
 function TaskCard({ task, episodeName, highlighted }: { task: ManualTask; episodeName: string | null; highlighted: boolean }) {
   const [files, setFiles] = useState<File[]>([]);
   const [error, setError] = useState<string | null>(null);
@@ -124,7 +164,7 @@ function TaskCard({ task, episodeName, highlighted }: { task: ManualTask; episod
         <div className="min-w-0 flex-1">
           <h2 id={`${task.id}-title`} className="text-sm font-medium">{task.title}</h2>
           <p className="text-xs text-muted-foreground">
-            {task.kind === "nano_banana" ? "Nano Banana (Gemini app)" : "Owner task"}
+            {task.kind === "nano_banana" ? "Nano Banana (Gemini app)" : task.kind === "consent" ? "Living guest approval" : "Owner task"}
             {task.episode_id && <> · <Link to={`/episodes/${task.episode_id}`} className="underline-offset-4 hover:underline">{episodeName ?? task.episode_id}</Link></>}
             {task.stage && <> · {stageLabel(task.stage)}</>} · <Time iso={task.created_at} mode="relative" />
           </p>
@@ -157,6 +197,7 @@ function TaskCard({ task, episodeName, highlighted }: { task: ManualTask; episod
       )}
 
       <Versions task={task} />
+      {task.consent && <ConsentCard consent={task.consent} />}
 
       {(task.kind !== "nano_banana" || pendingUploads.length > 0) && (uploadsShown.length > 0 || pendingUploads.length > 0) && (
         <div className="space-y-2">
@@ -174,14 +215,14 @@ function TaskCard({ task, episodeName, highlighted }: { task: ManualTask; episod
 
       {task.status !== "approved" && task.status !== "cancelled" && (
         <div className="space-y-3">
-          <DropZone files={files} onChange={setFiles} accept={task.kind === "nano_banana" ? "image/*" : undefined} disabled={upload.isPending} label={task.kind === "nano_banana" ? "Drop the generated images here" : "Drop the file here"} hint={task.kind === "nano_banana" ? "Any file names, as many versions as you like. The system picks one; you can switch." : "Several files at once is fine."} />
+          <DropZone files={files} onChange={setFiles} accept={task.kind === "nano_banana" ? "image/*" : task.kind === "consent" ? ".eml,message/rfc822" : undefined} disabled={upload.isPending} label={task.kind === "nano_banana" ? "Drop the generated images here" : task.kind === "consent" ? "Drop the approval email (.eml) here" : "Drop the file here"} hint={task.kind === "nano_banana" ? "Any file names, as many versions as you like. The system picks one; you can switch." : task.kind === "consent" ? "The system checks it on upload; the episode goes on only if it passes." : "Several files at once is fine."} />
           {error && <p role="alert" className="rounded-md border border-destructive/40 bg-danger-soft px-3 py-2 text-[13px] text-destructive">{error}</p>}
           <div className="flex flex-wrap gap-2">
             <Button size="sm" onClick={doUpload} disabled={!files.length || upload.isPending} className="max-sm:flex-1">
               {upload.isPending ? <Loader2 aria-hidden className="animate-spin" /> : <Upload aria-hidden />}
               {upload.isPending ? "Uploading…" : files.length ? `Upload ${files.length} file${files.length > 1 ? "s" : ""}` : "Upload"}
             </Button>
-            {task.status === "uploaded" && task.kind !== "nano_banana" && !upload.isPending && pendingUploads.length === 0 && (
+            {task.status === "uploaded" && task.kind === "other" && !upload.isPending && pendingUploads.length === 0 && (
               <Button size="sm" variant="outline" onClick={doDone} disabled={done.isPending} className="max-sm:flex-1">
                 {done.isPending ? <Loader2 aria-hidden className="animate-spin" /> : <CheckCheck aria-hidden />}
                 Approve and resume
