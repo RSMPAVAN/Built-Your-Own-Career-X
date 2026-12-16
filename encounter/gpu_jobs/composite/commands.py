@@ -3,7 +3,7 @@ empty chair of a guest-angle plate.
 
 Item: kind "composite", inputs = [plate.png, guest_ref.png, ...more refs]; params: prompt,
 steps (50), true_cfg_scale (4.0). Runs `qwen_edit.py` (next to this file) with the pinned
-diffusers + Qwen/Qwen-Image-Edit revision. Fallback on the Mac (§22): rembg cut-out +
+diffusers + Qwen/Qwen-Image-Edit-2509 revision (multi-image). Fallback on the Mac (§22): rembg cut-out +
 `navura_core.media.color.match_to_plate` + edge feather, or a Nano Banana Manual task.
 """
 
@@ -32,7 +32,7 @@ def build(item: JobItem, job_dir: Path, work: Path, vol: Path) -> Plan:
            "--prompt", item.params.get("prompt", DEFAULT_PROMPT),
            "--steps", str(item.params.get("steps", 50)),
            "--true-cfg", str(item.params.get("true_cfg_scale", 4.0)),
-           "--weights", str(vol / "weights" / "Qwen-Image-Edit")]
+           "--weights", str(vol / "weights" / "Qwen-Image-Edit-2509")]
     for r in refs:
         cmd += ["--ref", str(r)]
     return Plan([cmd], out)
