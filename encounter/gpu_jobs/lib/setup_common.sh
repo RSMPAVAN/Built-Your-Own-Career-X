@@ -42,6 +42,14 @@ make_venv() {  # make_venv <name>; python from the pinned image
   "$v/bin/python" -m pip install --upgrade pip wheel >/dev/null
 }
 
+make_venv_isolated() {  # make_venv_isolated <name>: no system site-packages (own torch, nothing leaks in)
+  local v="$ENC_VOLUME/venvs/$1"
+  local py="python${PYTHON_VERSION}"
+  command -v "$py" >/dev/null || py=python3
+  [[ -x "$v/bin/python" ]] || "$py" -m venv "$v"
+  "$v/bin/python" -m pip install --upgrade pip wheel >/dev/null
+}
+
 hf_get() {  # hf_get <repo id> <revision> <dir name> [include pattern]
   local repo=$1 rev=$2 name=$3 inc=${4:-}
   done_or_mark "hf_${name}_${rev}" && return 0

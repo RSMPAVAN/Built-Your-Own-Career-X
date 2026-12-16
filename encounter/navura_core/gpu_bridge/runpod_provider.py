@@ -31,7 +31,7 @@ CODE_INCLUDE = ["__init__.py", "pins.env", "lib/***", "talking_shot/***", "compo
 
 # The network volume refuses chown/chmod: copy files, times and links only (no -a owner/group/perms).
 PUSH_FLAGS = ["-rltz", "--no-owner", "--no-group", "--no-perms"]
-SSH_READY_TRIES = 12  # first ssh after start/resume: sshd may refuse for a while (10 s apart)
+SSH_READY_TRIES = 30  # first ssh after start/resume: sshd may refuse for minutes on big pods (10 s apart)
 
 
 def subprocess_runner(args: list[str], timeout: float) -> tuple[int, str]:
