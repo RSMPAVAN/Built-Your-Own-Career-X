@@ -2,7 +2,7 @@
 # RunPod network-volume setup for talking shots: InfiniteTalk + Wan2.1 I2V weights + Real-ESRGAN.
 # Usage on the pod:  ENC_VOLUME=/workspace bash gpu_jobs/talking_shot/setup_pod.sh
 . "$(dirname "$0")/../lib/setup_common.sh"
-require_pinned INFINITETALK_COMMIT HF_WAN_I2V_REV HF_INFINITETALK_REV HF_WAV2VEC_REV HF_WAV2VEC_SAFETENSORS_REV REALESRGAN_COMMIT REALESRGAN_MODEL_SHA256
+require_pinned INFINITETALK_COMMIT HF_WAN_I2V_REV HF_INFINITETALK_REV HF_WAV2VEC_REV HF_WAV2VEC_SAFETENSORS_REV REALESRGAN_COMMIT REALESRGAN_MODEL_SHA256 HF_LIGHTX2V HF_LIGHTX2V_REV LIGHTX2V_FILE
 ensure_hf_cli
 # System tools live on the container disk (reset with each pod): check every run, no marker.
 command -v ffmpeg >/dev/null || (apt-get update -qq && apt-get install -y -qq ffmpeg >/dev/null)
@@ -30,6 +30,7 @@ hf_get "$HF_WAN_I2V" "$HF_WAN_I2V_REV" Wan2.1-I2V-14B-480P
 hf_get "$HF_WAV2VEC" "$HF_WAV2VEC_REV" chinese-wav2vec2-base
 hf_get "$HF_WAV2VEC" "$HF_WAV2VEC_SAFETENSORS_REV" chinese-wav2vec2-base "model.safetensors"  # README: refs/pr/1
 hf_get "$HF_INFINITETALK" "$HF_INFINITETALK_REV" InfiniteTalk "single/*"
+hf_get "$HF_LIGHTX2V" "$HF_LIGHTX2V_REV" lightx2v "$LIGHTX2V_FILE"  # 317 MB speed-up LoRA
 
 clone_at "$REALESRGAN_REPO" Real-ESRGAN "$REALESRGAN_COMMIT"
 if ! done_or_mark venv_realesrgan; then

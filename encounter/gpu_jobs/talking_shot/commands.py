@@ -25,7 +25,7 @@ from gpu_jobs.lib.manifest import JobItem
 from gpu_jobs.lib.pins import versions
 
 VERSIONS = versions("INFINITETALK_COMMIT", "HF_WAN_I2V_REV", "HF_INFINITETALK_REV",
-                    "HF_WAV2VEC_REV", "REALESRGAN_COMMIT", "REALESRGAN_MODEL")
+                    "HF_WAV2VEC_REV", "REALESRGAN_COMMIT", "REALESRGAN_MODEL", "HF_LIGHTX2V_REV")
 
 DEFAULT_PROMPT = ("A woman talking naturally in a podcast studio, looking at the other person, "
                   "subtle head movement, natural blinking, photoreal")
@@ -69,6 +69,14 @@ def infinitetalk_cmd(item: JobItem, frame: Path, wav: Path, work: Path, vol: Pat
            "--mode", "streaming", "--motion_frame", "9",
            "--base_seed", str(item.seed),
            "--save_file", str(work / "raw")]
+    if item.params.get("lora") == "lightx2v":
+        # README (2026-12-17): step-distill LoRA, 4 steps, text guide 1 (no text CFG pass), audio guide 2.
+        # Without it: 40 steps x 3 passes, 142 s/step at 720p on an A100 (a 5 s clip took ~95 min).
+        lora = w / "lightx2v" / (versions("LIGHTX2V_FILE")["LIGHTX2V_FILE"] or "")
+        i = cmd.index("--sample_steps")
+        cmd[i + 1] = str(item.params.get("lora_steps", 4))
+        cmd += ["--lora_dir", str(lora), "--lora_scale", "1.0", "--sample_text_guide_scale", "1.0",
+                "--sample_audio_guide_scale", "2.0", "--sample_shift", "2"]
     if _low_vram(item.params.get("low_vram", "auto")):
         cmd += ["--num_persistent_param_in_dit", "0"]  # README "very low VRAM": offload the DiT
     return cmd, {"input.json": json.dumps(spec, indent=1)}, work / "raw.mp4"

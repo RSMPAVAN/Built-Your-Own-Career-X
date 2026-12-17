@@ -130,3 +130,6 @@ Exact pins; lockfile `web/app/pnpm-lock.yaml`.
 | absl-py, flatbuffers, sounddevice | 2.5.1, 25.12.19, 0.5.6 | mediapipe's own deps |
 
 `pip check` reports two expected mismatches (mediapipe wants opencv-contrib-python; face_recognition wants the name `dlib`); both are satisfied by the packages above. Verified: Nithya w1 vs w2 face distance 0.275 (same person < 0.6); empty studio plate has no face.
+
+## Model weights added 2026-12-17 (owner OK)
+- lightx2v step-distill LoRA for Wan2.1 14B (`Kijai/WanVideo_comfy` @ 8260d42, `Wan21_T2V_14B_lightx2v_cfg_step_distill_lora_rank32.safetensors`, 317 MB). Used by InfiniteTalk talking shots: 4 steps instead of 40 (README of MeiGen-AI/InfiniteTalk). Downloaded to the RunPod volume only.

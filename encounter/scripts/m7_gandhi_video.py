@@ -38,6 +38,18 @@ PROMPT = {
                "podcast, looking screen-left at the host, calm small head movements, natural blinking, photoreal"),
 }
 TAIL = 0.8  # seconds after the last line
+# TEST=1: only the c05 question + c06 answer (~14 s) on the cheaper 48 GB cards (owner 2026-12-17:
+# prove InfiniteTalk on 10-15 s before the full minute).
+import os  # noqa: E402
+TEST = os.environ.get("TEST") == "1"
+if TEST:
+    JOB_ID = "gandhi-video-v2-test"
+    GPUS = GPUS[:5]  # 48 GB cards first, A100 PCIe last
+OUT = "gandhi_test_14s.mp4" if TEST else "gandhi_1min.mp4"
+
+
+def selected(wins):
+    return [w for w in wins if w[0] in ("sh5", "sh6")] if TEST else wins
 
 
 def ff(*args: str) -> None:
@@ -102,10 +114,10 @@ def gpu() -> None:
     env = load_env()
     log = EventLog(connect_shared(ROOT / "data/encounter.db"))
     ledger = CostLedger(log, cap_usd=float(env.get("SPEND_CAP_USD_PER_DAY", 3)))
-    wins = windows()
-    items = [Item(sid, "talking", [V / f"in/{key}.png", V / f"in/{sid}.wav"], f"{sid}.mp4", resolution="1080p",
-                  seed=42, params={"prompt": PROMPT[key.split("_")[0]], "sample_steps": 40, "upscale": True,
-                                   "outscale": 1.5, "low_vram": "auto"})
+    wins = selected(windows())
+    items = [Item(sid, "talking", [V / f"in/{key}.png", V / f"in/{sid}.wav"], f"{sid}.mp4", resolution="480p" if TEST else "1080p",
+                  seed=42, params={"prompt": PROMPT[key.split("_")[0]], "sample_steps": 40, "lora": "lightx2v", "upscale": True,
+                                   "outscale": 2.25 if TEST else 1.5, "low_vram": "auto"})
              for sid, key, _, _ in wins]
     secs = sum(e - s for _, _, s, e in wins)
     est = estimate_usd(items, seconds_of_video=secs)
@@ -114,7 +126,7 @@ def gpu() -> None:
     job = load_job(ROOT / rel, estimate_usd=est)
     prov = RunPodProvider.from_env(env, pod_name="encounter-gpu")
     prov.gpu_types = GPUS
-    res = GpuBridge(log, [prov], ledger, timeout_s=5 * 3600, poll_s=30).run_job(job, V / "gpu_out",
+    res = GpuBridge(log, [prov], ledger, timeout_s=(2 if TEST else 5) * 3600, poll_s=30, stall_s=1800).run_job(job, V / "gpu_out",
                                                                                 correlation_id="gandhi-video")
     print("gpu:", res.gpu_seconds, "s", res.usd, "$")
 
@@ -164,7 +176,8 @@ def lock_background(gen: Path, still: Path, out: Path, n_frames: int) -> None:
 
 def assemble() -> None:
     parts = []
-    for sid, key, s, e in windows():
+    wins = selected(windows())
+    for sid, key, s, e in wins:
         n = round((e - s) * FPS)
         out = V / f"locked/{sid}.mp4"
         out.parent.mkdir(exist_ok=True)
@@ -173,9 +186,10 @@ def assemble() -> None:
         print("locked", sid, n, "frames")
     lst = V / "locked/list.txt"
     lst.write_text("".join(f"file '{p.name}'\n" for p in parts))
-    ff("-f", "concat", "-safe", "0", "-i", str(lst), "-i", str(V / "audio_1min.wav"), "-map", "0:v", "-map", "1:a",
-       "-c:v", "copy", "-c:a", "aac", "-b:a", "192k", "-shortest", str(V / "gandhi_1min.mp4"))
-    print("wrote", V / "gandhi_1min.mp4")
+    a0 = wins[0][2]
+    ff("-f", "concat", "-safe", "0", "-i", str(lst), "-ss", str(a0), "-i", str(V / "audio_1min.wav"),
+       "-map", "0:v", "-map", "1:a", "-c:v", "copy", "-c:a", "aac", "-b:a", "192k", "-shortest", str(V / OUT))
+    print("wrote", V / OUT)
 
 
 if __name__ == "__main__":
