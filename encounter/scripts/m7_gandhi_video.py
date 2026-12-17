@@ -44,7 +44,7 @@ import os  # noqa: E402
 TEST = os.environ.get("TEST") == "1"
 if TEST:
     JOB_ID = "gandhi-video-v2-test"
-    GPUS = GPUS[:5]  # 48 GB cards first, A100 PCIe last
+    GPUS = GPUS + ["NVIDIA H100 PCIe", "NVIDIA H100 80GB HBM3"]  # no 4090: its pod RAM limit kills the 14B load (exit -9)
 OUT = "gandhi_test_14s.mp4" if TEST else "gandhi_1min.mp4"
 
 
