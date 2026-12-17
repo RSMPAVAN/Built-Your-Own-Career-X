@@ -78,7 +78,7 @@ class JobResult:
 
 class GpuBridge:
     def __init__(self, log: EventLog, providers: list[GpuProvider], ledger: CostLedger, *,
-                 poll_s: float = 15.0, timeout_s: float = 12 * 3600,
+                 poll_s: float = 15.0, timeout_s: float = 12 * 3600, stall_s: float = 3600.0,
                  sleep: Callable[[float], None] = time.sleep,
                  clock: Callable[[], datetime] | None = None, monotonic: Callable[[], float] = time.monotonic):
         self.log = log
@@ -86,6 +86,7 @@ class GpuBridge:
         self.providers = providers
         self.ledger = ledger
         self.poll_s = poll_s
+        self.stall_s = stall_s  # no new progress line for this long: the pod is stuck, stop paying for it
         self.timeout_s = timeout_s
         self.sleep = sleep
         self.clock = clock or (lambda: datetime.now(timezone.utc))
@@ -192,17 +193,22 @@ class GpuBridge:
                                    "pod_id": h.ref.get("pod_id"), "kernel": h.ref.get("kernel")},
                           correlation_id=cid)
             last_progress = None
+            last_change = self.monotonic()
             while True:
                 if self.monotonic() - t0 > self.timeout_s:
                     raise ProviderFailed(f"timed out after {self.timeout_s:.0f} s")
-                if prov.name == "runpod" and self.ledger.cap_reached():
+                running = (self.monotonic() - t0) * float(h.ref.get("usd_per_hour") or 0) / 3600
+                if prov.name == "runpod" and self.ledger.cap_reached(running):
                     raise SpendCapReached("daily cap reached while the job was running")
+                if self.monotonic() - last_change > self.stall_s:
+                    raise ProviderFailed(f"stalled: no progress for {self.stall_s:.0f} s")
                 r = prov.poll(h)
                 self._touch(h)
                 if heartbeat:
                     heartbeat()
                 if r.progress and r.progress != last_progress:
                     last_progress = r.progress
+                    last_change = self.monotonic()
                     self.log.emit("gpu.progress", actor="gpu", episode_id=job.episode_id, stage="shot_gen",
                                   summary=r.progress[:200], payload={"provider": prov.name, "job_id": job.job_id},
                                   correlation_id=cid)

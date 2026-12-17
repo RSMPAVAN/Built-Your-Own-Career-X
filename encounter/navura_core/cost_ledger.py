@@ -127,8 +127,9 @@ class CostLedger:
     def remaining_today(self) -> float:
         return max(0.0, round(self.cap_usd - self.spend_today(), 6))
 
-    def cap_reached(self) -> bool:
-        return self.spend_today() >= self.cap_usd
+    def cap_reached(self, running_usd: float = 0.0) -> bool:
+        """running_usd: what a pod still running has cost so far (not in the ledger until it stops)."""
+        return self.spend_today() + max(0.0, running_usd) >= self.cap_usd
 
     def gpu_allowed(self, estimate_usd: float = 0.0) -> bool:
         return self.spend_today() + max(0.0, estimate_usd) <= self.cap_usd and not self.cap_reached()

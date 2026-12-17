@@ -13,6 +13,8 @@ from navura_core.events import EventLog
 from navura_core.gpu_bridge import (IDLE_LIMIT_S, GpuBridge, GpuItem, GpuJob, KaggleProvider, ProviderFailed,
                                     RunPodProvider, providers_from_env)
 
+from navura_core.gpu_bridge.base import PollResult
+
 from .conftest import FakeProvider
 
 
@@ -131,6 +133,38 @@ def test_bridge_stops_pod_when_cap_hit_mid_job(log, tmp_path):
     with pytest.raises(SpendCapReached):
         br.run_job(job(tmp_path), tmp_path / "out")
     assert rp.stopped == ["runpod-pod-1"]
+
+
+def test_bridge_counts_running_pod_cost_against_cap(log, tmp_path):
+    """2026-12-17: a pod ran 5 h at $2.09/h past a $6 cap because only finished jobs were counted."""
+    led = CostLedger(log, cap_usd=1.0)
+    rp = FakeProvider("runpod", rate=3.6, polls_until_done=10_000)  # $0.001 per second
+    t = [0.0]
+
+    def mono():
+        t[0] += 60.0
+        return t[0]
+
+    br = GpuBridge(log, [rp], led, poll_s=0, sleep=lambda s: None, monotonic=mono, stall_s=1e9)
+    with pytest.raises(SpendCapReached):
+        br.run_job(job(tmp_path), tmp_path / "out")
+    assert rp.stopped == ["runpod-pod-1"] and led.spend_today() < 1.5  # stopped near the cap, not hours later
+
+
+def test_bridge_stops_stalled_pod(log, tmp_path):
+    rp = FakeProvider("runpod", polls_until_done=10_000)
+    rp.poll = lambda h: PollResult(state="running", progress="volume ready")  # never moves on
+    t = [0.0]
+
+    def mono():
+        t[0] += 60.0
+        return t[0]
+
+    br = GpuBridge(log, [rp], CostLedger(log, cap_usd=100), poll_s=0, sleep=lambda s: None, monotonic=mono,
+                   stall_s=600)
+    with pytest.raises(ProviderFailed, match="stalled"):
+        br.run_job(job(tmp_path), tmp_path / "out")
+    assert len(rp.stopped) == 2  # two strikes, each pod stopped
 
 
 def test_resubmit_only_missing_items(log, tmp_path):

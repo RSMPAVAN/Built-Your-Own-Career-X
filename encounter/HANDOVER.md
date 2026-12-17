@@ -104,3 +104,8 @@ Owner is changing the podcast room and wants close-up plates. Hold all video wor
 - English: data/review/fictional_actor/conversation.wav (74 s). Telugu: data/review/fictional_actor_te/conversation.wav (91 s, eleven_v4). Both use the designed voice of a fictional actor (Arjun Varma, film "Kondapalli").
 - Open: the voices stage MODEL is eleven_multilingual_v2, which has no Telugu. Telugu episodes need a language → model switch (v4: no speed, no SSML breaks). Not done yet.
 - HOLD: waiting for the owner's room and close-up images. Nothing is running; pods are stopped.
+
+## 2026-12-17 — spend-cap overrun (fixed)
+- Gandhi 1-min video: InfiniteTalk job on an A100 80GB ($2.09/h) went silent after "talking_shot volume ready" and ran to the 5 h timeout: $10.45, day total $12.86 against the $6 cap. No video produced. All pods EXITED (checked via RunPod API).
+- Cause: the bridge counted only finished jobs against the cap; a running pod's cost was invisible until it stopped. Fix: cap check adds the running pod's elapsed cost; new stall guard (no new progress line for 1 h → stop the pod). Tests added in tests/backend/test_cost_gpu.py.
+- Open: why InfiniteTalk hung (log on the network volume, gpu_jobs/gandhi-video-v2-talking). Frames picked: data/review/gandhi_video_v2/frames/picks.json (s7 both).
