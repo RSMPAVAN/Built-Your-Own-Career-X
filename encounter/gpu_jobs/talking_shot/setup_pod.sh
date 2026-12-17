@@ -2,7 +2,7 @@
 # RunPod network-volume setup for talking shots: InfiniteTalk + Wan2.1 I2V weights + Real-ESRGAN.
 # Usage on the pod:  ENC_VOLUME=/workspace bash gpu_jobs/talking_shot/setup_pod.sh
 . "$(dirname "$0")/../lib/setup_common.sh"
-require_pinned INFINITETALK_COMMIT HF_WAN_I2V_REV HF_INFINITETALK_REV HF_WAV2VEC_REV HF_WAV2VEC_SAFETENSORS_REV REALESRGAN_COMMIT REALESRGAN_MODEL_SHA256 HF_LIGHTX2V HF_LIGHTX2V_REV LIGHTX2V_FILE
+require_pinned INFINITETALK_COMMIT HF_WAN_I2V_REV HF_INFINITETALK_REV HF_WAV2VEC_REV HF_WAV2VEC_SAFETENSORS_REV REALESRGAN_COMMIT REALESRGAN_MODEL_SHA256 HF_LIGHTX2V HF_LIGHTX2V_REV LIGHTX2V_FILE ESRGAN_NUMPY
 ensure_hf_cli
 # System tools live on the container disk (reset with each pod): check every run, no marker.
 command -v ffmpeg >/dev/null || (apt-get update -qq && apt-get install -y -qq ffmpeg >/dev/null)
@@ -44,5 +44,11 @@ if ! done_or_mark venv_realesrgan; then
   [[ -f "$W" ]] || curl -fsSL -o "$W" "$REALESRGAN_MODEL_URL"
   echo "$REALESRGAN_MODEL_SHA256  $W" | sha256sum -c - || { rm -f "$W"; echo "Real-ESRGAN weights checksum mismatch" >&2; exit 1; }
   mark venv_realesrgan
+fi
+if ! done_or_mark realesrgan_numpy_v1; then
+  # torch 2.1.2 is built against NumPy 1.x; requirements.txt pulls NumPy 2 -> "Numpy is not available" (2026-12-17)
+  "$ENC_VOLUME/venvs/realesrgan/bin/pip" install "numpy==$ESRGAN_NUMPY"
+  "$ENC_VOLUME/venvs/realesrgan/bin/python" -c "import numpy, torch; torch.from_numpy(numpy.zeros(1)); print('numpy', numpy.__version__, 'ok')"
+  mark realesrgan_numpy_v1
 fi
 echo "talking_shot volume ready under $ENC_VOLUME"

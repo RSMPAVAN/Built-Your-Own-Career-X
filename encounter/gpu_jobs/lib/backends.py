@@ -137,6 +137,17 @@ def run_streamed(cmd: list[str], cwd: Path, timeout_s: float) -> tuple[int, str]
     return p.returncode, "\n".join(tail)
 
 
+def keep_partials(work: Path, out_dir: Path, shot_id: str) -> list[Path]:
+    """Copy media made by earlier steps to <out_dir>/<shot_id>.partial.<name> (fetched with out/)."""
+    kept = []
+    for f in sorted(work.glob("*")):
+        if f.is_file() and f.suffix.lower() in (".mp4", ".png", ".wav"):
+            dst = out_dir / f"{shot_id}.partial.{f.name}"
+            shutil.copy2(f, dst)
+            kept.append(dst)
+    return kept
+
+
 class RealBackend(Backend):
     name = "real"
 
@@ -153,9 +164,11 @@ class RealBackend(Backend):
             for name, text in (plan.files or {}).items():
                 (work / name).write_text(text)
             limit = float(item.params.get("step_timeout_s", 3 * 3600))
-            for cmd in plan.steps:
+            for n, cmd in enumerate(plan.steps):
                 code, tail = run_streamed(cmd, work, limit)
                 if code != 0:
+                    if n > 0:  # keep what the earlier steps made (a raw clip costs GPU time)
+                        keep_partials(work, Path(out_tmp).parent, item.shot_id)
                     raise RuntimeError(f"{Path(cmd[0]).name} exit {code}: {tail[-800:]}")
             if not plan.product.exists():
                 raise RuntimeError(f"expected product {plan.product} not found")
