@@ -101,6 +101,42 @@ class DryRunBackend(Backend):
         return {"backend": "dry-run"}
 
 
+def run_streamed(cmd: list[str], cwd: Path, timeout_s: float) -> tuple[int, str]:
+    """Run a step with its output streamed to our stdout (job.log on the pod), so the bridge
+    sees live progress and a hang is visible. Progress bars' carriage returns become new lines.
+    Killed after timeout_s (2026-12-17: a step hung silently for 5 h with output captured)."""
+    import threading
+    import time
+
+    p = subprocess.Popen(cmd, cwd=cwd, stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
+    tail: list[str] = []
+
+    def pump():
+        buf = b""
+        for chunk in iter(lambda: p.stdout.read1(4096), b""):
+            buf += chunk.replace(b"\r", b"\n")
+            *lines, buf = buf.split(b"\n")
+            for ln in lines:
+                t = ln.decode("utf-8", "replace").rstrip()
+                if t:
+                    print(t, flush=True)
+                    tail.append(t)
+                    del tail[:-40]
+
+    th = threading.Thread(target=pump, daemon=True)
+    th.start()
+    t0 = time.monotonic()
+    while p.poll() is None:
+        if time.monotonic() - t0 > timeout_s:
+            p.kill()
+            p.wait()
+            th.join(5)
+            return -9, f"timed out after {timeout_s:.0f} s\n" + "\n".join(tail)
+        time.sleep(2)
+    th.join(10)
+    return p.returncode, "\n".join(tail)
+
+
 class RealBackend(Backend):
     name = "real"
 
@@ -116,11 +152,11 @@ class RealBackend(Backend):
             plan = mod.build(item, job_dir, work, volume())
             for name, text in (plan.files or {}).items():
                 (work / name).write_text(text)
+            limit = float(item.params.get("step_timeout_s", 3 * 3600))
             for cmd in plan.steps:
-                p = subprocess.run(cmd, cwd=work, capture_output=True, text=True)
-                if p.returncode != 0:
-                    raise RuntimeError(f"{Path(cmd[0]).name} exit {p.returncode}: "
-                                       f"{p.stderr.strip()[-800:]}")
+                code, tail = run_streamed(cmd, work, limit)
+                if code != 0:
+                    raise RuntimeError(f"{Path(cmd[0]).name} exit {code}: {tail[-800:]}")
             if not plan.product.exists():
                 raise RuntimeError(f"expected product {plan.product} not found")
             shutil.move(str(plan.product), out_tmp)
