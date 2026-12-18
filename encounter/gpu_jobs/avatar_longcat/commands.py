@@ -49,7 +49,8 @@ def build(item: JobItem, job_dir: Path, work: Path, vol: Path) -> Plan:
     spec = {"prompt": item.params.get("prompt", "A person talking naturally in a podcast studio."),
             "cond_image": str(frame), "cond_audio": {"person1": str(wav)}}
     res = "720p" if item.resolution in ("720p", "1080p") else "480p"
-    args = ["--nproc_per_node", str(n), "run_demo_avatar_single_audio_to_video.py",
+    port = 29500 + (sum(map(ord, item.shot_id)) % 400)  # own rendezvous port: a leftover run can't block it
+    args = ["--nproc_per_node", str(n), "--master_port", str(port), "run_demo_avatar_single_audio_to_video.py",
             "--context_parallel_size", str(n),
             "--checkpoint_dir", str(vol / "weights" / "LongCat-Video-Avatar-1.6"),
             "--stage_1", "ai2v", "--input_json", str(work / "input.json"), "--output_dir", str(work / "out"),
