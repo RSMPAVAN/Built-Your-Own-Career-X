@@ -76,6 +76,21 @@ class JobResult:
     attempts: dict[str, int] = field(default_factory=dict)
 
 
+def keep_awake():
+    """macOS: hold off idle sleep while a GPU job runs (`caffeinate -i`, ends with this process).
+
+    Returns the Popen to terminate, or None off macOS / when caffeinate is missing.
+    """
+    import os
+    import shutil
+    import subprocess
+    import sys
+    if sys.platform != "darwin" or not shutil.which("caffeinate") or os.environ.get("ENC_NO_CAFFEINATE"):
+        return None
+    return subprocess.Popen(["caffeinate", "-i", "-w", str(os.getpid())],
+                            stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+
+
 class GpuBridge:
     def __init__(self, log: EventLog, providers: list[GpuProvider], ledger: CostLedger, *,
                  poll_s: float = 15.0, timeout_s: float = 12 * 3600, stall_s: float = 3600.0,
@@ -145,6 +160,15 @@ class GpuBridge:
                 correlation_id: str | None = None) -> JobResult:
         """Blocking: run in a worker thread (the scheduler does). Always stops the pod."""
         self.ledger.ensure_gpu_allowed(job.estimate_usd)
+        awake = keep_awake()  # a sleeping Mac stops polling while the pod keeps billing (2026-12-18: 2.5 h lost)
+        try:
+            return self._run_job(job, dest, heartbeat=heartbeat, correlation_id=correlation_id)
+        finally:
+            if awake is not None:
+                awake.terminate()
+
+    def _run_job(self, job: GpuJob, dest: Path, *, heartbeat: Callable[[], None] | None,
+                 correlation_id: str | None) -> JobResult:
         done = job.done_items()
         if done:  # §17: re-submit only the missing items
             job.items = [i for i in job.items if i.shot_id not in done]

@@ -31,7 +31,7 @@ SEL = ROOT / "data/review/studio_room_v2/selected"
 V2 = ROOT / "data/review/gandhi_video_v2"
 OUT = ROOT / "data/review/gandhi_video_v3/frames"
 JOB_ID = "gandhi-video-v3-frames"
-VOLUME = os.environ.get("VOLUME_ID", "lzc1f2rgu4")  # Montreal (EU-RO-1 had no GPUs, 2026-12-18)
+VOLUME = os.environ.get("VOLUME_ID", "")  # both volumes deleted 2026-12-18: a run must name a new one
 GPUS = ["NVIDIA H100 80GB HBM3", "NVIDIA A100-SXM4-80GB", "NVIDIA A100 80GB PCIe", "NVIDIA H100 PCIe"]
 NITHYA = SEL / "anchor_in_seat.png"
 G_MED, G_CLOSE = V2 / "frames/A2_guest_medium_s7.png", V2 / "frames/A2_guest_close_s7.png"
@@ -112,14 +112,58 @@ def fast_items() -> list[Item]:
     return out
 
 
+# ---- v4: the owner's library only (one room in named camera angles + Nithya's own photos) ----------------
+LIB = json.loads((ROOT / "data/library/studio_angles/manifest.json").read_text()) \
+    if (ROOT / "data/library/studio_angles/manifest.json").exists() else None
+OUT4 = ROOT / "data/review/gandhi_video_v4/frames"
+LABEL = "Remove the small camera label at the bottom-left corner. "
+SEAT_N = ("Seat the woman of images 2 and 3 (exactly her face, hair and the same charcoal blazer) in the black "
+          "mesh chair of image 1, facing screen-right toward her guest across the table, {pose} The camera, lens, "
+          "focus, room and light of image 1 stay exactly as they are. ")
+SEAT_G = ("Seat the elderly man of images 2 and 3 (exactly his face, round wire spectacles, grey moustache, "
+          "white khadi shawl) in the black mesh chair of image 1, facing screen-left toward the host across "
+          "the table, {pose} The camera, lens, focus, room and light of image 1 stay exactly as they are. ")
+TALK = "hands resting on the table, calm and attentive, lips slightly parted as if about to speak."
+LISTEN = "hands loosely together on the table, listening with a faint smile, mouth closed."
+
+
+def items_v4() -> list[Item]:
+    pl = {k: ROOT / v for k, v in LIB["plates"].items()}
+    n_refs = [ROOT / f for f in LIB["anchor"]["blazer"][:2]]
+    g_refs = [G_MED, G_REFS[0]]
+    def it(key, plate, refs, prompt, seed=42):
+        return Item(key, "composite", [plate, *refs], f"{key}.png", resolution="1080p", seed=seed,
+                    params={"prompt": prompt, "steps": 40, "true_cfg_scale": 4.0, "lora": "lightning"})
+    return [
+        it("n_close_talk", pl["anchor_close"], n_refs, SEAT_N.format(pose=TALK) + LABEL + KEEP_N + " " + REAL),
+        it("n_close_listen", pl["anchor_close"], n_refs, SEAT_N.format(pose=LISTEN) + LABEL + KEEP_N + " " + REAL),
+        it("g_close_talk", pl["guest_close"], g_refs, SEAT_G.format(pose=TALK) + LABEL + KEEP_G + " " + REAL),
+        it("g_close_listen", pl["guest_close"], g_refs, SEAT_G.format(pose=LISTEN) + LABEL + KEEP_G + " " + REAL),
+        it("two_shot", pl["two_shot_medium"], [n_refs[0], G_MED],
+           "A podcast two-shot in the room of image 1: the woman of image 2 (same face, hair, charcoal blazer) in "
+           "the left chair and the elderly man of image 3 (same face, spectacles, white khadi shawl) in the right "
+           "chair, turned to face each other across the table, she is talking and he listens with a warm smile. "
+           "The camera, lens, room and light of image 1 stay exactly as they are. " + LABEL + REAL),
+        it("wide", pl["wide_master"], [n_refs[0], G_MED],
+           "The same two people as images 2 and 3 seated in the two chairs of image 1 facing each other across "
+           "the table, in conversation. The camera, room and light of image 1 stay exactly as they are. "
+           + LABEL + REAL),
+    ]
+
+
 def main() -> None:
     env = load_env()
     log = EventLog(connect_shared(ROOT / "data/encounter.db"))
     ledger = CostLedger(log, cap_usd=float(env.get("SPEND_CAP_USD_PER_DAY", 3)))
-    pick = fast_items if os.environ.get("FAST") else items
+    global OUT
+    if os.environ.get("FRAMES") == "v4":
+        OUT = OUT4
+        OUT.mkdir(parents=True, exist_ok=True)
+    pick = items_v4 if os.environ.get("FRAMES") == "v4" else fast_items if os.environ.get("FAST") else items
     its = [it for it in pick() if not (OUT / it.out_name).exists()]
     if its:
-        rel = build_job(ROOT, "gandhi-video-v3", JOB_ID + ("-fast" if os.environ.get("FAST") else ""), its)
+        rel = build_job(ROOT, "gandhi-video-v3", JOB_ID + ("-fast" if os.environ.get("FAST") else "")
+                        + ("-v4" if os.environ.get("FRAMES") == "v4" else ""), its)
         job = load_job(ROOT / rel, estimate_usd=estimate_usd(its))
         prov = RunPodProvider.from_env(env, pod_name="encounter-gpu-image")
         prov.volume, prov.gpu_types = VOLUME, GPUS
@@ -136,9 +180,9 @@ def main() -> None:
         if not p.exists():
             continue
         img = cv2.imread(str(p))
-        if it.shot_id.startswith("anchor"):
+        if it.shot_id.startswith(("anchor", "n_")):
             report[it.out_name] = {"nithya": round(face_distance(img, [NITHYA]), 3)}
-        elif it.shot_id.startswith("gandhi"):
+        elif it.shot_id.startswith(("gandhi", "g_")):
             report[it.out_name] = {"gandhi_1931": round(face_distance(img, G_REFS), 3),
                                    "gandhi_frame": round(face_distance(img, [G_MED]), 3)}
         else:

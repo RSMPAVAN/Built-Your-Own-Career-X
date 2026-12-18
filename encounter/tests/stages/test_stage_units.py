@@ -273,3 +273,12 @@ def test_expected_people_by_angle():
 def test_timings_schema():
     t = s.Timings(lines=[{"line_id": "l1", "speaker": "anchor", "start": 0.5, "end": 1.7}], total=1.7)
     assert json.loads(t.model_dump_json())["total"] == 1.7
+
+
+def test_speaker_visible_fails_voice_over_empty_angle():
+    from verticals.encounter.stages.qa import speaker_visible
+    kw = dict(start=0, end=2, duration=2, type="talking", line_id="l1", source_frame="f.png")
+    assert speaker_visible(s.Shot(id="a", angle="A2", speaker="guest", **kw)).passed
+    assert speaker_visible(s.Shot(id="b", angle="A1", speaker="anchor", **kw)).passed
+    bad = speaker_visible(s.Shot(id="c", angle="A3", speaker="guest", **kw))
+    assert not bad.passed and "guest speaks" in bad.note

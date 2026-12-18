@@ -169,7 +169,7 @@ def run_gpu(job_id: str, items: list, timeout_h: float) -> None:
     rel = build_job(ROOT, "gandhi-video-v3", job_id, items)
     job = load_job(ROOT / rel, estimate_usd=estimate_usd(items))
     prov = RunPodProvider.from_env(env, pod_name="encounter-gpu")
-    prov.volume = os.environ.get("VOLUME_ID", "lzc1f2rgu4")
+    prov.volume = os.environ.get("VOLUME_ID") or sys.exit("VOLUME_ID not set: both weight volumes were deleted 2026-12-18; create one, then run setup")
     prov.gpu_types = os.environ.get("GPU_LIST", "NVIDIA A40,NVIDIA RTX A6000,NVIDIA L40S").split(",")
     prov.gpu_count = int(os.environ.get("GPU_COUNT", "2"))
     prov.pod_name = os.environ.get("POD_NAME", f"encounter-gpu-x{prov.gpu_count}")

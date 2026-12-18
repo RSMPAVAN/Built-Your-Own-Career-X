@@ -33,6 +33,14 @@ def expected_people(sh: s.Shot, human_guest: bool) -> list[str]:
     return [p for p in people if p == "anchor" or human_guest]
 
 
+def speaker_visible(sh: s.Shot) -> mqa.Check:
+    """A talking shot must show the person whose voice plays (2026-12-18: voice over empty chairs)."""
+    people = PEOPLE_BY_ANGLE.get(sh.angle, ())
+    ok = sh.type != "talking" or (sh.speaker in people)
+    note = "" if ok else f"{sh.speaker} speaks but angle {sh.angle} shows {', '.join(people) or 'nobody'}"
+    return mqa.Check("speaker_visible", ok, list(people), sh.speaker or "", note)
+
+
 def sample_frames(clip: Path) -> list:
     d = ff.duration(clip)
     return [ff.read_frame(clip, t) for t in (min(0.1, d / 4), d / 2, max(0.0, d - 0.1))]
@@ -63,6 +71,7 @@ def run(n, state: s.EpisodeState) -> dict:
             clip = root / sh.clip
             plate = root / sh.source_frame if (root / sh.source_frame).is_file() else None
             rep = mqa.check_shot(sh.model_dump(), clip, plate=plate, mouth_open=mouth)
+            rep.checks.append(speaker_visible(sh))
             exp = expected_people(sh, human)
             if exp:
                 rep.checks.append(identity_check(clip, refs, exp))
