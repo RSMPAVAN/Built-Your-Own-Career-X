@@ -83,14 +83,26 @@ def items() -> list[Item]:
     out = []
     for key, change in ANCHOR.items():
         out.append(Item(key, "composite", [NITHYA], f"{key}.png", resolution="1080p", seed=42,
-                        params={"prompt": f"{change} {KEEP_N} {REAL}", "steps": 40, "true_cfg_scale": 4.0}))
+                        params={"prompt": f"{change} {KEEP_N} {REAL}", "steps": 40, "true_cfg_scale": 4.0, "lora": "lightning"}))
     for key, (src, change) in GANDHI.items():
         out.append(Item(key, "composite", [src, *G_REFS], f"{key}.png", resolution="1080p", seed=42,
-                        params={"prompt": f"{change} {KEEP_G} {REAL}", "steps": 40, "true_cfg_scale": 4.0}))
+                        params={"prompt": f"{change} {KEEP_G} {REAL}", "steps": 40, "true_cfg_scale": 4.0, "lora": "lightning"}))
     for seed in (42, 7):
         out.append(Item(f"two_shot_s{seed}", "composite", [SEL / "window_cutaway.png", NITHYA, G_MED],
                         f"two_shot_s{seed}.png", resolution="1080p", seed=seed,
-                        params={"prompt": TWO_SHOT, "steps": 40, "true_cfg_scale": 4.0}))
+                        params={"prompt": TWO_SHOT, "steps": 40, "true_cfg_scale": 4.0, "lora": "lightning"}))
+    return out
+
+
+def fast_items() -> list[Item]:
+    """FAST=a,b: the named items again with the Qwen-Image-Lightning 8-step LoRA, saved as <name>_ltn.png."""
+    keep = os.environ.get("FAST", "").split(",")
+    out = []
+    for it in items():
+        if it.shot_id in keep:
+            it.shot_id, it.out_name = f"{it.shot_id}_ltn", f"{it.shot_id}_ltn.png"
+            it.params = {**it.params, "lora": "lightning"}
+            out.append(it)
     return out
 
 
@@ -98,9 +110,10 @@ def main() -> None:
     env = load_env()
     log = EventLog(connect_shared(ROOT / "data/encounter.db"))
     ledger = CostLedger(log, cap_usd=float(env.get("SPEND_CAP_USD_PER_DAY", 3)))
-    its = [it for it in items() if not (OUT / it.out_name).exists()]
+    pick = fast_items if os.environ.get("FAST") else items
+    its = [it for it in pick() if not (OUT / it.out_name).exists()]
     if its:
-        rel = build_job(ROOT, "gandhi-video-v3", JOB_ID, its)
+        rel = build_job(ROOT, "gandhi-video-v3", JOB_ID + ("-fast" if os.environ.get("FAST") else ""), its)
         job = load_job(ROOT / rel, estimate_usd=estimate_usd(its))
         prov = RunPodProvider.from_env(env, pod_name="encounter-gpu-image")
         prov.volume, prov.gpu_types = VOLUME, GPUS
@@ -112,7 +125,7 @@ def main() -> None:
             job, OUT, correlation_id="gandhi-v3-frames")
         print("gpu:", round(res.gpu_seconds), "s", res.usd, "$")
     report = {}
-    for it in items():
+    for it in pick():
         p = OUT / it.out_name
         if not p.exists():
             continue
@@ -125,7 +138,7 @@ def main() -> None:
         else:
             report[it.out_name] = {"faces": "two people: checked by eye"}
         print(it.out_name, report[it.out_name])
-    (OUT / "face_report.json").write_text(json.dumps(report, indent=1))
+    (OUT / ("face_report_fast.json" if os.environ.get("FAST") else "face_report.json")).write_text(json.dumps(report, indent=1))
 
 
 if __name__ == "__main__":
