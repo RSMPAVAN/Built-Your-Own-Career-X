@@ -118,3 +118,6 @@ Owner is changing the podcast room and wants close-up plates. Hold all video wor
 - Frames: Qwen-Image-Lightning 8-step LoRA is the default (25 s/frame, faces closer). Picks: anchor_blazer(_ltn), gandhi_medium_gesture / _listen, two_shot_s42.
 - InfiniteTalk 720p OOMs on a 48 GB A40 (auto low-VRAM now < 60 GB at 720p).
 - Spend 2026-12-18: $12.60 of $14.50. Full minute (~$8) waits for a cap raise or the IST reset. Next: full-minute build on LongCat (cut lines, listening cutaways, two-shot opener, J/L cuts, look, QA).
+- 2026-12-18 12:00Z: 30 s multi-shot cut done: data/review/gandhi_video_v3/gandhi_30s_v3.mp4 (32.4 s; per-shot face check Gandhi worst 0.600, Nithya 0.494; whole-video qa() wrongly checks each person on every shot: fix to per-shot spans).
+- Owner has no RunPod money for ~a week (balance $0.50). On the owner's choice, BOTH network volumes (lzc1f2rgu4 Montreal, a82ref8spi EU-RO-1) and all stopped pods were deleted: spend is $0/h. Next GPU run: create a new volume, pass VOLUME_ID, first setup re-downloads weights (~30 min GPU). Scripts still default to lzc1f2rgu4.
+- Lost time today: A100 stock wait, Mac slept (caffeinate expired); two LongCat OOMs on 2x A40; a hung rsync (now timeouts).
