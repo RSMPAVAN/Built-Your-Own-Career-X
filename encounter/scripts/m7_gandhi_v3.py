@@ -128,10 +128,19 @@ def silence(path: Path, seconds: float) -> None:
         w.setframerate(16000)
         rng = np.random.default_rng(1)
         w.writeframes((rng.normal(0, 18, int(16000 * seconds))).astype(np.int16).tobytes())  # room-tone hiss
+    ff("-i", str(path), "-ar", "48000", "-c:a", "pcm_s24le", str(hq(path)))
 
 
 def cut_audio(start: float, end: float, out: Path) -> None:
-    ff("-i", str(CONV / "conversation.wav"), "-ss", f"{start}", "-to", f"{end}", "-ac", "1", "-ar", "16000", str(out))
+    """Two cuts of the line: 16 kHz mono for the talking model, and the original 48 kHz / 24-bit master for
+    the final mix (owner 2026-12-18: the 16 kHz cut in the render made Nithya's voice dull and distorted)."""
+    src = str(CONV / "conversation.wav")
+    ff("-i", src, "-ss", f"{start}", "-to", f"{end}", "-ac", "1", "-ar", "16000", str(out))
+    ff("-i", src, "-ss", f"{start}", "-to", f"{end}", "-c:a", "pcm_s24le", str(hq(out)))
+
+
+def hq(wav: Path) -> Path:
+    return wav.with_suffix(".hq.wav")
 
 
 # ---- GPU -----------------------------------------------------------------------------------------------
@@ -346,8 +355,10 @@ def render(parts: list[tuple[Path, str, str, float, float]], out: Path, audio: t
     w.stdin.close()
     w.wait()
     wav, a0 = audio
-    ff("-i", str(tmp), "-ss", f"{a0}", "-i", str(wav), "-map", "0:v", "-map", "1:a", "-c:v", "copy", "-c:a", "aac",
-       "-b:a", "192k", "-shortest", str(out))
+    if not hq(wav).exists():
+        raise SystemExit(f"no full-quality cut for {wav.name}: never mux the 16 kHz model input")
+    ff("-i", str(tmp), "-ss", f"{a0}", "-i", str(hq(wav)), "-map", "0:v", "-map", "1:a", "-c:v", "copy",
+       "-c:a", "aac", "-b:a", "256k", "-ar", "48000", "-shortest", str(out))
     tmp.unlink()
 
 
