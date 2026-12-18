@@ -70,6 +70,11 @@ PROMPT = {
                   "with a light hand movement now and then, breathing, natural blinking. Shot on a cinema camera "
                   "with a 50 mm lens: natural skin with pores, no makeup sheen, soft practical light, documentary "
                   "podcast footage."),
+    "nithya_listen_lc": ("She is listening to a guest who sits off-camera to the right. She keeps her face and eyes "
+                         "on the guest on the right side of the frame and never looks into the camera. Mouth closed, "
+                         "small slow nods, a faint attentive smile, hands resting on the desk, breathing, natural "
+                         "blinking. A real Indian woman podcast host in a charcoal blazer. Shot on a cinema camera "
+                         "with a 50 mm lens: natural skin, soft practical light, documentary podcast footage."),
     "listen": ("Listening attentively to the other person, mouth closed, small nods, a faint smile, natural "
                "blinking, slight breathing, eyes on the speaker. Photoreal, not animated."),
 }
@@ -108,7 +113,8 @@ def still(path: Path) -> np.ndarray:
     return cv2.resize(cv2.imread(str(path)), (OW, OH), interpolation=cv2.INTER_LANCZOS4)
 
 
-WINDOWS = {"gandhi": (0, 0, 705, 660), "nithya": (1240, 0, 1920, 690)}
+WINDOWS = {"gandhi": (0, 0, 705, 660), "nithya": (1240, 0, 1920, 690),
+           "two": (720, 0, 1160, 600)}  # two-shot: the bridge deck between the two heads only
 
 
 def window_box(key: str, crop: tuple[int, int, int, int]) -> tuple[int, int, int, int] | None:
@@ -280,7 +286,8 @@ def focus_map(base: np.ndarray, who: str) -> tuple[np.ndarray, np.ndarray]:
     near = cv2.dilate(m.astype(np.uint8), np.ones((161, 161), np.uint8)).astype(np.float32)
     near[int(H * 0.62):, :] = 1
     near = cv2.GaussianBlur(near, (0, 0), 40)[..., None]
-    x0, y0, x1, y1 = {"gandhi": (0, 0, 720, 700), "nithya": (1220, 0, 1920, 700)}.get(who, (0, 0, 0, 0))
+    x0, y0, x1, y1 = {"gandhi": (0, 0, 720, 700), "nithya": (1220, 0, 1920, 700),
+                      "two": (400, 0, 1520, 560)}.get(who, (0, 0, 0, 0))
     far = np.zeros((H, W), np.float32)
     far[y0:y1, x0:x1] = 1
     return near, cv2.GaussianBlur(far, (0, 0), 25)[..., None]
@@ -343,6 +350,19 @@ def shot_frames(clip: Path, name: str, who: str, t0: float, t1: float):
         yield last
 
 
+def wide_frames(src: Path, who: str, t0: float, t1: float, push: float = 0.035):
+    """A still wide shot made alive: moving bridge traffic, lens, a slow camera push-in, the one grade."""
+    base = still(src)
+    lw = LivingWindow(base, WINDOWS[who], seed=11)
+    near, far = focus_map(base, who)
+    n = round((t1 - t0) * FPS)
+    for i in range(n):
+        f = lens(lw.frame(i), near, far)
+        z = 1 + push * i / max(1, n - 1)
+        M = np.float32([[z, 0, (1 - z) * OW / 2], [0, z, (1 - z) * OH * 0.45]])
+        yield grade(cv2.warpAffine(f, M, (OW, OH), flags=cv2.INTER_CUBIC, borderMode=cv2.BORDER_REFLECT))
+
+
 def render(parts: list[tuple[Path, str, str, float, float]], out: Path, audio: tuple[Path, float]) -> None:
     """parts: (clip, crop name, who, t0, t1) in order; audio: (wav, start offset)."""
     tmp = out.with_suffix(".video.mp4")
@@ -350,7 +370,8 @@ def render(parts: list[tuple[Path, str, str, float, float]], out: Path, audio: t
                           "-r", str(FPS), "-i", "-", "-vf", "noise=c0s=6:c0f=t+u:c1s=2:c2s=2", "-c:v", "libx264", "-crf", "16",
                           "-preset", "slow", "-pix_fmt", "yuv420p", str(tmp)], stdin=subprocess.PIPE)
     for clip, name, who, t0, t1 in parts:
-        for f in shot_frames(clip, name, who, t0, t1):
+        frames = wide_frames(Path(name), who, t0, t1) if clip is None else shot_frames(clip, name, who, t0, t1)
+        for f in frames:
             w.stdin.write(f.tobytes())
     w.stdin.close()
     w.wait()
@@ -400,5 +421,42 @@ def singles() -> None:
             print("wrote", V / f"single_{who}.mp4", qa(V / f"single_{who}.mp4", who))
 
 
+def short30() -> None:
+    """~32 s multi-shot cut (owner 2026-12-18): wide two-shot (J-cut into Nithya's c01), Nithya, Gandhi,
+    Nithya listening (L-cut: his voice continues), Gandhi, Nithya c03. Reuses the two single shots."""
+    from verticals.encounter.stages.gpu import Item
+    t = {x["line_id"]: x for x in json.loads((CONV / "timings.json").read_text())}
+    g0 = t["c02"]["start"] - 0.2                      # single_gandhi.mp4 starts here (6.0 s)
+    n3 = t["c03"]["start"] - 0.2                      # single_nithya.mp4 starts here
+    end = t["c03"]["end"] + 0.3
+    cut = {"wide": 3.4, "g1": g0 + 6.0, "listen": g0 + 9.0}
+    wav_n1, wav_g2, wav_l = V / "in/s30_nithya_c01.wav", V / "in/s30_gandhi_c02b.wav", V / "in/s30_listen.wav"
+    cut_audio(cut["wide"] - 0.2, g0, wav_n1)
+    cut_audio(cut["listen"] - 0.2, n3 + 0.1, wav_g2)
+    silence(wav_l, 3.2)
+    run_gpu("gandhi-v3-s30", [
+        Item("s30_nithya_c01", "avatar", [V / "in/single_nithya_crop.png", wav_n1], "s30_nithya_c01.mp4",
+             resolution="720p", seed=42, params={"prompt": PROMPT["nithya_lc"]}),
+        Item("s30_gandhi_c02b", "avatar", [V / "in/single_gandhi_crop.png", wav_g2], "s30_gandhi_c02b.mp4",
+             resolution="720p", seed=7, params={"prompt": PROMPT["gandhi_lc2"]}),
+        Item("s30_listen", "avatar", [V / "in/single_nithya_crop.png", wav_l], "s30_listen.mp4",
+             resolution="720p", seed=3, params={"prompt": PROMPT["nithya_listen_lc"]})], 2.0)
+    go = V / "gpu_out"
+    parts = [(None, str(V / "frames/two_shot_blazer.png"), "two", 0.0, cut["wide"]),
+             (go / "s30_nithya_c01.mp4", "single_nithya", "nithya", 0.2, 0.2 + g0 - cut["wide"]),
+             (go / "single_gandhi.mp4", "single_gandhi", "gandhi", 0.0, 6.0),
+             (go / "s30_listen.mp4", "single_nithya", "nithya", 0.1, 3.1),
+             (go / "s30_gandhi_c02b.mp4", "single_gandhi", "gandhi", 0.2, 0.2 + n3 - cut["listen"]),
+             (go / "single_nithya.mp4", "single_nithya", "nithya", 0.0, end - n3)]
+    missing = [p[0].name for p in parts if p[0] is not None and not p[0].exists()]
+    if missing:
+        raise SystemExit(f"missing clips: {missing}")
+    wav = V / "in/s30_full.wav"
+    cut_audio(0.0, end, wav)
+    out = V / "gandhi_30s_v3.mp4"
+    render(parts, out, audio=(wav, 0.0))
+    print("wrote", out, {who: qa(out, who) for who in ("gandhi", "nithya")})
+
+
 if __name__ == "__main__":
-    {"ab": ab, "singles": singles}[sys.argv[1] if len(sys.argv) > 1 else "ab"]()
+    {"ab": ab, "singles": singles, "short30": short30}[sys.argv[1] if len(sys.argv) > 1 else "ab"]()

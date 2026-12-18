@@ -91,6 +91,12 @@ def items() -> list[Item]:
         out.append(Item(f"two_shot_s{seed}", "composite", [SEL / "window_cutaway.png", NITHYA, G_MED],
                         f"two_shot_s{seed}.png", resolution="1080p", seed=seed,
                         params={"prompt": TWO_SHOT, "steps": 40, "true_cfg_scale": 4.0, "lora": "lightning"}))
+    # continuity with the singles (owner picked the blazer look): Nithya's ref is the blazer frame itself
+    out.append(Item("two_shot_blazer", "composite", [SEL / "window_cutaway.png", OUT / "anchor_blazer_ltn.png",
+                                                     OUT / "gandhi_medium_listen.png"], "two_shot_blazer.png",
+                    resolution="1080p", seed=42, params={"prompt": TWO_SHOT.replace(
+                        "in a tailored charcoal blazer over a teal silk saree", "in the same charcoal blazer and "
+                        "teal top as image 2"), "steps": 40, "true_cfg_scale": 4.0, "lora": "lightning"}))
     return out
 
 
