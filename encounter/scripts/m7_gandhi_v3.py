@@ -210,14 +210,54 @@ def colour_match(gen0: np.ndarray, plate_crop: np.ndarray) -> tuple[np.ndarray, 
 
 
 def grade(img: np.ndarray) -> np.ndarray:
-    """One look for the whole piece: ~12 % less saturation, gentle S-curve, soft halation."""
-    f = img.astype(np.float32) / 255.0
-    grey = f.mean(2, keepdims=True)
-    f = grey + (f - grey) * 0.88
-    f = f + 0.06 * (f - 0.5) * (1 - np.abs(2 * f - 1))  # gentle contrast, highlights/shadows protected
-    hi = np.clip((f.max(2, keepdims=True) - 0.78) / 0.22, 0, 1) * f
-    f = f + 0.05 * cv2.GaussianBlur(hi, (0, 0), 9) * np.array([1.0, 0.85, 0.75], np.float32)  # warm halation
-    return (np.clip(f, 0, 1) * 255).astype(np.uint8)
+    """One look for the whole piece (owner 2026-12-18: 'still anime'): neon compressed, film tone, roll-off."""
+    hsv = cv2.cvtColor(img, cv2.COLOR_BGR2HSV).astype(np.float32)
+    sat = hsv[..., 1] / 255
+    hsv[..., 1] = np.where(sat > 0.5, 0.5 + (sat - 0.5) * 0.5, sat) * 0.9 * 255  # tame LED neon
+    f = cv2.cvtColor(hsv.astype(np.uint8), cv2.COLOR_HSV2BGR).astype(np.float32) / 255
+    f = 0.012 + f * 0.985                                   # film base, blacks not crushed
+    f = f / (1 + 0.25 * f) * 1.25                           # highlight roll-off
+    f = f + 0.08 * (f - 0.5) * (1 - np.abs(2 * f - 1))      # gentle contrast
+    H, W = f.shape[:2]
+    yy, xx = np.mgrid[:H, :W]
+    f *= (1 - 0.18 * (((xx - W / 2) / (W / 2)) ** 2 + ((yy - H / 2) / (H / 2)) ** 2))[..., None]
+    b, g, r = cv2.split(np.clip(f, 0, 1))
+    sc = 1.0015                                             # lateral chromatic aberration
+    r = cv2.warpAffine(r, np.float32([[sc, 0, (1 - sc) * W / 2], [0, sc, (1 - sc) * H / 2]]), (W, H),
+                       borderMode=cv2.BORDER_REFLECT)
+    return (cv2.merge([b, g, r]) * 255).astype(np.uint8)
+
+
+def _disc(r: int) -> np.ndarray:
+    k = np.zeros((2 * r + 1, 2 * r + 1), np.float32)
+    cv2.circle(k, (r, r), r, 1, -1)
+    return k / k.sum()
+
+
+def focus_map(base: np.ndarray, who: str) -> tuple[np.ndarray, np.ndarray]:
+    """(near, far) weights for a real lens at ~f/2: the person, chair and desk sharp; the back wall a little
+    soft; the window (city, bridge) well out of focus. The person matte comes from the still (rembg)."""
+    from rembg import new_session, remove  # noqa: PLC0415
+    H, W = base.shape[:2]
+    small = cv2.cvtColor(cv2.resize(base, (W // 2, H // 2)), cv2.COLOR_BGR2RGB)
+    m = np.array(remove(small, session=new_session("u2net_human_seg"), only_mask=True))
+    m = cv2.resize(m, (W, H)) > 127
+    near = cv2.dilate(m.astype(np.uint8), np.ones((161, 161), np.uint8)).astype(np.float32)
+    near[int(H * 0.62):, :] = 1
+    near = cv2.GaussianBlur(near, (0, 0), 40)[..., None]
+    x0, y0, x1, y1 = {"gandhi": (0, 0, 720, 700), "nithya": (1220, 0, 1920, 700)}.get(who, (0, 0, 0, 0))
+    far = np.zeros((H, W), np.float32)
+    far[y0:y1, x0:x1] = 1
+    return near, cv2.GaussianBlur(far, (0, 0), 25)[..., None]
+
+
+def lens(img: np.ndarray, near: np.ndarray, far: np.ndarray) -> np.ndarray:
+    lin = (img.astype(np.float32) / 255) ** 2.2             # blur in linear light: practicals bloom like bokeh
+    mid = np.maximum(cv2.filter2D(lin, -1, _disc(6)), 0) ** (1 / 2.2)
+    deep = np.maximum(cv2.filter2D(lin, -1, _disc(14)), 0) ** (1 / 2.2)
+    f = img.astype(np.float32) / 255
+    bg = mid * (1 - far) + deep * far
+    return (np.clip(f * near + bg * (1 - near), 0, 1) * 255).astype(np.uint8)
 
 
 def shot_frames(clip: Path, name: str, who: str, t0: float, t1: float):
@@ -232,6 +272,7 @@ def shot_frames(clip: Path, name: str, who: str, t0: float, t1: float):
     e = max(24, cw // 16)
     feather[e:-e, e:-e] = 1.0
     feather = cv2.GaussianBlur(feather, (0, 0), e / 2.5)[..., None]
+    near, far = focus_map(base, who)
     gain = off = None
     n0, n1 = round(t0 * FPS), round(t1 * FPS)
     last = None
@@ -246,7 +287,7 @@ def shot_frames(clip: Path, name: str, who: str, t0: float, t1: float):
         f = lw.frame(i) if lw else base.copy()
         roi = f[y0:y1, x0:x1].astype(np.float32)
         f[y0:y1, x0:x1] = (g * feather + roi * (1 - feather)).astype(np.uint8)
-        last = grade(f)
+        last = grade(lens(f, near, far))
         yield last
     while last is not None and i < n1 - 1:  # pad to the exact length
         i += 1
@@ -257,7 +298,7 @@ def render(parts: list[tuple[Path, str, str, float, float]], out: Path, audio: t
     """parts: (clip, crop name, who, t0, t1) in order; audio: (wav, start offset)."""
     tmp = out.with_suffix(".video.mp4")
     w = subprocess.Popen(["ffmpeg", "-v", "error", "-y", "-f", "rawvideo", "-pix_fmt", "bgr24", "-s", f"{OW}x{OH}",
-                          "-r", str(FPS), "-i", "-", "-vf", "noise=alls=5:allf=t", "-c:v", "libx264", "-crf", "16",
+                          "-r", str(FPS), "-i", "-", "-vf", "noise=c0s=6:c0f=t+u:c1s=2:c2s=2", "-c:v", "libx264", "-crf", "16",
                           "-preset", "slow", "-pix_fmt", "yuv420p", str(tmp)], stdin=subprocess.PIPE)
     for clip, name, who, t0, t1 in parts:
         for f in shot_frames(clip, name, who, t0, t1):

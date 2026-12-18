@@ -41,11 +41,12 @@ def gpu_mem_mib() -> int:
         return 0
 
 
-def _low_vram(flag) -> bool:
-    """True/False as given; "auto": offload when the GPU has < 40 GB (the 14B DiT needs ~28 GB
-    resident plus activations at 720p; 48 GB cards run it at full speed)."""
+def _low_vram(flag, resolution: str = "480p") -> bool:
+    """True/False as given; "auto": offload when the GPU is too small for the 14B DiT (~28 GB resident)
+    plus activations: < 40 GB at 480p, < 60 GB at 720p (a 48 GB A40 ran out of memory at 960x960,
+    2026-12-18)."""
     if flag == "auto":
-        return gpu_mem_mib() < 40_000
+        return gpu_mem_mib() < (40_000 if resolution == "480p" else 60_000)
     return bool(flag)
 
 
@@ -78,7 +79,7 @@ def infinitetalk_cmd(item: JobItem, frame: Path, wav: Path, work: Path, vol: Pat
         cmd += ["--lora_dir", str(lora), "--lora_scale", str(item.params.get("lora_scale", 1.0)),
                 "--sample_text_guide_scale", "1.0",
                 "--sample_audio_guide_scale", str(item.params.get("audio_guide", 2.0)), "--sample_shift", "2"]
-    if _low_vram(item.params.get("low_vram", "auto")):
+    if _low_vram(item.params.get("low_vram", "auto"), item.resolution):
         cmd += ["--num_persistent_param_in_dit", "0"]  # README "very low VRAM": offload the DiT
     return cmd, {"input.json": json.dumps(spec, indent=1)}, work / "raw.mp4"
 
