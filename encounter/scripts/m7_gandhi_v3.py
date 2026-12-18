@@ -55,6 +55,21 @@ PROMPT = {
                   "elderly Indian man with round wire spectacles and a white khadi shawl, speaking calmly with "
                   "moderate mouth movement, small nods, eyebrows and cheeks moving, an occasional gentle hand "
                   "gesture, breathing, natural blinking. Documentary podcast footage, real skin texture."),
+    # owner 2026-12-18 on C2: "too much hand gesture ... create according to their age"; more realism
+    "gandhi_lc2": ("He is in conversation with a host who sits off-camera to the left. He keeps his face and eyes "
+                   "turned to his right toward the host the whole time and never looks into the camera. A real "
+                   "78-year-old Indian man with round wire spectacles and a white khadi shawl. He moves like a man "
+                   "of his age: slow and economical, both hands stay resting on the desk, at most a slight lift of "
+                   "one hand, slow small nods, a calm face with gentle eyebrow and cheek movement, moderate mouth "
+                   "movement, breathing, natural blinking. Shot on a cinema camera with a 50 mm lens: natural matte "
+                   "skin with pores and wrinkles, soft practical light, documentary podcast footage."),
+    "nithya_lc": ("She is in conversation with a guest who sits off-camera to the right. She keeps her face and "
+                  "eyes turned toward the guest on the right side of the frame and never looks into the camera. "
+                  "A real Indian woman in her thirties, a professional podcast host in a charcoal blazer, speaking "
+                  "warmly and clearly with natural mouth movement, small nods, hands mostly resting on the desk "
+                  "with a light hand movement now and then, breathing, natural blinking. Shot on a cinema camera "
+                  "with a 50 mm lens: natural skin with pores, no makeup sheen, soft practical light, documentary "
+                  "podcast footage."),
     "listen": ("Listening attentively to the other person, mouth closed, small nods, a faint smile, natural "
                "blinking, slight breathing, eyes on the speaker. Photoreal, not animated."),
 }
@@ -93,9 +108,12 @@ def still(path: Path) -> np.ndarray:
     return cv2.resize(cv2.imread(str(path)), (OW, OH), interpolation=cv2.INTER_LANCZOS4)
 
 
+WINDOWS = {"gandhi": (0, 0, 705, 660), "nithya": (1240, 0, 1920, 690)}
+
+
 def window_box(key: str, crop: tuple[int, int, int, int]) -> tuple[int, int, int, int] | None:
     """The plate's window, minus the person's crop (traffic never runs behind a generated person)."""
-    win = {"gandhi": (0, 0, 705, 660), "nithya": (1240, 0, 1920, 690)}[key]
+    win = WINDOWS[key]
     x0, y0, x1, y1 = win
     if crop[0] < x1 and crop[2] > x0:
         x1 = min(x1, crop[0]) if x0 == 0 else x1
@@ -262,7 +280,7 @@ def focus_map(base: np.ndarray, who: str) -> tuple[np.ndarray, np.ndarray]:
 def lens(img: np.ndarray, near: np.ndarray, far: np.ndarray) -> np.ndarray:
     lin = (img.astype(np.float32) / 255) ** 2.2             # blur in linear light: practicals bloom like bokeh
     mid = np.maximum(cv2.filter2D(lin, -1, _disc(6)), 0) ** (1 / 2.2)
-    deep = np.maximum(cv2.filter2D(lin, -1, _disc(14)), 0) ** (1 / 2.2)
+    deep = np.maximum(cv2.filter2D(lin, -1, _disc(9)), 0) ** (1 / 2.2)
     f = img.astype(np.float32) / 255
     bg = mid * (1 - far) + deep * far
     return (np.clip(f * near + bg * (1 - near), 0, 1) * 255).astype(np.uint8)
@@ -275,12 +293,23 @@ def shot_frames(clip: Path, name: str, who: str, t0: float, t1: float):
     x0, y0, x1, y1 = meta["box"]
     cw, ch = x1 - x0, y1 - y0
     wb = window_box(who, (x0, y0, x1, y1))
-    lw = LivingWindow(base, wb, seed=hash(who) % 1000) if wb else None
+    win = WINDOWS[who]
+    cover = wb is None or (wb[2] - wb[0]) < (win[2] - win[0]) * 0.8  # the crop hides most of the window
+    if cover:  # traffic is laid over the generated frame instead: window rows above the desk, person kept
+        wb = (win[0], win[1], win[2], min(win[3], 600))
+    lw = LivingWindow(base, wb, seed=hash(who) % 1000)
     feather = np.zeros((ch, cw), np.float32)
     e = max(24, cw // 16)
-    feather[e:-e, e:-e] = 1.0
+    l_, t_, r_, b_ = (0 if x0 == 0 else e), (0 if y0 == 0 else e), (0 if x1 == OW else e), (0 if y1 == OH else e)
+    feather[t_:ch - b_, l_:cw - r_] = 1.0  # no fade on sides that touch the frame edge
     feather = cv2.GaussianBlur(feather, (0, 0), e / 2.5)[..., None]
     near, far = focus_map(base, who)
+    wmask = None
+    if cover:
+        wmask = np.zeros((OH, OW), np.float32)
+        wmask[wb[1]:wb[3], wb[0]:wb[2]] = 1
+        wmask = cv2.GaussianBlur(wmask, (0, 0), 18) * (1 - np.clip(near[..., 0] * 1.6, 0, 1))  # never over him
+        wmask = wmask[..., None]
     gain = off = None
     n0, n1 = round(t0 * FPS), round(t1 * FPS)
     last = None
@@ -292,9 +321,12 @@ def shot_frames(clip: Path, name: str, who: str, t0: float, t1: float):
         if gain is None:
             gain, off = colour_match(g, base[y0:y1, x0:x1])
         g = np.clip(g.astype(np.float32) * gain + off, 0, 255)
-        f = lw.frame(i) if lw else base.copy()
+        live = lw.frame(i)
+        f = base.copy() if cover else live
         roi = f[y0:y1, x0:x1].astype(np.float32)
         f[y0:y1, x0:x1] = (g * feather + roi * (1 - feather)).astype(np.uint8)
+        if cover:
+            f = (f.astype(np.float32) * (1 - wmask) + live.astype(np.float32) * wmask).astype(np.uint8)
         last = grade(lens(f, near, far))
         yield last
     while last is not None and i < n1 - 1:  # pad to the exact length
@@ -331,5 +363,31 @@ def qa(video: Path, who: str) -> dict:
             "pass": bool(ok) and max(ok) <= 0.6}
 
 
+def singles() -> None:
+    """One single shot per person on LongCat (owner 2026-12-18): Gandhi calm (hands-resting frame, age-true
+    movement), Nithya in the blazer look. Same 6 s of c02 for Gandhi so it compares with C2."""
+    from verticals.encounter.stages.gpu import Item
+    t = {x["line_id"]: x for x in json.loads((CONV / "timings.json").read_text())}
+    wav_g = V / "in/ab_gandhi.wav"
+    if not wav_g.exists():
+        cut_audio(t["c02"]["start"] - 0.2, t["c02"]["start"] + 5.8, wav_g)
+    wav_n = V / "in/single_nithya.wav"
+    cut_audio(t["c03"]["start"] - 0.2, t["c03"]["end"] + 0.3, wav_n)
+    crop_g, _ = prep_crop(V / "frames/gandhi_medium_listen.png", "single_gandhi", hw=768 / 1280)
+    crop_n, _ = prep_crop(V / "frames/anchor_blazer_ltn.png", "single_nithya", hw=768 / 1280)
+    run_gpu("gandhi-v3-singles", [
+        Item("single_gandhi", "avatar", [crop_g, wav_g], "single_gandhi.mp4", resolution="720p", seed=42,
+             params={"prompt": PROMPT["gandhi_lc2"]}),
+        Item("single_nithya", "avatar", [crop_n, wav_n], "single_nithya.mp4", resolution="720p", seed=42,
+             params={"prompt": PROMPT["nithya_lc"]})], 2.5)
+    for who, wav in (("gandhi", wav_g), ("nithya", wav_n)):
+        clip = V / f"gpu_out/single_{who}.mp4"
+        if clip.exists():
+            with wave.open(str(wav)) as w:
+                dur = w.getnframes() / w.getframerate()
+            render([(clip, f"single_{who}", who, 0.0, dur)], V / f"single_{who}.mp4", audio=(wav, 0.0))
+            print("wrote", V / f"single_{who}.mp4", qa(V / f"single_{who}.mp4", who))
+
+
 if __name__ == "__main__":
-    {"ab": ab}[sys.argv[1] if len(sys.argv) > 1 else "ab"]()
+    {"ab": ab, "singles": singles}[sys.argv[1] if len(sys.argv) > 1 else "ab"]()
