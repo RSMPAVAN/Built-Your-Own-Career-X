@@ -433,15 +433,20 @@ def short30() -> None:
     wav_n1, wav_g2 = V / "in/s30_nithya_c01.wav", V / "in/s30_gandhi_c02b.wav"
     cut_audio(cut["wide"] - 0.2, g0, wav_n1)
     cut_audio(cut["listen"] - 0.2, n3 + 0.1, wav_g2)
-    run_gpu("gandhi-v3-s30", [
+    one = os.environ.get("S30_ONE") == "1"  # budget fallback: Nithya's c01 as voice-over on the opener
+    items = [
         Item("s30_nithya_c01", "avatar", [V / "in/single_nithya_crop.png", wav_n1], "s30_nithya_c01.mp4",
              resolution="720p", seed=42, params={"prompt": PROMPT["nithya_lc"]}),
         Item("s30_gandhi_c02b", "avatar", [V / "in/single_gandhi_crop.png", wav_g2], "s30_gandhi_c02b.mp4",
-             resolution="720p", seed=7, params={"prompt": PROMPT["gandhi_lc2"]})], 2.0)
+             resolution="720p", seed=7, params={"prompt": PROMPT["gandhi_lc2"]})]
+    run_gpu("gandhi-v3-s30", items[1:] if one else items, 2.0)
     # budget (owner 2026-12-18): the reaction shot is a free cutaway to the window, his voice continues
     go = V / "gpu_out"
-    parts = [(None, str(ROOT / "data/review/studio_room_v2/selected/window_cutaway.png"), "cut", 0.0, cut["wide"]),
-             (go / "s30_nithya_c01.mp4", "single_nithya", "nithya", 0.2, 0.2 + g0 - cut["wide"]),
+    opener = str(ROOT / "data/review/studio_room_v2/selected/window_cutaway.png")
+    head = [(None, opener, "cut", 0.0, g0)] if one else [
+        (None, opener, "cut", 0.0, cut["wide"]),
+        (go / "s30_nithya_c01.mp4", "single_nithya", "nithya", 0.2, 0.2 + g0 - cut["wide"])]
+    parts = [*head,
              (go / "single_gandhi.mp4", "single_gandhi", "gandhi", 0.0, 6.0),
              (None, str(ROOT / "data/review/studio_room_v2/selected/window_cutaway.png"), "cut", 0.0, 3.0),
              (go / "s30_gandhi_c02b.mp4", "single_gandhi", "gandhi", 0.2, 0.2 + n3 - cut["listen"]),
