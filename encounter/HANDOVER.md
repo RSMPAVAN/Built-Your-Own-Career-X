@@ -110,3 +110,11 @@ Owner is changing the podcast room and wants close-up plates. Hold all video wor
 - Cause: the bridge counted only finished jobs against the cap; a running pod's cost was invisible until it stopped. Fix: cap check adds the running pod's elapsed cost; new stall guard (no new progress line for 1 h → stop the pod). Tests added in tests/backend/test_cost_gpu.py.
 - Open: why InfiniteTalk hung (log on the network volume, gpu_jobs/gandhi-video-v2-talking). Frames picked: data/review/gandhi_video_v2/frames/picks.json (s7 both).
 - InfiniteTalk speed fixed with the lightx2v 4-step LoRA (owner OK): 480p, ~25 s/step, ~1.7 min per 81-frame chunk on an A100; model load ~11 min. The 14 s test made Nithya's raw clip, then Real-ESRGAN failed ("Numpy is not available": torch 2.1.2 vs NumPy 2). Fixed: numpy pinned in the realesrgan venv (marker realesrgan_numpy_v1); a failing later step now keeps earlier media as <shot>.partial.*. Day spend $14.20 of $14.50 (owner-raised). Next (after IST midnight): rerun `TEST=1 python scripts/m7_gandhi_video.py gpu`, then `TEST=1 ... assemble`; then scripts/m7_two_shot.py.
+
+## 2026-12-18 (later) — M7 realism v3 tests
+- Owner picked LongCat-Video-Avatar 1.6 (C2: gaze-first prompt) over InfiniteTalk 480p (A) and 720p (B). Kind `avatar` (gpu_jobs/avatar_longcat), H100 80GB pod `encounter-gpu-lc`, ~10 min per 6 s shot incl. model load; install done on the Montreal volume (now 360 GB).
+- Owner notes on C2: make it more real; fewer hand gestures (age-true). Fix in `m7_gandhi_v3.py singles`: calm start frame (gandhi_medium_listen), prompts `gandhi_lc2` / `nithya_lc`. Outputs single_gandhi.mp4 (face worst 0.602, one frame), single_nithya.mp4 (0.463; turns toward camera ~1 s).
+- Camera look in the composite: rembg person matte → lens depth of field, tamed neon, film tone; living window laid over the generated frame when the crop covers the window.
+- Frames: Qwen-Image-Lightning 8-step LoRA is the default (25 s/frame, faces closer). Picks: anchor_blazer(_ltn), gandhi_medium_gesture / _listen, two_shot_s42.
+- InfiniteTalk 720p OOMs on a 48 GB A40 (auto low-VRAM now < 60 GB at 720p).
+- Spend 2026-12-18: $12.60 of $14.50. Full minute (~$8) waits for a cap raise or the IST reset. Next: full-minute build on LongCat (cut lines, listening cutaways, two-shot opener, J/L cuts, look, QA).
