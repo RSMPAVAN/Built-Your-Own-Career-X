@@ -49,6 +49,12 @@ PROMPT = {
     "nithya": ("A real Indian woman podcast host talking warmly with her guest, looking screen-right, natural "
                "expressive face, small nods, light hand gestures, breathing, natural blinking. Documentary "
                "camera, real skin texture, photoreal, not animated."),
+    # LongCat distilled runs at guidance 1.0 (prompt is conditioning only): lead with gaze, it drifted to camera
+    "gandhi_lc": ("He is in conversation with a host who sits off-camera to the left. He keeps his face and eyes "
+                  "turned to his right toward the host the whole time and never looks into the camera. A real "
+                  "elderly Indian man with round wire spectacles and a white khadi shawl, speaking calmly with "
+                  "moderate mouth movement, small nods, eyebrows and cheeks moving, an occasional gentle hand "
+                  "gesture, breathing, natural blinking. Documentary podcast footage, real skin texture."),
     "listen": ("Listening attentively to the other person, mouth closed, small nods, a faint smile, natural "
                "blinking, slight breathing, eyes on the speaker. Photoreal, not animated."),
 }
@@ -175,12 +181,14 @@ def ab() -> None:
     if os.environ.get("AB_C", "1") == "1":  # C: LongCat-Video-Avatar 1.6 at 1280x768 (crop at its aspect)
         crop_c, _ = prep_crop(src, "ab_gandhi_c", hw=768 / 1280)
         from verticals.encounter.stages.gpu import Item
-        run_gpu("gandhi-v3-ab-C", [Item("ab_C", "avatar", [crop_c, wav], "ab_C.mp4", resolution="720p", seed=42,
-                                        params={"prompt": PROMPT["gandhi"]})], 2.5)
-    for k in [*VARIANTS, "C"]:
+        tag = os.environ.get("C_TAG", "C")
+        run_gpu(f"gandhi-v3-ab-{tag}", [Item(f"ab_{tag}", "avatar", [crop_c, wav], f"ab_{tag}.mp4", resolution="720p",
+                                            seed=42, params={"prompt": PROMPT[os.environ.get("C_PROMPT", "gandhi")]})],
+                2.5)
+    for k in [*VARIANTS, os.environ.get("C_TAG", "C")]:
         clip = V / f"gpu_out/ab_{k}.mp4"
         if clip.exists():
-            render([(clip, "ab_gandhi_c" if k == "C" else "ab_gandhi", "gandhi", 0.0, 6.0)], V / f"ab_{k}.mp4", audio=(wav, 0.0))
+            render([(clip, "ab_gandhi" if k in VARIANTS else "ab_gandhi_c", "gandhi", 0.0, 6.0)], V / f"ab_{k}.mp4", audio=(wav, 0.0))
             print("wrote", V / f"ab_{k}.mp4", qa(V / f"ab_{k}.mp4", "gandhi"))
 
 

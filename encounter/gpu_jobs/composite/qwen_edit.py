@@ -28,13 +28,28 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--true-cfg", type=float, default=4.0)
     ap.add_argument("--max-side", type=int, default=1664)
     ap.add_argument("--weights", required=True, help="local snapshot of Qwen/Qwen-Image-Edit-2509")
+    ap.add_argument("--lora", default="", help="Qwen-Image-Lightning 8-step LoRA file: 8 steps, true_cfg 1")
     a = ap.parse_args(argv)
 
     import torch  # noqa: pod only
     from diffusers import QwenImageEditPlusPipeline  # noqa: pod only
     from PIL import Image
 
-    pipe = QwenImageEditPlusPipeline.from_pretrained(a.weights, torch_dtype=torch.bfloat16)
+    kw = {}
+    if a.lora:  # scheduler from the Lightning repo (diffusers 0.36 Qwen-Image docs): shift 3 as in distillation
+        import math  # noqa: PLC0415
+
+        from diffusers import FlowMatchEulerDiscreteScheduler  # noqa: pod only
+        kw["scheduler"] = FlowMatchEulerDiscreteScheduler.from_config({
+            "base_image_seq_len": 256, "base_shift": math.log(3), "invert_sigmas": False,
+            "max_image_seq_len": 8192, "max_shift": math.log(3), "num_train_timesteps": 1000, "shift": 1.0,
+            "shift_terminal": None, "stochastic_sampling": False, "time_shift_type": "exponential",
+            "use_beta_sigmas": False, "use_dynamic_shifting": True, "use_exponential_sigmas": False,
+            "use_karras_sigmas": False})
+        a.steps, a.true_cfg = 8, 1.0
+    pipe = QwenImageEditPlusPipeline.from_pretrained(a.weights, torch_dtype=torch.bfloat16, **kw)
+    if a.lora:
+        pipe.load_lora_weights(a.lora)
     vram_gb = torch.cuda.get_device_properties(0).total_memory / 2**30
     if vram_gb >= 70:
         pipe.to("cuda")

@@ -15,7 +15,7 @@ from gpu_jobs.lib.backends import Plan
 from gpu_jobs.lib.manifest import JobItem
 from gpu_jobs.lib.pins import versions
 
-VERSIONS = versions("HF_QWEN_EDIT", "HF_QWEN_EDIT_REV", "DIFFUSERS_VERSION")
+VERSIONS = versions("HF_QWEN_EDIT", "HF_QWEN_EDIT_REV", "DIFFUSERS_VERSION", "HF_QWEN_LIGHTNING_REV")
 
 DEFAULT_PROMPT = ("Seat the person from the reference photo in the empty chair on the right, "
                   "facing screen-left toward the host, hands resting on the table, same studio "
@@ -33,6 +33,8 @@ def build(item: JobItem, job_dir: Path, work: Path, vol: Path) -> Plan:
            "--steps", str(item.params.get("steps", 50)),
            "--true-cfg", str(item.params.get("true_cfg_scale", 4.0)),
            "--weights", str(vol / "weights" / "Qwen-Image-Edit-2509")]
+    if item.params.get("lora") == "lightning":  # 8 steps, no CFG (model card); ~5x faster
+        cmd += ["--lora", str(vol / "weights" / "Qwen-Image-Lightning" / versions("QWEN_LIGHTNING_FILE")["QWEN_LIGHTNING_FILE"])]
     for r in refs:
         cmd += ["--ref", str(r)]
     return Plan([cmd], out)

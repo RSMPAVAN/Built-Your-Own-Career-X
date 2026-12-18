@@ -133,3 +133,8 @@ Exact pins; lockfile `web/app/pnpm-lock.yaml`.
 
 ## Model weights added 2026-12-17 (owner OK)
 - lightx2v step-distill LoRA for Wan2.1 14B (`Kijai/WanVideo_comfy` @ 8260d42, `Wan21_T2V_14B_lightx2v_cfg_step_distill_lora_rank32.safetensors`, 317 MB). Used by InfiniteTalk talking shots: 4 steps instead of 40 (README of MeiGen-AI/InfiniteTalk). Downloaded to the RunPod volume only.
+
+## Added 2026-12-18 (owner OK: "ok'" for the LongCat experiment, "go ahead" for the Qwen speed LoRA)
+- LongCat-Video-Avatar 1.6 (MIT): repo `meituan-longcat/LongCat-Video` @ 58eb336, weights `meituan-longcat/LongCat-Video` @ 03b5552 (tokenizer, text encoder, VAE, scheduler) and `meituan-longcat/LongCat-Video-Avatar-1.6` @ acfc628. Own pod venv `longcat`: torch 2.6.0 / torchvision 0.21.0 / torchaudio 2.6.0 (cu124), flash-attn 2.7.4.post1 wheel, the repo's requirements files. RunPod volume only.
+- Qwen-Image-Lightning 8-step LoRA for Qwen-Image-Edit-2509 (Apache-2.0): `lightx2v/Qwen-Image-Lightning` @ d468c53, `Qwen-Image-Edit-2509-Lightning-8steps-V1.0-bf16.safetensors`; loaded by diffusers through `peft==0.17.1` in the pod `qwen` venv. RunPod volume only.
+- Mac: none (rembg's `u2net_human_seg` model, fetched by the already-allowed rembg on first use, gives the person matte for the lens look).

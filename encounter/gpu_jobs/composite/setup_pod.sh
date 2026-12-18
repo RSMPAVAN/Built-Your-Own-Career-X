@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # RunPod network-volume setup for compositing: Qwen-Image-Edit-2509 (multi-image) + its own torch.
 . "$(dirname "$0")/../lib/setup_common.sh"
-require_pinned HF_QWEN_EDIT HF_QWEN_EDIT_REV DIFFUSERS_VERSION QWEN_TORCH QWEN_TORCHVISION QWEN_TRANSFORMERS QWEN_ACCELERATE
+require_pinned HF_QWEN_EDIT HF_QWEN_EDIT_REV DIFFUSERS_VERSION QWEN_TORCH QWEN_TORCHVISION QWEN_TRANSFORMERS QWEN_ACCELERATE \
+  HF_QWEN_LIGHTNING HF_QWEN_LIGHTNING_REV QWEN_LIGHTNING_FILE QWEN_PEFT
 ensure_hf_cli
 if ! done_or_mark venv_qwen_v3; then
   # isolated venv with its own torch: diffusers' Qwen pipelines need torch >= 2.6 (the image has an
@@ -23,4 +24,10 @@ fi
 rm -rf "$ENC_VOLUME/weights/Qwen-Image-Edit" "$ENC_VOLUME"/markers/hf_Qwen-Image-Edit_*
 df -h "$ENC_VOLUME" | tail -1
 hf_get "$HF_QWEN_EDIT" "$HF_QWEN_EDIT_REV" Qwen-Image-Edit-2509
+if ! done_or_mark qwen_peft_v1; then  # LoRA loading in diffusers needs peft
+  "$ENC_VOLUME/venvs/qwen/bin/pip" install "peft==$QWEN_PEFT"
+  "$ENC_VOLUME/venvs/qwen/bin/python" -c "import peft; print('peft', peft.__version__)"
+  mark qwen_peft_v1
+fi
+hf_get "$HF_QWEN_LIGHTNING" "$HF_QWEN_LIGHTNING_REV" Qwen-Image-Lightning "$QWEN_LIGHTNING_FILE"
 echo "composite volume ready under $ENC_VOLUME"
