@@ -383,6 +383,30 @@ def render(parts: list[tuple[Path, str, str, float, float]], out: Path, audio: t
     tmp.unlink()
 
 
+def speaker_on_screen(video: Path, spans: list[tuple[float, float, str]], step: float = 0.5) -> list[str]:
+    """The check I lacked (owner 2026-12-18): every `step` s, the person whose voice plays must be on screen.
+    spans: (start, end, who) of the cut. Returns problems; empty list = no gaps."""
+    import face_recognition as fr  # noqa: PLC0415
+    from navura_core.media.image_check import face_distance
+    probs = []
+    every = max(1, round(step * FPS))
+    for k, f in enumerate(read_frames(video, OW, OH)):
+        if k % every:
+            continue
+        t = k / FPS
+        who = next((w for a, b, w in spans if a <= t < b), None)
+        if who is None:
+            continue
+        faces = fr.face_locations(cv2.cvtColor(cv2.resize(f, (960, 540)), cv2.COLOR_BGR2RGB), number_of_times_to_upsample=2)
+        if not faces:
+            probs.append(f"{t:5.1f}s {who} speaking, no face on screen")
+            continue
+        d = face_distance(f, REFS[who])
+        if d is None or d > 0.6:
+            probs.append(f"{t:5.1f}s {who} speaking, face on screen is not a clear match ({d})")
+    return probs
+
+
 def qa(video: Path, who: str) -> dict:
     from navura_core.media.image_check import face_distance
     ds = []
@@ -461,5 +485,76 @@ def short30() -> None:
     print("wrote", out, {who: qa(out, who) for who in ("gandhi", "nithya")})
 
 
+def punch(frames, z: float, cx: float, cy: float):
+    """Second-camera feel on the same take: a tighter frame around (cx, cy)."""
+    M = np.float32([[z, 0, (1 - z) * cx], [0, z, (1 - z) * cy]])
+    for f in frames:
+        yield cv2.warpAffine(f, M, (OW, OH), flags=cv2.INTER_CUBIC, borderMode=cv2.BORDER_REFLECT)
+
+
+def lab_stats(img: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
+    room = img[: int(img.shape[0] * 0.4)]  # wall, lights, window: the set, not the clothes
+    lab = cv2.cvtColor(room, cv2.COLOR_BGR2LAB).astype(np.float32).reshape(-1, 3)
+    return lab.mean(0), lab.std(0)
+
+
+def match_look(frames, target: tuple[np.ndarray, np.ndarray], amount=(0.5, 0.7, 0.7)):
+    """One colour look across shots made from different source images (owner: 'multiple colour grades'):
+    shift each shot's Lab mean/spread toward the reference shot's; stats from the shot's first frame."""
+    k = None
+    for f in frames:
+        if k is None:
+            m, sd = lab_stats(f)
+            tm, tsd = target
+            a = np.array(amount, np.float32)
+            gain = 1 + a * (tsd / np.maximum(sd, 1) - 1)
+            k = (m, gain, m + a * (tm - m))
+        m, gain, newm = k
+        lab = cv2.cvtColor(f, cv2.COLOR_BGR2LAB).astype(np.float32)
+        lab = (lab - m) * gain + newm
+        yield cv2.cvtColor(np.clip(lab, 0, 255).astype(np.uint8), cv2.COLOR_LAB2BGR)
+
+
+def short_free() -> None:
+    """No-GPU re-cut (owner 2026-12-18: no empty frames, a person on screen whenever a voice plays).
+    Only footage with matching lips: Gandhi's answer (medium, then a punch-in after a clean audio edit at
+    two pauses), then Nithya's follow-up. c01 is dropped: there is no footage of her saying it."""
+    t = {x["line_id"]: x for x in json.loads((CONV / "timings.json").read_text())}
+    g0 = t["c02"]["start"] - 0.2
+    n3 = t["c03"]["start"] - 0.2
+    end = t["c03"]["end"] + 0.3
+    p1, p2 = 13.68, 18.54                                  # measured pauses in his answer (10 ms energy)
+    go = V / "gpu_out"
+    a = V / "in/free_a.wav"
+    b = V / "in/free_b.wav"
+    cut_audio(g0, p1, a)
+    cut_audio(p2, end, b)
+    wav = V / "in/free_full.wav"
+    ff("-i", str(hq(a)), "-i", str(hq(b)), "-filter_complex", "[0][1]acrossfade=d=0.03:c1=tri:c2=tri",
+       "-c:a", "pcm_s24le", str(hq(wav)))
+    ff("-i", str(hq(wav)), "-ac", "1", "-ar", "16000", str(wav))
+    tmp = V / "gandhi_free.video.mp4"
+    w = subprocess.Popen(["ffmpeg", "-v", "error", "-y", "-f", "rawvideo", "-pix_fmt", "bgr24", "-s", f"{OW}x{OH}",
+                          "-r", str(FPS), "-i", "-", "-vf", "noise=c0s=6:c0f=t+u:c1s=2:c2s=2", "-c:v", "libx264",
+                          "-crf", "16", "-preset", "slow", "-pix_fmt", "yuv420p", str(tmp)], stdin=subprocess.PIPE)
+    c2b0 = g0 + 8.8                                        # s30_gandhi_c02b.mp4 audio starts here
+    ref = next(shot_frames(go / "single_gandhi.mp4", "single_gandhi", "gandhi", 0.0, 0.04))
+    target = lab_stats(ref)
+    shots = [shot_frames(go / "single_gandhi.mp4", "single_gandhi", "gandhi", 0.0, p1 - g0),
+             punch(shot_frames(go / "s30_gandhi_c02b.mp4", "single_gandhi", "gandhi", p2 - c2b0, n3 - c2b0),
+                   1.15, 1100, 430),
+             match_look(shot_frames(go / "single_nithya.mp4", "single_nithya", "nithya", 0.0, end - n3), target)]
+    for sh in shots:
+        for f in sh:
+            w.stdin.write(f.tobytes())
+    w.stdin.close()
+    w.wait()
+    out = V / "gandhi_clip_v3.mp4"
+    ff("-i", str(tmp), "-i", str(hq(wav)), "-map", "0:v", "-map", "1:a", "-c:v", "copy", "-c:a", "aac", "-b:a", "256k",
+       "-ar", "48000", "-shortest", str(out))
+    tmp.unlink()
+    print("wrote", out)
+
+
 if __name__ == "__main__":
-    {"ab": ab, "singles": singles, "short30": short30}[sys.argv[1] if len(sys.argv) > 1 else "ab"]()
+    {"ab": ab, "singles": singles, "short30": short30, "short_free": short_free}[sys.argv[1] if len(sys.argv) > 1 else "ab"]()
