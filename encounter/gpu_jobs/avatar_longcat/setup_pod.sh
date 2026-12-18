@@ -4,7 +4,7 @@
 # scheduler, Avatar-1.6 base model (bf16) + INT8 copy (for 48 GB cards), both LoRAs, whisper-large-v3
 # (safetensors only), vocal separator.
 . "$(dirname "$0")/../lib/setup_common.sh"
-require_pinned LONGCAT_COMMIT HF_LONGCAT_VIDEO_REV HF_LONGCAT_AVATAR_REV LC_TORCH LC_FLASH_WHL
+require_pinned LONGCAT_COMMIT HF_LONGCAT_VIDEO_REV HF_LONGCAT_AVATAR_REV LC_TORCH LC_FLASH_WHL QWEN_ACCELERATE
 ensure_hf_cli
 command -v ffmpeg >/dev/null || { apt-get update -qq && apt-get install -y -qq ffmpeg libsndfile1 >/dev/null; }
 clone_at "$LONGCAT_REPO" LongCat-Video "$LONGCAT_COMMIT"
@@ -25,4 +25,9 @@ fi
 hf_get "$HF_LONGCAT_VIDEO" "$HF_LONGCAT_VIDEO_REV" LongCat-Video "tokenizer/* text_encoder/* vae/* scheduler/* config.json model_index.json"
 hf_get "$HF_LONGCAT_AVATAR" "$HF_LONGCAT_AVATAR_REV" LongCat-Video-Avatar-1.6 "base_model/* base_model_int8/* loraA/* loraB/* scheduler/* vocal_separator/* config.json model_index.json whisper-large-v3/*.json whisper-large-v3/*.txt whisper-large-v3/model.safetensors"
 df -h "$ENC_VOLUME" | tail -1
+if ! done_or_mark longcat_accelerate_v1; then  # without it each rank loads the full model in RAM: OOM-kill on 2x A40
+  "$ENC_VOLUME/venvs/longcat/bin/pip" install "accelerate==$QWEN_ACCELERATE"
+  "$ENC_VOLUME/venvs/longcat/bin/python" -c "import accelerate; print('accelerate', accelerate.__version__)"
+  mark longcat_accelerate_v1
+fi
 echo "avatar_longcat volume ready under $ENC_VOLUME"
