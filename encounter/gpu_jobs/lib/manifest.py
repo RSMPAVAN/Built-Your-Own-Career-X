@@ -14,7 +14,7 @@ from dataclasses import asdict, dataclass, field
 from pathlib import Path
 from typing import Any
 
-KINDS = ("talking", "composite", "voice_convert", "upscale")
+KINDS = ("talking", "composite", "voice_convert", "upscale", "avatar")
 RESOLUTIONS = ("480p", "720p", "1080p", "audio")
 _SAFE = re.compile(r"^[A-Za-z0-9._-]+$")
 
@@ -66,7 +66,7 @@ class Job:
                 raise ManifestError(f"duplicate out_name {it.out_name}")
             seen.add(it.out_name)
         # one episode = one resolution (§21.2) for video items
-        res = {it.resolution for it in self.items if it.kind in ("talking", "composite")}
+        res = {it.resolution for it in self.items if it.kind in ("talking", "composite", "avatar")}
         if len(res) > 1:
             raise ManifestError(f"mixed resolutions in one job: {sorted(res)}")
 

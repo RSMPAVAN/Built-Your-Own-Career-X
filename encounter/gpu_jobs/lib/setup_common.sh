@@ -54,7 +54,8 @@ hf_get() {  # hf_get <repo id> <revision> <dir name> [include pattern]
   local repo=$1 rev=$2 name=$3 inc=${4:-}
   done_or_mark "hf_${name}_${rev}" && return 0
   local args=(download "$repo" --revision "$rev" --local-dir "$ENC_VOLUME/weights/$name")
-  [[ -n "$inc" ]] && args+=(--include "$inc")
+  # shellcheck disable=SC2206
+  [[ -n "$inc" ]] && args+=(--include $inc)  # space-separated patterns
   "$ENC_VOLUME/venvs/hf/bin/huggingface-cli" "${args[@]}"
   mark "hf_${name}_${rev}"
 }

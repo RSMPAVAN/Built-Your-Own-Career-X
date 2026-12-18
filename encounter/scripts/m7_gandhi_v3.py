@@ -133,8 +133,8 @@ def run_gpu(job_id: str, items: list, timeout_h: float) -> None:
     prov.volume = os.environ.get("VOLUME_ID", "lzc1f2rgu4")
     prov.gpu_types = os.environ.get("GPU_LIST", "NVIDIA A40,NVIDIA RTX A6000,NVIDIA L40S").split(",")
     prov.gpu_count = int(os.environ.get("GPU_COUNT", "2"))
-    prov.pod_name = f"encounter-gpu-x{prov.gpu_count}"
-    res = GpuBridge(log, [prov], ledger, timeout_s=timeout_h * 3600, poll_s=30, stall_s=2700).run_job(
+    prov.pod_name = os.environ.get("POD_NAME", f"encounter-gpu-x{prov.gpu_count}")
+    res = GpuBridge(log, [prov], ledger, timeout_s=timeout_h * 3600, poll_s=30, stall_s=int(os.environ.get("STALL_S", "2700"))).run_job(
         job, V / "gpu_out", correlation_id="gandhi-v3")
     print("gpu:", round(res.gpu_seconds), "s", res.usd, "$")
 
@@ -147,9 +147,9 @@ def talk_item(sid: str, frame: Path, wav: Path, who: str, var: dict, prompt_key:
                         "low_vram": "auto"})
 
 
-def prep_crop(src: Path, name: str) -> tuple[Path, tuple[int, int, int, int]]:
+def prep_crop(src: Path, name: str, hw: float = 1.0) -> tuple[Path, tuple[int, int, int, int]]:
     img = still(src)
-    box = crop_box(img)
+    box = crop_box(img, hw)
     x0, y0, x1, y1 = box
     out = V / "in" / f"{name}_crop.png"
     out.parent.mkdir(parents=True, exist_ok=True)
@@ -168,12 +168,19 @@ def ab() -> None:
     if not src.exists():
         src = V2 / "frames/A2_guest_medium_s7.png"
     crop, _ = prep_crop(src, "ab_gandhi")
-    items = [talk_item(f"ab_{k}", crop, wav, "gandhi", var) for k, var in VARIANTS.items()]
-    run_gpu("gandhi-v3-ab", items, 2.5)
-    for k in VARIANTS:
+    for k, var in VARIANTS.items():  # one resolution per job (§21.2 manifest rule)
+        if k not in os.environ.get("AB_ONLY", "AB"):
+            continue
+        run_gpu(f"gandhi-v3-ab-{k}", [talk_item(f"ab_{k}", crop, wav, "gandhi", var)], 2.5)
+    if os.environ.get("AB_C", "1") == "1":  # C: LongCat-Video-Avatar 1.6 at 1280x768 (crop at its aspect)
+        crop_c, _ = prep_crop(src, "ab_gandhi_c", hw=768 / 1280)
+        from verticals.encounter.stages.gpu import Item
+        run_gpu("gandhi-v3-ab-C", [Item("ab_C", "avatar", [crop_c, wav], "ab_C.mp4", resolution="720p", seed=42,
+                                        params={"prompt": PROMPT["gandhi"]})], 2.5)
+    for k in [*VARIANTS, "C"]:
         clip = V / f"gpu_out/ab_{k}.mp4"
         if clip.exists():
-            render([(clip, "ab_gandhi", "gandhi", 0.0, 6.0)], V / f"ab_{k}.mp4", audio=(wav, 0.0))
+            render([(clip, "ab_gandhi_c" if k == "C" else "ab_gandhi", "gandhi", 0.0, 6.0)], V / f"ab_{k}.mp4", audio=(wav, 0.0))
             print("wrote", V / f"ab_{k}.mp4", qa(V / f"ab_{k}.mp4", "gandhi"))
 
 

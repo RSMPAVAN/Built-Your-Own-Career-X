@@ -31,6 +31,7 @@ KIND_MODULES = {
     "upscale": "gpu_jobs.talking_shot.commands",
     "composite": "gpu_jobs.composite.commands",
     "voice_convert": "gpu_jobs.voice_convert.commands",
+    "avatar": "gpu_jobs.avatar_longcat.commands",
 }
 
 

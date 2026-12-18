@@ -17,7 +17,7 @@ from verticals.encounter.stages.common import copy_into, deps, prereq, write_jso
 from verticals.encounter.stages.mode import gpu_configured
 
 KIND_MODULE = {"talking": "talking_shot", "upscale": "talking_shot", "composite": "composite",
-               "voice_convert": "voice_convert"}
+               "voice_convert": "voice_convert", "avatar": "avatar_longcat"}
 USD_PER_HOUR_4090 = 0.69  # M6 cost model placeholder (RunPod RTX 4090 community, Dec 2026)
 SETUP_S = 240.0           # pod start + weights mount + rsync, per job
 
