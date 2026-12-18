@@ -114,7 +114,7 @@ def still(path: Path) -> np.ndarray:
 
 
 WINDOWS = {"gandhi": (0, 0, 705, 660), "nithya": (1240, 0, 1920, 690),
-           "two": (720, 0, 1160, 600)}  # two-shot: the bridge deck between the two heads only
+           "two": (720, 0, 1160, 600), "cut": (600, 0, 1320, 600)}  # two-shot: the bridge deck between the two heads only
 
 
 def window_box(key: str, crop: tuple[int, int, int, int]) -> tuple[int, int, int, int] | None:
@@ -287,7 +287,7 @@ def focus_map(base: np.ndarray, who: str) -> tuple[np.ndarray, np.ndarray]:
     near[int(H * 0.62):, :] = 1
     near = cv2.GaussianBlur(near, (0, 0), 40)[..., None]
     x0, y0, x1, y1 = {"gandhi": (0, 0, 720, 700), "nithya": (1220, 0, 1920, 700),
-                      "two": (400, 0, 1520, 560)}.get(who, (0, 0, 0, 0))
+                      "two": (400, 0, 1520, 560), "cut": (490, 0, 1480, 680)}.get(who, (0, 0, 0, 0))
     far = np.zeros((H, W), np.float32)
     far[y0:y1, x0:x1] = 1
     return near, cv2.GaussianBlur(far, (0, 0), 25)[..., None]
@@ -442,7 +442,7 @@ def short30() -> None:
         Item("s30_listen", "avatar", [V / "in/single_nithya_crop.png", wav_l], "s30_listen.mp4",
              resolution="720p", seed=3, params={"prompt": PROMPT["nithya_listen_lc"]})], 2.0)
     go = V / "gpu_out"
-    parts = [(None, str(V / "frames/two_shot_blazer.png"), "two", 0.0, cut["wide"]),
+    parts = [(None, str(ROOT / "data/review/studio_room_v2/selected/window_cutaway.png"), "cut", 0.0, cut["wide"]),
              (go / "s30_nithya_c01.mp4", "single_nithya", "nithya", 0.2, 0.2 + g0 - cut["wide"]),
              (go / "single_gandhi.mp4", "single_gandhi", "gandhi", 0.0, 6.0),
              (go / "s30_listen.mp4", "single_nithya", "nithya", 0.1, 3.1),

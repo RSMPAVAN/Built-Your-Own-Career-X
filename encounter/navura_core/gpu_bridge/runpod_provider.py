@@ -30,7 +30,7 @@ CODE_INCLUDE = ["__init__.py", "pins.env", "lib/***", "talking_shot/***", "compo
 
 
 # The network volume refuses chown/chmod: copy files, times and links only (no -a owner/group/perms).
-PUSH_FLAGS = ["-rltz", "--no-owner", "--no-group", "--no-perms"]
+PUSH_FLAGS = ["-rltz", "--no-owner", "--no-group", "--no-perms", "--timeout=120"]  # 2026-12-18: an upload hung 27 min
 SSH_READY_TRIES = 30  # first ssh after start/resume: sshd may refuse for minutes on big pods (10 s apart)
 
 
@@ -170,7 +170,8 @@ class RunPodProvider:
 
     def _ssh_base(self, port: int) -> list[str]:
         return ["ssh", "-i", self.ssh_key, "-p", str(port), "-o", "StrictHostKeyChecking=accept-new",
-                "-o", "BatchMode=yes", "-o", "ConnectTimeout=20"]
+                "-o", "BatchMode=yes", "-o", "ConnectTimeout=20",
+                "-o", "ServerAliveInterval=15", "-o", "ServerAliveCountMax=4"]  # a dead link fails in 1 min
 
     def _ssh(self, h: Handle, cmd: str, timeout: float = 120) -> tuple[int, str]:
         return self.run(self._ssh_base(h.ref["port"]) + [f"root@{h.ref['host']}", cmd], timeout)
