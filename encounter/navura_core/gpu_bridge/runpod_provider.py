@@ -26,7 +26,7 @@ REMOTE_ROOT = "/workspace/gpu_jobs"
 REMOTE_CODE = "/workspace/code"  # ENC_CODE_DIR on the pod: the run_job.py shim imports gpu_jobs.<kind>.run here
 CODE_DIR = Path(__file__).resolve().parents[2] / "gpu_jobs"
 # pinned job code shipped with every job (job folders gpu_jobs/<job_id>/ and caches stay local)
-CODE_INCLUDE = ["__init__.py", "pins.env", "lib/***", "talking_shot/***", "composite/***", "voice_convert/***"]
+CODE_INCLUDE = ["__init__.py", "pins.env", "lib/***", "talking_shot/***", "composite/***", "voice_convert/***", "avatar_longcat/***"]
 
 
 # The network volume refuses chown/chmod: copy files, times and links only (no -a owner/group/perms).
