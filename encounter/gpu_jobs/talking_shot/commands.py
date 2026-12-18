@@ -75,8 +75,9 @@ def infinitetalk_cmd(item: JobItem, frame: Path, wav: Path, work: Path, vol: Pat
         lora = w / "lightx2v" / (versions("LIGHTX2V_FILE")["LIGHTX2V_FILE"] or "")
         i = cmd.index("--sample_steps")
         cmd[i + 1] = str(item.params.get("lora_steps", 4))
-        cmd += ["--lora_dir", str(lora), "--lora_scale", "1.0", "--sample_text_guide_scale", "1.0",
-                "--sample_audio_guide_scale", "2.0", "--sample_shift", "2"]
+        cmd += ["--lora_dir", str(lora), "--lora_scale", str(item.params.get("lora_scale", 1.0)),
+                "--sample_text_guide_scale", "1.0",
+                "--sample_audio_guide_scale", str(item.params.get("audio_guide", 2.0)), "--sample_shift", "2"]
     if _low_vram(item.params.get("low_vram", "auto")):
         cmd += ["--num_persistent_param_in_dit", "0"]  # README "very low VRAM": offload the DiT
     return cmd, {"input.json": json.dumps(spec, indent=1)}, work / "raw.mp4"

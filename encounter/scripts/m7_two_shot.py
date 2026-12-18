@@ -8,6 +8,7 @@ Run: python scripts/m7_two_shot.py
 """
 from __future__ import annotations
 
+import os
 from pathlib import Path
 
 import cv2
@@ -54,7 +55,12 @@ def main() -> None:
         job = load_job(ROOT / rel, estimate_usd=estimate_usd(items))
         prov = RunPodProvider.from_env(env, pod_name="encounter-gpu-image")
         prov.gpu_types = GPUS
-        res = GpuBridge(log, [prov], ledger, timeout_s=3600, poll_s=20, stall_s=1200).run_job(
+        if os.environ.get("VOLUME_ID"):  # Montreal volume; 2 GPUs for ~100 GB pod RAM (CPU offload needs it)
+            prov.volume = os.environ["VOLUME_ID"]
+            prov.gpu_types = os.environ["GPU_LIST"].split(",")
+            prov.gpu_count = int(os.environ.get("GPU_COUNT", "1"))
+            prov.pod_name = f"encounter-gpu-image-x{prov.gpu_count}"
+        res = GpuBridge(log, [prov], ledger, timeout_s=9000, poll_s=20, stall_s=3600).run_job(
             job, OUT, correlation_id="gandhi-two-shot")
         print("gpu:", res.gpu_seconds, "s", res.usd, "$")
     for it in items:

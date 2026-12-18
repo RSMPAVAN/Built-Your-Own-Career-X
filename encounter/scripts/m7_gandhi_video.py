@@ -46,6 +46,8 @@ if TEST:
     JOB_ID = "gandhi-video-v2-test"
     GPUS = GPUS + ["NVIDIA H100 PCIe", "NVIDIA H100 80GB HBM3"]  # no 4090: its pod RAM limit kills the 14B load (exit -9)
 OUT = "gandhi_test_14s.mp4" if TEST else "gandhi_1min.mp4"
+# 480p + x2.25 upscale: the owner-approved look of the 14 s test (2026-12-18); 720p is ~3x slower
+LOWRES = TEST or os.environ.get("RES") == "480p"
 
 
 def selected(wins):
@@ -114,10 +116,11 @@ def gpu() -> None:
     env = load_env()
     log = EventLog(connect_shared(ROOT / "data/encounter.db"))
     ledger = CostLedger(log, cap_usd=float(env.get("SPEND_CAP_USD_PER_DAY", 3)))
-    wins = selected(windows())
-    items = [Item(sid, "talking", [V / f"in/{key}.png", V / f"in/{sid}.wav"], f"{sid}.mp4", resolution="480p" if TEST else "1080p",
+    wins = [w for w in selected(windows()) if not (V / f"gpu_out/{w[0]}.mp4").exists()]  # keep finished shots
+    print("shots to make:", [w[0] for w in wins])
+    items = [Item(sid, "talking", [V / f"in/{key}.png", V / f"in/{sid}.wav"], f"{sid}.mp4", resolution="480p" if LOWRES else "1080p",
                   seed=42, params={"prompt": PROMPT[key.split("_")[0]], "sample_steps": 40, "lora": "lightx2v", "upscale": True,
-                                   "outscale": 2.25 if TEST else 1.5, "low_vram": "auto"})
+                                   "outscale": 2.25 if LOWRES else 1.5, "low_vram": "auto"})
              for sid, key, _, _ in wins]
     secs = sum(e - s for _, _, s, e in wins)
     est = estimate_usd(items, seconds_of_video=secs)
