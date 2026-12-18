@@ -104,6 +104,10 @@ def main() -> None:
         job = load_job(ROOT / rel, estimate_usd=estimate_usd(its))
         prov = RunPodProvider.from_env(env, pod_name="encounter-gpu-image")
         prov.volume, prov.gpu_types = VOLUME, GPUS
+        if os.environ.get("GPU_COUNT"):  # fallback: 2x 48 GB card = ~100 GB pod RAM for CPU offload (slower)
+            prov.gpu_count = int(os.environ["GPU_COUNT"])
+            prov.gpu_types = os.environ["GPU_LIST"].split(",")
+            prov.pod_name = f"encounter-gpu-image-x{prov.gpu_count}"
         res = GpuBridge(log, [prov], ledger, timeout_s=3 * 3600, poll_s=20, stall_s=3600).run_job(
             job, OUT, correlation_id="gandhi-v3-frames")
         print("gpu:", round(res.gpu_seconds), "s", res.usd, "$")

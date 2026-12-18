@@ -1,0 +1,279 @@
+"""Gandhi podcast minute, realism v3 (docs/plans/m7_realism_v3.md; owner 2026-12-18: "make it a realistic
+podcast, don't compromise, ok to experiment").
+
+What changed from v2:
+- Only the person is generated: a tight crop (head to hands) at the model's own bucket size, so faces come
+  out at near-native detail. No Real-ESRGAN (painterly, "anime") on people.
+- The clip goes back into its crop on the full 1080p still with a wide feather and a colour match to the
+  plate, so all head, shoulder, hand and cloth motion survives (v2's difference matte kept only the mouth).
+- Living window (moving bridge traffic, water shimmer) outside the crop; one grade for the whole piece
+  (less saturation, gentle contrast, halation, grain).
+- Reaction cutaways (listening clips from silent audio) and J/L cuts in the edit.
+- Face lock QA: face distance on every 25th frame against the locked reference.
+
+Phases:
+  ab        6 s of Gandhi (c02 start) in two settings, A = 480 bucket 8 steps, B = 720 bucket 8 steps
+  frames    pick the v3 stills (face_report.json) -> data/review/gandhi_video_v3/picks.json
+  gpu       all talking + listening clips for the minute
+  assemble  the cut -> data/review/gandhi_video_v3/gandhi_1min_v3.mp4
+Env: VOLUME_ID (Montreal), GPU_COUNT=2 + GPU_LIST for 2x 48 GB pods; RES=480p|720p for gpu.
+"""
+from __future__ import annotations
+
+import json
+import os
+import subprocess
+import sys
+import wave
+from pathlib import Path
+
+import cv2
+import numpy as np
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT))
+from navura_core.media.living_window import LivingWindow  # noqa: E402
+
+V2 = ROOT / "data/review/gandhi_video_v2"
+V = ROOT / "data/review/gandhi_video_v3"
+CONV = ROOT / "data/review/gandhi_conv_v2"
+REFS = {"gandhi": [ROOT / "data/review/gandhi_video/refs/gandhi_studio_1931_a.jpg",
+                   ROOT / "data/review/gandhi_video/refs/gandhi_studio_1931_b.jpg"],
+        "nithya": [ROOT / "data/review/studio_room_v2/selected/anchor_in_seat.png"]}
+OW, OH, FPS = 1920, 1080, 25
+PROMPT = {
+    "gandhi": ("A real elderly Indian man with round wire spectacles and a white khadi shawl talking in a podcast "
+               "studio, looking screen-left at the host, natural expressive face: eyebrows, cheeks and eyes move "
+               "as he speaks, small nods and head turns, gentle hand gestures, leaning in, breathing, natural "
+               "blinking. Documentary camera, real skin texture, photoreal, not animated."),
+    "nithya": ("A real Indian woman podcast host talking warmly with her guest, looking screen-right, natural "
+               "expressive face, small nods, light hand gestures, breathing, natural blinking. Documentary "
+               "camera, real skin texture, photoreal, not animated."),
+    "listen": ("Listening attentively to the other person, mouth closed, small nods, a faint smile, natural "
+               "blinking, slight breathing, eyes on the speaker. Photoreal, not animated."),
+}
+VARIANTS = {"A": {"res": "480p", "lora_steps": 8, "lora_scale": 0.8, "audio_guide": 3.0},
+            "B": {"res": "720p", "lora_steps": 8, "lora_scale": 0.8, "audio_guide": 3.0}}
+
+
+def ff(*args: str) -> None:
+    subprocess.run(["ffmpeg", "-v", "error", "-y", *args], check=True)
+
+
+def face_box(img: np.ndarray) -> tuple[int, int, int, int]:
+    import face_recognition as fr  # noqa: PLC0415
+    locs = fr.face_locations(cv2.cvtColor(img, cv2.COLOR_BGR2RGB))
+    if not locs:
+        raise SystemExit("no face found")
+    t, r, b, l = max(locs, key=lambda x: (x[2] - x[0]) * (x[1] - x[3]))
+    return l, t, r, b
+
+
+def crop_box(img: np.ndarray, hw: float = 1.0) -> tuple[int, int, int, int]:
+    """Head-to-hands box with height/width = hw (1.0 -> the model's square bucket), inside the frame."""
+    H, W = img.shape[:2]
+    l, t, r, b = face_box(img)
+    fh = b - t
+    top = max(0, t - int(1.1 * fh))
+    h = min(H - top, int(7.2 * fh))
+    w = min(W, int(h / hw))
+    h = int(w * hw)
+    cx = (l + r) // 2
+    x0 = max(0, min(W - w, cx - w // 2))
+    return x0, top, x0 + w, top + h
+
+
+def still(path: Path) -> np.ndarray:
+    return cv2.resize(cv2.imread(str(path)), (OW, OH), interpolation=cv2.INTER_LANCZOS4)
+
+
+def window_box(key: str, crop: tuple[int, int, int, int]) -> tuple[int, int, int, int] | None:
+    """The plate's window, minus the person's crop (traffic never runs behind a generated person)."""
+    win = {"gandhi": (0, 0, 705, 660), "nithya": (1240, 0, 1920, 690)}[key]
+    x0, y0, x1, y1 = win
+    if crop[0] < x1 and crop[2] > x0:
+        x1 = min(x1, crop[0]) if x0 == 0 else x1
+        x0 = max(x0, crop[2]) if x0 > 0 else x0
+    return (x0, y0, x1, y1) if x1 - x0 > 120 else None
+
+
+def silence(path: Path, seconds: float) -> None:
+    with wave.open(str(path), "wb") as w:
+        w.setnchannels(1)
+        w.setsampwidth(2)
+        w.setframerate(16000)
+        rng = np.random.default_rng(1)
+        w.writeframes((rng.normal(0, 18, int(16000 * seconds))).astype(np.int16).tobytes())  # room-tone hiss
+
+
+def cut_audio(start: float, end: float, out: Path) -> None:
+    ff("-i", str(CONV / "conversation.wav"), "-ss", f"{start}", "-to", f"{end}", "-ac", "1", "-ar", "16000", str(out))
+
+
+# ---- GPU -----------------------------------------------------------------------------------------------
+
+def run_gpu(job_id: str, items: list, timeout_h: float) -> None:
+    from navura_core.cost_ledger import CostLedger
+    from navura_core.db import connect_shared
+    from navura_core.events import EventLog
+    from navura_core.gpu_bridge import GpuBridge, load_job
+    from navura_core.gpu_bridge.runpod_provider import RunPodProvider
+    from navura_core.security import load_env
+    from verticals.encounter.stages.gpu import build_job, estimate_usd
+
+    env = load_env()
+    log = EventLog(connect_shared(ROOT / "data/encounter.db"))
+    ledger = CostLedger(log, cap_usd=float(env.get("SPEND_CAP_USD_PER_DAY", 3)))
+    items = [it for it in items if not (V / "gpu_out" / it.out_name).exists()]
+    if not items:
+        return
+    rel = build_job(ROOT, "gandhi-video-v3", job_id, items)
+    job = load_job(ROOT / rel, estimate_usd=estimate_usd(items))
+    prov = RunPodProvider.from_env(env, pod_name="encounter-gpu")
+    prov.volume = os.environ.get("VOLUME_ID", "lzc1f2rgu4")
+    prov.gpu_types = os.environ.get("GPU_LIST", "NVIDIA A40,NVIDIA RTX A6000,NVIDIA L40S").split(",")
+    prov.gpu_count = int(os.environ.get("GPU_COUNT", "2"))
+    prov.pod_name = f"encounter-gpu-x{prov.gpu_count}"
+    res = GpuBridge(log, [prov], ledger, timeout_s=timeout_h * 3600, poll_s=30, stall_s=2700).run_job(
+        job, V / "gpu_out", correlation_id="gandhi-v3")
+    print("gpu:", round(res.gpu_seconds), "s", res.usd, "$")
+
+
+def talk_item(sid: str, frame: Path, wav: Path, who: str, var: dict, prompt_key: str | None = None):
+    from verticals.encounter.stages.gpu import Item
+    return Item(sid, "talking", [frame, wav], f"{sid}.mp4", resolution=var["res"], seed=42,
+                params={"prompt": PROMPT[prompt_key or who], "lora": "lightx2v", "lora_steps": var["lora_steps"],
+                        "lora_scale": var["lora_scale"], "audio_guide": var["audio_guide"], "upscale": False,
+                        "low_vram": "auto"})
+
+
+def prep_crop(src: Path, name: str) -> tuple[Path, tuple[int, int, int, int]]:
+    img = still(src)
+    box = crop_box(img)
+    x0, y0, x1, y1 = box
+    out = V / "in" / f"{name}_crop.png"
+    out.parent.mkdir(parents=True, exist_ok=True)
+    cv2.imwrite(str(out), img[y0:y1, x0:x1])
+    (V / "in" / f"{name}_crop.json").write_text(json.dumps({"src": str(src), "box": box}))
+    return out, box
+
+
+def ab() -> None:
+    t = {x["line_id"]: x for x in json.loads((CONV / "timings.json").read_text())}
+    s = t["c02"]["start"] - 0.2
+    wav = V / "in/ab_gandhi.wav"
+    wav.parent.mkdir(parents=True, exist_ok=True)
+    cut_audio(s, s + 6.0, wav)
+    src = V / "frames/gandhi_medium_gesture.png"
+    if not src.exists():
+        src = V2 / "frames/A2_guest_medium_s7.png"
+    crop, _ = prep_crop(src, "ab_gandhi")
+    items = [talk_item(f"ab_{k}", crop, wav, "gandhi", var) for k, var in VARIANTS.items()]
+    run_gpu("gandhi-v3-ab", items, 2.5)
+    for k in VARIANTS:
+        clip = V / f"gpu_out/ab_{k}.mp4"
+        if clip.exists():
+            render([(clip, "ab_gandhi", "gandhi", 0.0, 6.0)], V / f"ab_{k}.mp4", audio=(wav, 0.0))
+            print("wrote", V / f"ab_{k}.mp4", qa(V / f"ab_{k}.mp4", "gandhi"))
+
+
+# ---- compositing ---------------------------------------------------------------------------------------
+
+def read_frames(path: Path, w: int, h: int):
+    p = subprocess.Popen(["ffmpeg", "-v", "error", "-i", str(path), "-vf", f"fps={FPS},scale={w}:{h}:flags=lanczos",
+                          "-f", "rawvideo", "-pix_fmt", "bgr24", "-"], stdout=subprocess.PIPE)
+    n = w * h * 3
+    while True:
+        buf = p.stdout.read(n)
+        if len(buf) < n:
+            break
+        yield np.frombuffer(buf, np.uint8).reshape(h, w, 3)
+    p.wait()
+
+
+def colour_match(gen0: np.ndarray, plate_crop: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
+    """Per-channel gain/offset that maps the clip's border ring onto the plate's (light continuity)."""
+    m = np.zeros(gen0.shape[:2], bool)
+    k = max(12, gen0.shape[0] // 14)
+    m[:k], m[-k:], m[:, :k], m[:, -k:] = True, True, True, True
+    g, p = gen0[m].astype(np.float32), plate_crop[m].astype(np.float32)
+    gain = np.clip(p.std(0) / np.maximum(g.std(0), 1), 0.85, 1.15)
+    off = p.mean(0) - g.mean(0) * gain
+    return gain, off
+
+
+def grade(img: np.ndarray) -> np.ndarray:
+    """One look for the whole piece: ~12 % less saturation, gentle S-curve, soft halation."""
+    f = img.astype(np.float32) / 255.0
+    grey = f.mean(2, keepdims=True)
+    f = grey + (f - grey) * 0.88
+    f = f + 0.06 * (f - 0.5) * (1 - np.abs(2 * f - 1))  # gentle contrast, highlights/shadows protected
+    hi = np.clip((f.max(2, keepdims=True) - 0.78) / 0.22, 0, 1) * f
+    f = f + 0.05 * cv2.GaussianBlur(hi, (0, 0), 9) * np.array([1.0, 0.85, 0.75], np.float32)  # warm halation
+    return (np.clip(f, 0, 1) * 255).astype(np.uint8)
+
+
+def shot_frames(clip: Path, name: str, who: str, t0: float, t1: float):
+    """Frames of one shot: generated person in its crop over the still, living window, graded."""
+    meta = json.loads((V / "in" / f"{name}_crop.json").read_text())
+    base = still(Path(meta["src"]))
+    x0, y0, x1, y1 = meta["box"]
+    cw, ch = x1 - x0, y1 - y0
+    wb = window_box(who, (x0, y0, x1, y1))
+    lw = LivingWindow(base, wb, seed=hash(who) % 1000) if wb else None
+    feather = np.zeros((ch, cw), np.float32)
+    e = max(24, cw // 16)
+    feather[e:-e, e:-e] = 1.0
+    feather = cv2.GaussianBlur(feather, (0, 0), e / 2.5)[..., None]
+    gain = off = None
+    n0, n1 = round(t0 * FPS), round(t1 * FPS)
+    last = None
+    for i, g in enumerate(read_frames(clip, cw, ch)):
+        if i < n0:
+            continue
+        if i >= n1:
+            break
+        if gain is None:
+            gain, off = colour_match(g, base[y0:y1, x0:x1])
+        g = np.clip(g.astype(np.float32) * gain + off, 0, 255)
+        f = lw.frame(i) if lw else base.copy()
+        roi = f[y0:y1, x0:x1].astype(np.float32)
+        f[y0:y1, x0:x1] = (g * feather + roi * (1 - feather)).astype(np.uint8)
+        last = grade(f)
+        yield last
+    while last is not None and i < n1 - 1:  # pad to the exact length
+        i += 1
+        yield last
+
+
+def render(parts: list[tuple[Path, str, str, float, float]], out: Path, audio: tuple[Path, float]) -> None:
+    """parts: (clip, crop name, who, t0, t1) in order; audio: (wav, start offset)."""
+    tmp = out.with_suffix(".video.mp4")
+    w = subprocess.Popen(["ffmpeg", "-v", "error", "-y", "-f", "rawvideo", "-pix_fmt", "bgr24", "-s", f"{OW}x{OH}",
+                          "-r", str(FPS), "-i", "-", "-vf", "noise=alls=5:allf=t", "-c:v", "libx264", "-crf", "16",
+                          "-preset", "slow", "-pix_fmt", "yuv420p", str(tmp)], stdin=subprocess.PIPE)
+    for clip, name, who, t0, t1 in parts:
+        for f in shot_frames(clip, name, who, t0, t1):
+            w.stdin.write(f.tobytes())
+    w.stdin.close()
+    w.wait()
+    wav, a0 = audio
+    ff("-i", str(tmp), "-ss", f"{a0}", "-i", str(wav), "-map", "0:v", "-map", "1:a", "-c:v", "copy", "-c:a", "aac",
+       "-b:a", "192k", "-shortest", str(out))
+    tmp.unlink()
+
+
+def qa(video: Path, who: str) -> dict:
+    from navura_core.media.image_check import face_distance
+    ds = []
+    for k, f in enumerate(read_frames(video, OW, OH)):
+        if k % 25 == 0:
+            d = face_distance(f, REFS[who])
+            ds.append(None if d is None else round(d, 3))
+    ok = [d for d in ds if d is not None]
+    return {"frames_checked": len(ds), "faces_found": len(ok), "worst": max(ok) if ok else None,
+            "pass": bool(ok) and max(ok) <= 0.6}
+
+
+if __name__ == "__main__":
+    {"ab": ab}[sys.argv[1] if len(sys.argv) > 1 else "ab"]()
