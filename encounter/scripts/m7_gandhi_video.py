@@ -126,7 +126,16 @@ def gpu() -> None:
     job = load_job(ROOT / rel, estimate_usd=est)
     prov = RunPodProvider.from_env(env, pod_name="encounter-gpu")
     prov.gpu_types = GPUS
-    res = GpuBridge(log, [prov], ledger, timeout_s=(2 if TEST else 5) * 3600, poll_s=30, stall_s=1800).run_job(job, V / "gpu_out",
+    if os.environ.get("VOLUME_ID"):  # second weights volume in another datacenter (EU-RO-1 had no GPUs)
+        prov.volume = os.environ["VOLUME_ID"]
+        prov.gpu_types = os.environ.get("GPU_LIST", "").split(",") or GPUS
+    if os.environ.get("GPU_COUNT"):  # more pod RAM (the 14B load needs > 50 GB)
+        prov.gpu_count = int(os.environ["GPU_COUNT"])
+        prov.pod_name = f"encounter-gpu-x{prov.gpu_count}"
+    prov.min_memory_gb = int(os.environ.get("MIN_RAM_GB", "1"))
+    first = os.environ.get("FIRST_SETUP") == "1"  # empty volume: installs + ~100 GB of weights first
+    res = GpuBridge(log, [prov], ledger, timeout_s=(3 if first else 2 if TEST else 5) * 3600, poll_s=30,
+                    stall_s=3600 if first else 1800).run_job(job, V / "gpu_out",
                                                                                 correlation_id="gandhi-video")
     print("gpu:", res.gpu_seconds, "s", res.usd, "$")
 
@@ -157,7 +166,16 @@ def lock_background(gen: Path, still: Path, out: Path, n_frames: int) -> None:
                           "-r", str(FPS), "-i", "-", "-vf", "noise=alls=4:allf=t", "-c:v", "libx264", "-crf", "17",
                           "-preset", "slow", "-pix_fmt", "yuv420p", str(out)], stdin=subprocess.PIPE)
     ema, last, k = None, None, 0
-    for f in read_frames(gen, ow, oh):
+    # InfiniteTalk centre-crops the 16:9 frame to its own bucket (480p: 2:1, e.g. 2016x1008 after x2.25), so
+    # put the clip back where it came from on the plate instead of stretching it (2026-12-18: ghosted chair).
+    gw, gh = (int(x) for x in subprocess.run(
+        ["ffprobe", "-v", "error", "-select_streams", "v:0", "-show_entries", "stream=width,height",
+         "-of", "csv=p=0", str(gen)], capture_output=True, text=True, check=True).stdout.strip().split(","))
+    fh = round(ow * gh / gw / 2) * 2
+    y0 = (oh - fh) // 2
+    for g in read_frames(gen, ow, fh):
+        f = plate.copy()
+        f[y0:y0 + fh] = g
         diff = cv2.GaussianBlur(np.abs(f.astype(np.int16) - plate.astype(np.int16)).max(2).astype(np.float32),
                                 (0, 0), 3)
         m = cv2.GaussianBlur(cv2.dilate(np.clip((diff - 10) / 14, 0, 1), np.ones((15, 15), np.uint8)), (0, 0), 6)

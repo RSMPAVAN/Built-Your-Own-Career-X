@@ -49,7 +49,8 @@ class RunPodProvider:
                  gpu_types: list[str] | None = None, ssh_key_path: str | None = None,
                  image: str | None = None, sdk: Any = None, run: Runner | None = None,
                  sleep: Callable[[float], None] = time.sleep, pod_name: str = POD_NAME,
-                 ssh_wait_s: float = 600.0, cloud_type: str = "SECURE"):
+                 ssh_wait_s: float = 600.0, cloud_type: str = "SECURE", gpu_count: int = 1,
+                 min_memory_gb: int = 1):
         self.api_key = api_key
         self.volume = network_volume_id
         self.gpu_types = gpu_types or DEFAULT_GPU_TYPES
@@ -61,6 +62,10 @@ class RunPodProvider:
         self.pod_name = pod_name
         self.ssh_wait_s = ssh_wait_s
         self.cloud_type = cloud_type
+        # Pod RAM scales with GPU count: 1x A40 pods are capped at 50 GB and the InfiniteTalk 14B load is
+        # OOM-killed there (2026-12-18); 2 GPUs give ~100 GB. The job still uses one GPU.
+        self.gpu_count = gpu_count
+        self.min_memory_gb = min_memory_gb
 
     @classmethod
     def from_env(cls, env: dict[str, str], **kw: Any) -> "RunPodProvider":
@@ -141,7 +146,8 @@ class RunPodProvider:
             try:
                 return self.sdk.create_pod(
                     name=self.pod_name, image_name=self.image, gpu_type_id=gpu,
-                    cloud_type=self.cloud_type, gpu_count=1, network_volume_id=self.volume,
+                    cloud_type=self.cloud_type, gpu_count=self.gpu_count, network_volume_id=self.volume,
+                    min_memory_in_gb=self.min_memory_gb,
                     volume_mount_path="/workspace", ports="22/tcp", start_ssh=True,
                     container_disk_in_gb=20)  # REST v2 has no support_public_ip; 22/tcp gives ssh.direct
             except Exception as e:  # noqa: BLE001 - next GPU type in the fallback list
