@@ -130,3 +130,8 @@ Owner is changing the podcast room and wants close-up plates. Hold all video wor
 - Scripts: no default VOLUME_ID (both volumes are gone); m7_gandhi_v3 exits with a clear message.
 - QA stage: new `speaker_visible` check, a talking shot fails if its angle doesn't show the speaker. Assemble stage already muxes the 48 kHz master (aresample 48000, aac 192k); the 16 kHz cut in shot_gen is model input only.
 - Next when money is added: create a volume, `setup`, FRAMES=v4 frames (~$0.40), LongCat shots with the v3 conversation, assemble on the free-cut pattern. ~$4.5–5.5 for 30 s, ~$7–9 for the full minute.
+
+## 2026-12-23 — master document
+- `docs/ENCOUNTER_MASTER_DOCUMENT.md` (+ `.pdf`, 19 pages): requirements, decisions, model and provider comparisons, spend, rework proposal, open decisions. A summary only; the spec is unchanged.
+- Found while checking the code (not fixed, waiting on the owner's rework decision): `shot_gen` does no compositing; it cuts lip-sync audio from the mixed dialogue; script lines have no `gap_before`; A3 falls back to the two-person wide with one audio track. Proposed fixes: section 8 of the document.
+- Owner decisions needed: section 11.1. Conflicts in the record (Nithya voice d3 vs v3, mics in C2, M8 vs R2): section 10.
