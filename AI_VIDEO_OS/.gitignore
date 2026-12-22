@@ -1,0 +1,16 @@
+.env
+.env.*
+__pycache__/
+*.pyc
+.pytest_cache/
+.DS_Store
+*.wav
+*.mp3
+*.mp4
+*.db
+*.db-*
+# guest likeness and voice files stay on this Mac (public repo); assets.json keeps their hashes
+projects/*/cast/gandhi/refs/
+projects/*/cast/gandhi/frames/
+projects/*/productions/*/render/
+projects/*/cast/nithya/frames/

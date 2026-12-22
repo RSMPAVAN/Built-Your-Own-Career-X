@@ -1,0 +1,336 @@
+{
+ "plate_guest_medium": {
+  "role": "plate",
+  "window": [
+   0,
+   0,
+   705,
+   660
+  ],
+  "size": [
+   1672,
+   941
+  ],
+  "path": "sets/dusk_bridge/plates/guest_medium.png",
+  "sha256": "4b822241aa518b9a95ad06eef3eb07e746fa44abe59afaf048759fe441429381"
+ },
+ "plate_guest_close": {
+  "role": "plate",
+  "size": [
+   1672,
+   941
+  ],
+  "path": "sets/dusk_bridge/plates/guest_close.png",
+  "sha256": "22a7aa90015198db67397f811085e3ba242266d783cf104ea6f09d79d62d53a7"
+ },
+ "plate_guest_close_b": {
+  "role": "plate",
+  "size": [
+   1672,
+   941
+  ],
+  "path": "sets/dusk_bridge/plates/guest_close_b.png",
+  "sha256": "dccca9564df25eca28feecbbe4d45ac72e9392c5e4d2cb25e6d9ff55bef55057"
+ },
+ "plate_anchor_medium": {
+  "role": "plate",
+  "window": [
+   1240,
+   0,
+   1920,
+   690
+  ],
+  "size": [
+   1671,
+   941
+  ],
+  "path": "sets/dusk_bridge/plates/anchor_medium.png",
+  "sha256": "4a3201fb6ad333dad614aa4ac61b10dc67a1c42e9b9c58f75ea3736dc43c69ea"
+ },
+ "plate_over_anchor": {
+  "role": "plate",
+  "note": "plant and shelf are not in the other angles",
+  "size": [
+   1672,
+   941
+  ],
+  "path": "sets/dusk_bridge/plates/over_anchor.png",
+  "sha256": "d340a093213ea68338da5f49237be75c67dec62e6e9fcf82f67b2f313dd1848a"
+ },
+ "plate_over_guest": {
+  "role": "plate",
+  "note": "later light and a second tower: do not cut next to the others",
+  "size": [
+   1672,
+   941
+  ],
+  "path": "sets/dusk_bridge/plates/over_guest.png",
+  "sha256": "a65aa1ab7e43c62f79d33448a22661c1ca42e99f5ab33b51e06e078cdac3f46b"
+ },
+ "plate_two_chairs": {
+  "role": "plate",
+  "window": [
+   600,
+   0,
+   1320,
+   600
+  ],
+  "size": [
+   1672,
+   941
+  ],
+  "path": "sets/dusk_bridge/plates/two_chairs.png",
+  "sha256": "95ac1d7a703928c5af1bdea29645ecd4cc9fe8c9b17cb16afa369620153165ae"
+ },
+ "plate_overhead": {
+  "role": "plate",
+  "note": "night light, plant and shelf: do not cut next to the others",
+  "size": [
+   1672,
+   941
+  ],
+  "path": "sets/dusk_bridge/plates/overhead.png",
+  "sha256": "aad5e61f30a5681ce332fa7ef2d4be055733f530e64c44ec0fe5c1be3fcfb9d5"
+ },
+ "plate_to_camera": {
+  "role": "plate",
+  "size": [
+   1672,
+   941
+  ],
+  "path": "sets/dusk_bridge/plates/to_camera.png",
+  "sha256": "5d00f6cf0a0e4330f26d6d9e57ef882e7a5a66a6436070466aa5c2b0617e8c17"
+ },
+ "nithya_w01": {
+  "role": "face_ref",
+  "who": "anchor",
+  "size": [
+   2816,
+   1536
+  ],
+  "path": "cast/nithya/refs/w01.png",
+  "sha256": "2847cca199f255c203b73c0d04532b6b1c34b98e5adfeeddec44e19e2e5a3e28"
+ },
+ "nithya_w02": {
+  "role": "face_ref",
+  "who": "anchor",
+  "size": [
+   2816,
+   1536
+  ],
+  "path": "cast/nithya/refs/w02.png",
+  "sha256": "32db9ce89e3cdcbf80a65685225ec523c527c2d3f524cb806ecdde083c089631"
+ },
+ "nithya_w03": {
+  "role": "face_ref",
+  "who": "anchor",
+  "size": [
+   2816,
+   1536
+  ],
+  "path": "cast/nithya/refs/w03.png",
+  "sha256": "dc6ce0c61da8de831c3c6d3d26e9cc51270adcc88e511de3805d21bdb6065296"
+ },
+ "nithya_w04": {
+  "role": "face_ref",
+  "who": "anchor",
+  "size": [
+   2816,
+   1536
+  ],
+  "path": "cast/nithya/refs/w04.png",
+  "sha256": "de945e1c57a7c0f466272df3183a9a051d6cbaccbce974e303cde9603b21f67d"
+ },
+ "nithya_w05": {
+  "role": "face_ref",
+  "who": "anchor",
+  "size": [
+   2816,
+   1536
+  ],
+  "path": "cast/nithya/refs/w05.png",
+  "sha256": "299d00db278e1e24978b72a94ae03c80b7a227a95c62e7edeaca2b4f2cd6bc1c"
+ },
+ "nithya_w07": {
+  "role": "face_ref",
+  "who": "anchor",
+  "size": [
+   2816,
+   1536
+  ],
+  "path": "cast/nithya/refs/w07.png",
+  "sha256": "c12d0c01a643ca6559a0aa2324d634810ac931420f21347f83bca85881b2ee38"
+ },
+ "nithya_w08": {
+  "role": "face_ref",
+  "who": "anchor",
+  "size": [
+   2816,
+   1536
+  ],
+  "path": "cast/nithya/refs/w08.png",
+  "sha256": "f2a067d86376ca72c7f210e66393ad8f0aad8a47c681cebd06500de490ba162f"
+ },
+ "nithya_w09": {
+  "role": "face_ref",
+  "who": "anchor",
+  "size": [
+   2816,
+   1536
+  ],
+  "path": "cast/nithya/refs/w09.png",
+  "sha256": "4ee1286f0123212072d4b35be00265a96092cbd517705c0774bc4468539cf594"
+ },
+ "logo_full": {
+  "role": "logo",
+  "size": [
+   1000,
+   1000
+  ],
+  "path": "brand/logo_full.png",
+  "sha256": "5fc77509001c73992d7e81bc270abdf007991e4b29a060bf77a7481a06ab190f"
+ },
+ "logo_mark": {
+  "role": "logo",
+  "size": [
+   2048,
+   2048
+  ],
+  "path": "brand/logo_mark.png",
+  "sha256": "0264a136cfe161a7d443458ff4d1121f12cf155f74c2df22ca46e468adcb9244"
+ },
+ "nithya_medium": {
+  "role": "frame",
+  "who": "anchor",
+  "window": [
+   1240,
+   0,
+   1920,
+   690
+  ],
+  "local_only": true,
+  "size": [
+   1664,
+   928
+  ],
+  "path": "cast/nithya/frames/medium.png",
+  "sha256": "97741bb80fa6e1f4cf37ca9d069d711eee8e9eaabf9d82cf8b7951e8820953d4"
+ },
+ "gandhi_listen": {
+  "role": "frame",
+  "who": "guest",
+  "window": [
+   0,
+   0,
+   705,
+   660
+  ],
+  "local_only": true,
+  "size": [
+   1664,
+   928
+  ],
+  "path": "cast/gandhi/frames/medium_rest.png",
+  "sha256": "8574297d902d4b6f9ef769795c4824590a5e29731558c33d098b0da8acc63069"
+ },
+ "gandhi_gesture": {
+  "role": "frame",
+  "who": "guest",
+  "window": [
+   0,
+   0,
+   540,
+   660
+  ],
+  "local_only": true,
+  "size": [
+   1664,
+   928
+  ],
+  "path": "cast/gandhi/frames/medium_gesture.png",
+  "sha256": "3a9809e20f304e4cb1c8103cd0190fb2d45d4dfc3f767eeeaa764d16c72028fb"
+ },
+ "gandhi_ref_a": {
+  "role": "face_ref",
+  "who": "guest",
+  "local_only": true,
+  "size": [
+   2620,
+   3270
+  ],
+  "path": "cast/gandhi/refs/studio_1931_a.jpg",
+  "sha256": "e2a72d6a6debf46c891805af65a5d63b76f84d89efe6189fa595ae615dc5ea05"
+ },
+ "gandhi_ref_b": {
+  "role": "face_ref",
+  "who": "guest",
+  "local_only": true,
+  "size": [
+   1750,
+   2500
+  ],
+  "path": "cast/gandhi/refs/studio_1931_b.jpg",
+  "sha256": "40a96d7f5f85dd1817c69690aee25c36e51d7f1e700f13a967b8ff8f85cd2bc3"
+ },
+ "gandhi_timbre": {
+  "role": "voice_ref",
+  "who": "guest",
+  "local_only": true,
+  "path": "cast/gandhi/refs/timbre_ref.wav",
+  "sha256": "141b2105142911728c6e6e9c4d5c676654ebcdaa1d188f6bb13840c942d49cfd"
+ },
+ "line_c01": {
+  "role": "line",
+  "local_only": true,
+  "path": "productions/gandhi-001/render/lines/c01.wav",
+  "sha256": "ee6003547e7fce72fa934cb72fc583b522dffafc1f7fe3d26a6c49bd08995e3d"
+ },
+ "line_c02": {
+  "role": "line",
+  "local_only": true,
+  "path": "productions/gandhi-001/render/lines/c02.wav",
+  "sha256": "e513721bab83e6b6097ee81d1b3b90735b37a77f12ce3f8d311271e0255f03e8"
+ },
+ "line_c03": {
+  "role": "line",
+  "local_only": true,
+  "path": "productions/gandhi-001/render/lines/c03.wav",
+  "sha256": "bda37c180c6e2511fc6ad0625d75695f6170f49b17047627fa08f825522a4ad7"
+ },
+ "line_c04": {
+  "role": "line",
+  "local_only": true,
+  "path": "productions/gandhi-001/render/lines/c04.wav",
+  "sha256": "556681882ddd42c03d906afa7754276ff5a6ee403103c2ed9dc248819317a6b0"
+ },
+ "line_c05": {
+  "role": "line",
+  "local_only": true,
+  "path": "productions/gandhi-001/render/lines/c05.wav",
+  "sha256": "04f0567aa37f0b993aec3e95c021af2765ec15202456a141310ad571f8387bac"
+ },
+ "line_c06": {
+  "role": "line",
+  "local_only": true,
+  "path": "productions/gandhi-001/render/lines/c06.wav",
+  "sha256": "3fde7b0d4a25b77a98c7ffecc9e52df70d23d588bbef5a5c2808e29229a24911"
+ },
+ "line_c07": {
+  "role": "line",
+  "local_only": true,
+  "path": "productions/gandhi-001/render/lines/c07.wav",
+  "sha256": "3b503ff8f30557c4e96f9dc344b151a3000e5aa496ccff067e835cd6ea45f1aa"
+ },
+ "line_c08": {
+  "role": "line",
+  "local_only": true,
+  "path": "productions/gandhi-001/render/lines/c08.wav",
+  "sha256": "97133113ca0b19125f8613faaf0f3e302a64ae185525e5ce23c0309a7e2021b7"
+ },
+ "line_c09": {
+  "role": "line",
+  "local_only": true,
+  "path": "productions/gandhi-001/render/lines/c09.wav",
+  "sha256": "f86c1d01ebbf031bd0350ca8a212403ff94648ecce9726e4dc6c6342b45bef60"
+ }
+}

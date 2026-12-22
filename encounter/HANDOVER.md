@@ -2,6 +2,12 @@
 
 Read at the start of every session; update at the end.
 
+## AI_VIDEO_OS (2026-12-23): the owner's new design, built in `~/navura/AI_VIDEO_OS`
+- Design: `AI_VIDEO_OS/docs/DESIGN.md` (copy of the owner's PROJECT_B file). Status and deviations: `AI_VIDEO_OS/README.md`.
+- M1 (assets, cost gate, style decoder, doctor) and M2 (stems, shot plan, 24 fps $0 animatic) are built and tested; no GPU or voice spend.
+- 16:9 only and quality first (owner). Owner approval still needed: install the Colab command line, Colab sign-in, the Colab "deepfakes" rule, the animatic itself; three reference videos for the style sheet.
+- `encounter/` code is unchanged; the new OS only copies assets from it.
+
 ## Last session (2026-12-12): Phase 1 setup + M0
 - A3 installs done (Homebrew, `.venv` Python 3.11 with every A3 package, pnpm, Lighthouse, Playwright Chromium).
 - M0 scaffold: layout §3, 15 governance files, `enc` CLI (`doctor`; later commands stubbed with their milestone), 36 tests green.

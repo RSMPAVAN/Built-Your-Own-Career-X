@@ -1,0 +1,5 @@
+#!/usr/bin/env bash
+# Runs the OS with the Python environment already installed on this Mac.
+here="$(cd "$(dirname "$0")" && pwd)"
+PY="${NAVURA_PYTHON:-$here/../encounter/.venv/bin/python}"
+cd "$here" && exec "$PY" -m os_core.cli "$@"

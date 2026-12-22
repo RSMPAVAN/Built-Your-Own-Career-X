@@ -1,0 +1,144 @@
+{
+ "seconds": 92.542,
+ "wpm": {
+  "anchor": 180.0,
+  "guest": 116.4
+ },
+ "shares": {
+  "talking": 0.628,
+  "reaction": 0.158,
+  "broll": 0.214
+ },
+ "generated_seconds": 72.71,
+ "checks": [
+  {
+   "check": "stems equal length, whole frames",
+   "ok": true,
+   "value": {
+    "anchor": 4442000,
+    "guest": 4442000,
+    "bed": 4442000,
+    "master": 4442000
+   },
+   "limit": null
+  },
+  {
+   "check": "anchor + guest + bed = master",
+   "ok": true,
+   "value": 2e-07,
+   "limit": 1e-05
+  },
+  {
+   "check": "no other voice in a speaker's stem",
+   "ok": true,
+   "value": 4e-07,
+   "limit": 1e-05
+  },
+  {
+   "check": "master loudness",
+   "ok": true,
+   "value": {
+    "lufs": -14.07,
+    "dbtp": -1.2
+   },
+   "limit": {
+    "lufs": -14.0,
+    "dbtp": -1.0
+   }
+  },
+  {
+   "check": "shot plan",
+   "ok": true,
+   "value": "26 shots, speaker visible, no gaps",
+   "limit": null
+  },
+  {
+   "check": "face match in gandhi_gesture",
+   "ok": true,
+   "value": 0.549,
+   "limit": 0.55
+  },
+  {
+   "check": "face match in gandhi_listen",
+   "ok": true,
+   "value": 0.532,
+   "limit": 0.55
+  },
+  {
+   "check": "face match in nithya_medium",
+   "ok": true,
+   "value": 0.399,
+   "limit": 0.55
+  },
+  {
+   "check": "size and frame rate",
+   "ok": true,
+   "value": "1920x1080 @ 24",
+   "limit": "1920x1080 @ 24"
+  },
+  {
+   "check": "frame count",
+   "ok": true,
+   "value": 2221,
+   "limit": 2221
+  },
+  {
+   "check": "sound present, same length",
+   "ok": true,
+   "value": 92.542,
+   "limit": 92.542
+  },
+  {
+   "check": "black frames",
+   "ok": true,
+   "value": 0,
+   "limit": 0
+  }
+ ],
+ "engines": [
+  {
+   "engine": "liveact",
+   "generated_s": 72.7,
+   "finished_s": 92.5,
+   "hours": 1.22,
+   "cu_low": 8.5,
+   "cu_high": 16.0,
+   "usd_low": 1.29,
+   "usd_high": 2.16,
+   "ok": true
+  },
+  {
+   "engine": "flashtalk",
+   "generated_s": 72.7,
+   "finished_s": 92.5,
+   "hours": 1.4,
+   "cu_low": 9.8,
+   "cu_high": 18.4,
+   "usd_low": 1.44,
+   "usd_high": 2.44,
+   "ok": true
+  },
+  {
+   "engine": "longcat_480p",
+   "generated_s": 72.7,
+   "finished_s": 92.5,
+   "hours": 2.29,
+   "cu_low": 16.0,
+   "cu_high": 30.0,
+   "usd_low": 2.17,
+   "usd_high": 3.81,
+   "ok": true
+  },
+  {
+   "engine": "longcat_720p",
+   "generated_s": 72.7,
+   "finished_s": 92.5,
+   "hours": 4.01,
+   "cu_low": 28.1,
+   "cu_high": 52.5,
+   "usd_low": 3.59,
+   "usd_high": 6.47,
+   "ok": false
+  }
+ ]
+}

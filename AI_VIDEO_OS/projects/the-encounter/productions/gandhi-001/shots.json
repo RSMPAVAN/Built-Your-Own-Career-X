@@ -1,0 +1,262 @@
+[
+ {
+  "id": "s001",
+  "kind": "opening",
+  "speaker": null,
+  "on_screen": null,
+  "line": null,
+  "asset": "plate_two_chairs",
+  "f0": 0,
+  "f1": 53
+ },
+ {
+  "id": "s002",
+  "kind": "talk",
+  "speaker": "anchor",
+  "on_screen": "anchor",
+  "line": "c01",
+  "asset": "nithya_medium",
+  "f0": 53,
+  "f1": 112
+ },
+ {
+  "id": "s003",
+  "kind": "reaction",
+  "speaker": "anchor",
+  "on_screen": "guest",
+  "line": "c01",
+  "asset": "gandhi_listen",
+  "f0": 112,
+  "f1": 206
+ },
+ {
+  "id": "s004",
+  "kind": "talk",
+  "speaker": "anchor",
+  "on_screen": "anchor",
+  "line": "c01",
+  "asset": "nithya_medium",
+  "f0": 206,
+  "f1": 260
+ },
+ {
+  "id": "s005",
+  "kind": "talk",
+  "speaker": "guest",
+  "on_screen": "guest",
+  "line": "c02",
+  "asset": "gandhi_listen",
+  "f0": 260,
+  "f1": 319
+ },
+ {
+  "id": "s006",
+  "kind": "broll",
+  "speaker": "guest",
+  "on_screen": null,
+  "line": "c02",
+  "asset": null,
+  "f0": 319,
+  "f1": 421
+ },
+ {
+  "id": "s007",
+  "kind": "talk",
+  "speaker": "guest",
+  "on_screen": "guest",
+  "line": "c02",
+  "asset": "gandhi_gesture",
+  "f0": 421,
+  "f1": 516
+ },
+ {
+  "id": "s008",
+  "kind": "reaction",
+  "speaker": "guest",
+  "on_screen": "anchor",
+  "line": "c02",
+  "asset": "nithya_medium",
+  "f0": 516,
+  "f1": 606
+ },
+ {
+  "id": "s009",
+  "kind": "talk",
+  "speaker": "guest",
+  "on_screen": "guest",
+  "line": "c02",
+  "asset": "gandhi_listen",
+  "f0": 606,
+  "f1": 682
+ },
+ {
+  "id": "s010",
+  "kind": "talk",
+  "speaker": "anchor",
+  "on_screen": "anchor",
+  "line": "c03",
+  "asset": "nithya_medium",
+  "f0": 682,
+  "f1": 804
+ },
+ {
+  "id": "s011",
+  "kind": "talk",
+  "speaker": "guest",
+  "on_screen": "guest",
+  "line": "c04",
+  "asset": "gandhi_gesture",
+  "f0": 804,
+  "f1": 900
+ },
+ {
+  "id": "s012",
+  "kind": "broll",
+  "speaker": "guest",
+  "on_screen": null,
+  "line": "c04",
+  "asset": null,
+  "f0": 900,
+  "f1": 1001
+ },
+ {
+  "id": "s013",
+  "kind": "talk",
+  "speaker": "guest",
+  "on_screen": "guest",
+  "line": "c04",
+  "asset": "gandhi_listen",
+  "f0": 1001,
+  "f1": 1093
+ },
+ {
+  "id": "s014",
+  "kind": "broll",
+  "speaker": "guest",
+  "on_screen": null,
+  "line": "c04",
+  "asset": null,
+  "f0": 1093,
+  "f1": 1205
+ },
+ {
+  "id": "s015",
+  "kind": "talk",
+  "speaker": "guest",
+  "on_screen": "guest",
+  "line": "c04",
+  "asset": "gandhi_gesture",
+  "f0": 1205,
+  "f1": 1272
+ },
+ {
+  "id": "s016",
+  "kind": "talk",
+  "speaker": "anchor",
+  "on_screen": "anchor",
+  "line": "c05",
+  "asset": "nithya_medium",
+  "f0": 1272,
+  "f1": 1390
+ },
+ {
+  "id": "s017",
+  "kind": "talk",
+  "speaker": "guest",
+  "on_screen": "guest",
+  "line": "c06",
+  "asset": "gandhi_listen",
+  "f0": 1390,
+  "f1": 1465
+ },
+ {
+  "id": "s018",
+  "kind": "reaction",
+  "speaker": "guest",
+  "on_screen": "anchor",
+  "line": "c06",
+  "asset": "nithya_medium",
+  "f0": 1465,
+  "f1": 1557
+ },
+ {
+  "id": "s019",
+  "kind": "talk",
+  "speaker": "guest",
+  "on_screen": "guest",
+  "line": "c06",
+  "asset": "gandhi_gesture",
+  "f0": 1557,
+  "f1": 1605
+ },
+ {
+  "id": "s020",
+  "kind": "talk",
+  "speaker": "anchor",
+  "on_screen": "anchor",
+  "line": "c07",
+  "asset": "nithya_medium",
+  "f0": 1605,
+  "f1": 1699
+ },
+ {
+  "id": "s021",
+  "kind": "talk",
+  "speaker": "guest",
+  "on_screen": "guest",
+  "line": "c08",
+  "asset": "gandhi_listen",
+  "f0": 1699,
+  "f1": 1817
+ },
+ {
+  "id": "s022",
+  "kind": "broll",
+  "speaker": "guest",
+  "on_screen": null,
+  "line": "c08",
+  "asset": null,
+  "f0": 1817,
+  "f1": 1925
+ },
+ {
+  "id": "s023",
+  "kind": "talk",
+  "speaker": "guest",
+  "on_screen": "guest",
+  "line": "c08",
+  "asset": "gandhi_gesture",
+  "f0": 1925,
+  "f1": 2003
+ },
+ {
+  "id": "s024",
+  "kind": "reaction",
+  "speaker": "guest",
+  "on_screen": "anchor",
+  "line": "c08",
+  "asset": "nithya_medium",
+  "f0": 2003,
+  "f1": 2077
+ },
+ {
+  "id": "s025",
+  "kind": "talk",
+  "speaker": "guest",
+  "on_screen": "guest",
+  "line": "c08",
+  "asset": "gandhi_listen",
+  "f0": 2077,
+  "f1": 2159
+ },
+ {
+  "id": "s026",
+  "kind": "talk",
+  "speaker": "anchor",
+  "on_screen": "anchor",
+  "line": "c09",
+  "asset": "nithya_medium",
+  "f0": 2159,
+  "f1": 2221
+ }
+]

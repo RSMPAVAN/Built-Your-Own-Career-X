@@ -1,0 +1,9 @@
+[project]
+name = "navura-studio-os"
+version = "0.1.0"
+requires-python = ">=3.11"
+dependencies = ["typer", "numpy", "scipy", "opencv-python", "pillow", "scenedetect", "face_recognition"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]

@@ -1,0 +1,283 @@
+{
+ "base": "../encounter",
+ "assets": [
+  {
+   "id": "plate_guest_medium",
+   "role": "plate",
+   "src": "assets/locked/studio/Cinematic Podcast Studio at Dusk-2.png",
+   "dst": "sets/dusk_bridge/plates/guest_medium.png",
+   "window": [
+    0,
+    0,
+    705,
+    660
+   ]
+  },
+  {
+   "id": "plate_guest_close",
+   "role": "plate",
+   "src": "assets/locked/studio/Hyderabad Bridge Podcast Studio-1.png",
+   "dst": "sets/dusk_bridge/plates/guest_close.png"
+  },
+  {
+   "id": "plate_guest_close_b",
+   "role": "plate",
+   "src": "assets/locked/studio/Cinematic Anchor Chair by the River.png",
+   "dst": "sets/dusk_bridge/plates/guest_close_b.png"
+  },
+  {
+   "id": "plate_anchor_medium",
+   "role": "plate",
+   "src": "assets/locked/studio/Cinematic Studio Chair by Sunset Bridge.png",
+   "dst": "sets/dusk_bridge/plates/anchor_medium.png",
+   "window": [
+    1240,
+    0,
+    1920,
+    690
+   ]
+  },
+  {
+   "id": "plate_over_anchor",
+   "role": "plate",
+   "src": "assets/locked/studio/Sunset Newsroom Guest Chair.png",
+   "dst": "sets/dusk_bridge/plates/over_anchor.png",
+   "note": "plant and shelf are not in the other angles"
+  },
+  {
+   "id": "plate_over_guest",
+   "role": "plate",
+   "src": "assets/locked/studio/Dawn Over the Empty Guest Chair.png",
+   "dst": "sets/dusk_bridge/plates/over_guest.png",
+   "note": "later light and a second tower: do not cut next to the others"
+  },
+  {
+   "id": "plate_two_chairs",
+   "role": "plate",
+   "src": "assets/locked/studio/Sunset City Bridge Studio Chairs.png",
+   "dst": "sets/dusk_bridge/plates/two_chairs.png",
+   "window": [
+    600,
+    0,
+    1320,
+    600
+   ]
+  },
+  {
+   "id": "plate_overhead",
+   "role": "plate",
+   "src": "assets/locked/studio/Modern Podcast Studio with City Lights.png",
+   "dst": "sets/dusk_bridge/plates/overhead.png",
+   "note": "night light, plant and shelf: do not cut next to the others"
+  },
+  {
+   "id": "plate_to_camera",
+   "role": "plate",
+   "src": "assets/locked/studio/Symmetrical Guest Seat Studio View-2.png",
+   "dst": "sets/dusk_bridge/plates/to_camera.png"
+  },
+  {
+   "id": "nithya_w01",
+   "role": "face_ref",
+   "src": "assets/locked/anchor/w01.png",
+   "dst": "cast/nithya/refs/w01.png",
+   "who": "anchor"
+  },
+  {
+   "id": "nithya_w02",
+   "role": "face_ref",
+   "src": "assets/locked/anchor/w02.png",
+   "dst": "cast/nithya/refs/w02.png",
+   "who": "anchor"
+  },
+  {
+   "id": "nithya_w03",
+   "role": "face_ref",
+   "src": "assets/locked/anchor/w03.png",
+   "dst": "cast/nithya/refs/w03.png",
+   "who": "anchor"
+  },
+  {
+   "id": "nithya_w04",
+   "role": "face_ref",
+   "src": "assets/locked/anchor/w04.png",
+   "dst": "cast/nithya/refs/w04.png",
+   "who": "anchor"
+  },
+  {
+   "id": "nithya_w05",
+   "role": "face_ref",
+   "src": "assets/locked/anchor/w05.png",
+   "dst": "cast/nithya/refs/w05.png",
+   "who": "anchor"
+  },
+  {
+   "id": "nithya_w07",
+   "role": "face_ref",
+   "src": "assets/locked/anchor/w07.png",
+   "dst": "cast/nithya/refs/w07.png",
+   "who": "anchor"
+  },
+  {
+   "id": "nithya_w08",
+   "role": "face_ref",
+   "src": "assets/locked/anchor/w08.png",
+   "dst": "cast/nithya/refs/w08.png",
+   "who": "anchor"
+  },
+  {
+   "id": "nithya_w09",
+   "role": "face_ref",
+   "src": "assets/locked/anchor/w09.png",
+   "dst": "cast/nithya/refs/w09.png",
+   "who": "anchor"
+  },
+  {
+   "id": "logo_full",
+   "role": "logo",
+   "src": "assets/locked/brand/logo_full.png",
+   "dst": "brand/logo_full.png"
+  },
+  {
+   "id": "logo_mark",
+   "role": "logo",
+   "src": "assets/locked/brand/logo_mark.png",
+   "dst": "brand/logo_mark.png"
+  },
+  {
+   "id": "nithya_medium",
+   "role": "frame",
+   "src": "data/review/gandhi_video_v3/frames/anchor_blazer_ltn.png",
+   "dst": "cast/nithya/frames/medium.png",
+   "who": "anchor",
+   "window": [
+    1240,
+    0,
+    1920,
+    690
+   ],
+   "local_only": true
+  },
+  {
+   "id": "gandhi_listen",
+   "role": "frame",
+   "src": "data/review/gandhi_video_v3/frames/gandhi_medium_listen.png",
+   "dst": "cast/gandhi/frames/medium_rest.png",
+   "who": "guest",
+   "window": [
+    0,
+    0,
+    705,
+    660
+   ],
+   "local_only": true
+  },
+  {
+   "id": "gandhi_gesture",
+   "role": "frame",
+   "src": "data/review/gandhi_video_v3/frames/gandhi_medium_gesture.png",
+   "dst": "cast/gandhi/frames/medium_gesture.png",
+   "who": "guest",
+   "window": [
+    0,
+    0,
+    540,
+    660
+   ],
+   "local_only": true
+  },
+  {
+   "id": "gandhi_ref_a",
+   "role": "face_ref",
+   "src": "data/review/gandhi_video/refs/gandhi_studio_1931_a.jpg",
+   "dst": "cast/gandhi/refs/studio_1931_a.jpg",
+   "who": "guest",
+   "local_only": true
+  },
+  {
+   "id": "gandhi_ref_b",
+   "role": "face_ref",
+   "src": "data/review/gandhi_video/refs/gandhi_studio_1931_b.jpg",
+   "dst": "cast/gandhi/refs/studio_1931_b.jpg",
+   "who": "guest",
+   "local_only": true
+  },
+  {
+   "id": "gandhi_timbre",
+   "role": "voice_ref",
+   "src": "gpu_jobs/gandhi-conv-voice-v2/in/c02__timbre_ref.wav",
+   "dst": "cast/gandhi/refs/timbre_ref.wav",
+   "who": "guest",
+   "local_only": true
+  },
+  {
+   "id": "line_c01",
+   "role": "line",
+   "src": "data/review/gandhi_conv_v3/lines/c01_nithya.wav",
+   "dst": "productions/gandhi-001/render/lines/c01.wav",
+   "local_only": true
+  },
+  {
+   "id": "line_c02",
+   "role": "line",
+   "src": "data/review/gandhi_conv_v3/lines/c02_paced.wav",
+   "dst": "productions/gandhi-001/render/lines/c02.wav",
+   "local_only": true
+  },
+  {
+   "id": "line_c03",
+   "role": "line",
+   "src": "data/review/gandhi_conv_v3/lines/c03_nithya.wav",
+   "dst": "productions/gandhi-001/render/lines/c03.wav",
+   "local_only": true
+  },
+  {
+   "id": "line_c04",
+   "role": "line",
+   "src": "data/review/gandhi_conv_v3/lines/c04_paced.wav",
+   "dst": "productions/gandhi-001/render/lines/c04.wav",
+   "local_only": true
+  },
+  {
+   "id": "line_c05",
+   "role": "line",
+   "src": "data/review/gandhi_conv_v3/lines/c05_nithya.wav",
+   "dst": "productions/gandhi-001/render/lines/c05.wav",
+   "local_only": true
+  },
+  {
+   "id": "line_c06",
+   "role": "line",
+   "src": "data/review/gandhi_conv_v3/lines/c06_paced.wav",
+   "dst": "productions/gandhi-001/render/lines/c06.wav",
+   "local_only": true
+  },
+  {
+   "id": "line_c07",
+   "role": "line",
+   "src": "data/review/gandhi_conv_v3/lines/c07_nithya.wav",
+   "dst": "productions/gandhi-001/render/lines/c07.wav",
+   "local_only": true
+  },
+  {
+   "id": "line_c08",
+   "role": "line",
+   "src": "data/review/gandhi_conv_v3/lines/c08_paced.wav",
+   "dst": "productions/gandhi-001/render/lines/c08.wav",
+   "local_only": true
+  },
+  {
+   "id": "line_c09",
+   "role": "line",
+   "src": "data/review/gandhi_conv_v3/lines/c09_nithya.wav",
+   "dst": "productions/gandhi-001/render/lines/c09.wav",
+   "local_only": true
+  }
+ ],
+ "sheets": [
+  {
+   "src": "assets/locked/studio/Cinematic Podcast Studio Camera Angles-3.png",
+   "dst": "sets/dusk_bridge/sheet_guides"
+  }
+ ]
+}

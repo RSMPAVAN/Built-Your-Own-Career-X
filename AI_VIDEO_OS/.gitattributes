@@ -1,0 +1,2 @@
+projects/**/*.png filter=lfs diff=lfs merge=lfs -text
+projects/**/*.jpg filter=lfs diff=lfs merge=lfs -text

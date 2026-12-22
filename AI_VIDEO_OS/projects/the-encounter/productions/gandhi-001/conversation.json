@@ -1,0 +1,99 @@
+{
+ "title": "Gandhi validation scene",
+ "guest_living": false,
+ "lines": [
+  {
+   "id": "c01",
+   "speaker": "anchor",
+   "asset": "line_c01",
+   "text": "Gandhiji, thank you for sitting with me. In 1931 you sailed to London for the Round Table Conference. What did you hope to bring back?"
+  },
+  {
+   "id": "c02",
+   "speaker": "guest",
+   "asset": "line_c02",
+   "text": "I carried very little with me. A few clothes... my spinning wheel... and much hope. I went to tell England, in all humility, that India seeks nothing that is not already her own."
+  },
+  {
+   "id": "c03",
+   "speaker": "anchor",
+   "asset": "line_c03",
+   "text": "And yet you didn't stay in a hotel. You stayed in the East End, at Kingsley Hall."
+  },
+  {
+   "id": "c04",
+   "speaker": "guest",
+   "asset": "line_c04",
+   "text": "The poor of London are my people also. So I lived amongst them. Every morning I walked in those streets, and the children walked with me. I confess, I learnt more from them than from the conference."
+  },
+  {
+   "id": "c05",
+   "speaker": "anchor",
+   "asset": "line_c05",
+   "text": "Today, almost a hundred years later, your face is on every Indian banknote."
+  },
+  {
+   "id": "c06",
+   "speaker": "guest",
+   "asset": "line_c06",
+   "text": "On money? Hmm... Then I do hope people will also remember that I kept very little of it.",
+   "gap_before": -0.1
+  },
+  {
+   "id": "c07",
+   "speaker": "anchor",
+   "asset": "line_c07",
+   "text": "What would you say to a young person listening tonight?"
+  },
+  {
+   "id": "c08",
+   "speaker": "guest",
+   "asset": "line_c08",
+   "text": "Begin with yourself. Be truthful in small things, in your daily affairs. The larger things will follow. I have no other method. I have only tried it in my own life... and I have often failed."
+  },
+  {
+   "id": "c09",
+   "speaker": "anchor",
+   "asset": "line_c09",
+   "text": "Thank you, Gandhiji."
+  }
+ ],
+ "cast": {
+  "opening": "plate_two_chairs",
+  "anchor": {
+   "talk": [
+    "nithya_medium"
+   ],
+   "listen": [
+    "nithya_medium"
+   ]
+  },
+  "guest": {
+   "talk": [
+    "gandhi_listen",
+    "gandhi_gesture"
+   ],
+   "listen": [
+    "gandhi_listen"
+   ]
+  }
+ },
+ "face_refs": {
+  "anchor": [
+   "nithya_w01",
+   "nithya_w03",
+   "nithya_w09"
+  ],
+  "guest": [
+   "gandhi_ref_a",
+   "gandhi_ref_b"
+  ]
+ },
+ "broll": {
+  "c01": "Voyage to London, 1931",
+  "c02": "Spinning wheel and a few clothes",
+  "c04": "East End of London, 1931",
+  "c06": "Indian banknote",
+  "c08": "Everyday life, quiet detail"
+ }
+}
