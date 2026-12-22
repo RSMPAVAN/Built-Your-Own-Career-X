@@ -1,0 +1,152 @@
+{
+  "guest_name": {
+    "value": "A. P. J. Abdul Kalam",
+    "source": "user",
+    "note": "TEST episode (stub stages)"
+  },
+  "guest_type": {
+    "value": "human",
+    "source": "auto",
+    "note": ""
+  },
+  "occasion": {
+    "value": "Teachers Day test run",
+    "source": "user",
+    "note": ""
+  },
+  "air_date": {
+    "value": null,
+    "source": "auto",
+    "note": ""
+  },
+  "audio_language": {
+    "value": "en",
+    "source": "auto",
+    "note": ""
+  },
+  "extra_audio_tracks": {
+    "value": [],
+    "source": "auto",
+    "note": ""
+  },
+  "duration_min": {
+    "value": 10,
+    "source": "auto",
+    "note": ""
+  },
+  "target_audience": {
+    "value": null,
+    "source": "auto",
+    "note": ""
+  },
+  "platforms": {
+    "value": null,
+    "source": "auto",
+    "note": ""
+  },
+  "context": {
+    "value": null,
+    "source": "auto",
+    "note": ""
+  },
+  "key_message": {
+    "value": null,
+    "source": "auto",
+    "note": ""
+  },
+  "must_include": {
+    "value": [],
+    "source": "auto",
+    "note": ""
+  },
+  "must_avoid": {
+    "value": [],
+    "source": "auto",
+    "note": ""
+  },
+  "facts_to_use": {
+    "value": [],
+    "source": "auto",
+    "note": ""
+  },
+  "tone": {
+    "value": null,
+    "source": "auto",
+    "note": ""
+  },
+  "cold_open_line": {
+    "value": null,
+    "source": "auto",
+    "note": ""
+  },
+  "client_name": {
+    "value": null,
+    "source": "auto",
+    "note": ""
+  },
+  "business_goal": {
+    "value": null,
+    "source": "auto",
+    "note": ""
+  },
+  "cta_line": {
+    "value": null,
+    "source": "auto",
+    "note": ""
+  },
+  "cta_link": {
+    "value": null,
+    "source": "auto",
+    "note": ""
+  },
+  "product_mentions_max": {
+    "value": 3,
+    "source": "auto",
+    "note": ""
+  },
+  "guest_appearance_notes": {
+    "value": null,
+    "source": "auto",
+    "note": ""
+  },
+  "guest_voice_notes": {
+    "value": null,
+    "source": "auto",
+    "note": ""
+  },
+  "lighting_mood": {
+    "value": null,
+    "source": "auto",
+    "note": ""
+  },
+  "props": {
+    "value": null,
+    "source": "auto",
+    "note": ""
+  },
+  "music_mood": {
+    "value": null,
+    "source": "auto",
+    "note": ""
+  },
+  "uploads": {
+    "value": [],
+    "source": "auto",
+    "note": ""
+  },
+  "num_shorts": {
+    "value": 8,
+    "source": "auto",
+    "note": ""
+  },
+  "thumbnail_text": {
+    "value": null,
+    "source": "auto",
+    "note": ""
+  },
+  "deadline": {
+    "value": null,
+    "source": "auto",
+    "note": ""
+  }
+}

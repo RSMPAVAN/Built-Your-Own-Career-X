@@ -1,0 +1,16 @@
+[
+  {
+    "option_id": "A",
+    "summary": "G1 Brief: approve as produced",
+    "artifact_paths": [
+      "episodes/20261212-a-p-j-abdul-kalam/brief.json"
+    ]
+  },
+  {
+    "option_id": "B",
+    "summary": "G1 Brief: the alternative variant",
+    "artifact_paths": [
+      "episodes/20261212-a-p-j-abdul-kalam/brief.json"
+    ]
+  }
+]
