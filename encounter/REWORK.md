@@ -180,3 +180,16 @@ baseline would swap hard and stall everything else (the web app, Claude workers,
    For paying clients the control room moves to a small cloud VM (a few $ a month); the code does not
    change because every job already goes through the job contract.
 4. **Disk**: 333 GB free; ~2–5 GB per finished episode (clips + proxies) → clean-up after release.
+
+## 8. Cloud for the control room (checked 2026-12-23)
+
+| Option | What you get | Cost | Fit |
+|---|---|---|---|
+| Mac (today) | 10 cores, 16 GB, VideoToolbox | $0 | Fine after §7; must stay on and online |
+| **Oracle Cloud Always Free** (Hyderabad/Mumbai regions) | Ampere A1 **2 OCPU / 12 GB** (halved in mid-2026), 200 GB disk, 24/7 | $0 | Runs FastAPI + scheduler + SQLite + Claude workers + final assembly (x264 on 2 cores: ~25 min per 15 min episode, nobody waits on it). Risks: "out of capacity" when creating the VM; idle free-only VMs can be reclaimed |
+| Modal CPU functions | per-second CPU, from the same $30/month | ~$0.05 per episode of per-frame CPU work | Good for bursts; not a home for the SQLite state |
+| Small paid VM (e.g. Hetzner CAX21 4 vCPU / 8 GB) | 24/7 | ~€10.5–12.7/month (2026 rises; often "not available") | Later, for paying clients |
+| Google Cloud e2-micro (always free) | 1 GB RAM | $0 | Too small |
+
+Plan: Mac now → Oracle Always Free when episodes must run while the Mac is off → paid VM when clients pay.
+The code stays the same: the control room only orchestrates; per-frame work is in render jobs (§7.3).
