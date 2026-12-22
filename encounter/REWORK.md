@@ -206,3 +206,30 @@ The code stays the same: the control room only orchestrates; per-frame work is i
 
 Verdict: Google Cloud is a **credit source** (frames via Gemini API now, bake-off on trial credit),
 not the main GPU or control-room provider.
+
+## 9. Modal vs RunPod vs Vast.ai (prices checked 2026-12-23)
+
+| | **Modal** (serverless) | **RunPod** (pods) | **Vast.ai** (marketplace) |
+|---|---|---|---|
+| H100 80 GB | $4.29/h GPU **+ CPU/RAM billed separately** (8 cores + 64 GB ≈ +$0.89/h) → **≈ $5.2/h** | SXM $4.39/h, PCIe $2.89/h (CPU/RAM included); serverless $5.89/h | on-demand from $1.73 (median $3.54); **interruptible ≈ $1.3–1.9/h** |
+| A100 80 GB | $2.69/h + CPU/RAM | PCIe $2.09, SXM $2.19; serverless $2.99 | varies by host |
+| 96 GB card | — | RTX PRO 6000 $2.69/h | varies by host |
+| Model storage (~80 GB per engine) | **free** (1 TiB free, then $0.09/GiB-mo) | network volume $0.09/GB-mo (≈ $7–16/mo) or re-download each pod (~$1–2 of GPU time) | per host ~$0.12–1.00/GB-mo (median $0.27), billed while the instance exists even if stopped → re-download per run instead |
+| Data transfer | 1 TiB/mo free, then $0.04/GiB | not charged | ~$0.013/GB median (≈ $1 per 80 GB weight download) |
+| Starts and stops | per job, automatic, billed per second | we start/stop pods (our code); billed while on | we start/stop instances; billed per second while on |
+| Free allowance | **$30/month** | none | none |
+| Reliability (our experience / known) | high; max 10 GPUs at once on the free plan | medium: stock waits, our hung job | varies by host; interruptible can be taken back |
+| Work to use | new code + `modal` package | already built | new code (REST API) |
+
+Cost of the video for one 15 min episode (GPU hours: LongCat now ≈ 15, LongCat tuned ≈ 7 (est.), faster engine ≈ 1.6 (est.); + storage/download):
+
+| Engine | Modal | RunPod H100 PCIe | Vast interruptible |
+|---|---|---|---|
+| LongCat now | ~$78 | ~$45 | ~$25 |
+| LongCat tuned | ~$37 | ~$22 | **~$12** |
+| Faster engine | ~$8 (≈ free inside $30/mo) | ~$6 | **~$4** |
+
+Verdict: **Vast.ai interruptible for production** (cheapest by 2–3×), **Modal for tests** (free $30/month,
+no setup), **RunPod H100 PCIe as the fallback** (already built; drop the paid network volume).
+Correction to earlier notes: RunPod network volume is $0.09/GB-month (not $0.07), and Modal is not cheaper
+per hour than RunPod once CPU/RAM are added; its advantages are the free $30, free storage and auto stop.
