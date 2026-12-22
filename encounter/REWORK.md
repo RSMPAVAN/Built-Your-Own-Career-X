@@ -122,3 +122,53 @@ owner chooses which one moves (or the price per episode for clients covers ~$12�
 
 Sources for the published figures: LongCat-Video README (FA3, `--use_fp8`, compile), SoulX-FlashTalk
 README (32 fps on 8×H800, Apache-2.0), SoulX-LiveAct README (20 fps on 2×H100, 720×416/512×512).
+
+## 7. Mac capacity with many processes (measured 2026-12-23, Apple M5, 10 cores, 16 GB)
+
+The application will run many episodes (and later other verticals) at once (§23), so the Mac is
+sized for all of them together, not for one video.
+
+### 7.1 Baseline now (nothing of ours running)
+
+- RAM: Chrome 7.8 GB, VS Code 0.45 GB, Claude Code 0.3 GB; **7.7 GB of swap already in use**, 706k page-outs.
+- Our own always-on services (FastAPI + scheduler + graph, 2 Claude workers, Sheets mirror): ~1.5–2 GB (estimate).
+
+### 7.2 Per-frame work measured on this Mac
+
+| Step | Measured | For one 15 min episode |
+|---|---|---|
+| Camera look (lens + grade), numpy | 0.13 s/frame, 1.8 GB peak | ~49 min, 1 core |
+| Face check (face_recognition, 960×540) | 0.41 s/sample | ~12 min at one sample per 0.5 s |
+| H.264 encode, x264 medium CRF 18 | 18 s clip: 6.4 s wall, 57.7 CPU-s, 0.8 GB | ~5.4 min, **all 10 cores busy** |
+| H.264 encode, VideoToolbox (media engine) | 18 s clip: 1.9 s wall, 4.6 CPU-s, 0.2 GB | ~1.6 min, ~12× less CPU |
+
+Today one 15-min episode = ~65 min of Mac work, and ~2 GB peak. Two or three at once on top of the
+baseline would swap hard and stall everything else (the web app, Claude workers, the scheduler).
+
+### 7.3 Rule: the Mac is the control room, not the factory
+
+- **All per-frame work moves into the render job.** A rented GPU machine has 8–16 CPU cores and
+  50–100 GB RAM sitting idle while the GPU renders. The look, face/speaker QA and the encode of shot N
+  run there on those CPUs while the GPU makes shot N+1: no extra rental time, ~$0 extra.
+  The Mac receives finished, graded, QA-checked clips plus their QA JSON.
+- **Heavy local models leave the Mac too.** F5-TTS, Seed-VC and Demucs (the `SLOTS_MAC_HEAVY` pool,
+  2–4 GB each on MPS) become CPU/GPU job kinds in the same job contract (§23.4 already allows this).
+- **What stays on the Mac:** orchestration, the web app, Claude workers, the animatic (stills + audio,
+  VideoToolbox), final assembly (concat with stream copy + audio mix), 540p proxies (VideoToolbox).
+- **Encode on the Mac always uses VideoToolbox**; x264 runs only inside render jobs.
+
+### 7.4 Result per 15 min episode
+
+| | Today | After the rework |
+|---|---|---|
+| Mac work | ~65 min, peaks of 10 cores / 2 GB | ~3–4 min, 1–2 cores, < 1 GB |
+| Parallel episodes the Mac can host | 1 (and the Mac is hard to use meanwhile) | 10+ (limits are the owner's gates and the Claude plan, not the Mac) |
+
+### 7.5 Limits that remain (not CPU or RAM)
+
+1. **The owner** reviews every gate: one inbox for all episodes (§23.3).
+2. **Claude Pro usage**: 2 workers (§23.1).
+3. **The Mac must stay on and online**: lid open/power, keep-awake (done for GPU jobs), home internet.
+   For paying clients the control room moves to a small cloud VM (a few $ a month); the code does not
+   change because every job already goes through the job contract.
+4. **Disk**: 333 GB free; ~2–5 GB per finished episode (clips + proxies) → clean-up after release.
