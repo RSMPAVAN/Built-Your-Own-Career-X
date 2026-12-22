@@ -130,8 +130,10 @@ sized for all of them together, not for one video.
 
 ### 7.1 Baseline now (nothing of ours running)
 
+Recheck 00:44: after closing tabs, Chrome 5.3 GB, swap 4.2 GB, 58% free (was 7.8 GB / 7.7 GB / 47%).
+
 - RAM: Chrome 7.8 GB, VS Code 0.45 GB, Claude Code 0.3 GB; **7.7 GB of swap already in use**, 706k page-outs.
-- Our own always-on services (FastAPI + scheduler + graph, 2 Claude workers, Sheets mirror): ~1.5–2 GB (estimate).
+- Our own always-on services (FastAPI + scheduler + graph, 2 Claude workers, Sheets mirror): ~1.5–2 GB (estimate, not measured yet).
 
 ### 7.2 Per-frame work measured on this Mac
 
@@ -154,8 +156,14 @@ baseline would swap hard and stall everything else (the web app, Claude workers,
 - **Heavy local models leave the Mac too.** F5-TTS, Seed-VC and Demucs (the `SLOTS_MAC_HEAVY` pool,
   2–4 GB each on MPS) become CPU/GPU job kinds in the same job contract (§23.4 already allows this).
 - **What stays on the Mac:** orchestration, the web app, Claude workers, the animatic (stills + audio,
-  VideoToolbox), final assembly (concat with stream copy + audio mix), 540p proxies (VideoToolbox).
-- **Encode on the Mac always uses VideoToolbox**; x264 runs only inside render jobs.
+  VideoToolbox), final assembly (frame-exact cuts and J/L cuts need a re-encode, not stream copy:
+  ~1.6 min per 15 min on VideoToolbox) + audio mix, 540p proxies (VideoToolbox).
+- **Encode on the Mac always uses VideoToolbox**; x264 runs only inside render jobs. Checked for quality
+  against the source (18 s clip, SSIM): x264 CRF 18 0.9802, VideoToolbox H.264 12 Mbps 0.9806,
+  VideoToolbox HEVC 20 Mbps 0.9842. No loss; the master uses HEVC 20 Mbps.
+- **Rented machines must have spare CPU and RAM:** pick offers with ≥ 8 CPU cores and ≥ 64 GB RAM
+  (Vast.ai hosts vary). The CPU work hides behind the GPU only while GPU time ≥ CPU time: with the fastest
+  engine (~36 GPU-min per 15 min) the ~66 core-min of CPU work takes ~8 min on 8 cores, so it fits.
 
 ### 7.4 Result per 15 min episode
 
