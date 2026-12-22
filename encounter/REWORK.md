@@ -233,3 +233,26 @@ Verdict: **Vast.ai interruptible for production** (cheapest by 2–3×), **Modal
 no setup), **RunPod H100 PCIe as the fallback** (already built; drop the paid network volume).
 Correction to earlier notes: RunPod network volume is $0.09/GB-month (not $0.07), and Modal is not cheaper
 per hour than RunPod once CPU/RAM are added; its advantages are the free $30, free storage and auto stop.
+
+## 10. Colab Pro and Antigravity (owner has Colab Pro; checked 2026-12-23)
+
+- **Official Colab CLI** (googlecolab/google-colab-cli, Apache-2.0, June 2026, macOS/Linux):
+  `colab run --gpu A100 --high-mem job.py` provisions a GPU, runs the script and releases the VM
+  (also on error). `--timeout` is an idle limit; `colab usage` shows compute units. This makes Colab
+  a scriptable GPU provider for our bridge, no browser tab and no notebook clicking.
+- **Colab Pro** ($9.99, 100 units/month, units last 90 days): T4, L4, A100 (40 **or** 80 GB, not
+  guaranteed); no H100 / G4 (Pro+ only since Aug 2026). Measured by users: A100 40 GB ≈ 5.3 units/h
+  (≈ $0.53/h); A100 80 GB higher (≈ 7 units/h, unverified). Extra units $9.99 per 100.
+- No storage between runs: weights are downloaded each run (Hugging Face → Colab is fast; minutes).
+- A100 has no FP8 / FlashAttention 3, so LongCat's Hopper speed-ups do not apply there; A100 ≈ 2× slower than H100.
+
+| Video for a 15 min episode | Colab Pro A100 (est.) | Vast H100 interruptible |
+|---|---|---|
+| LongCat (A100: ~23–30 h) | ~$16–21 in units | ~$12 (tuned) |
+| Faster engine (A100: ~3 h, ~22 units) | **$0 extra** (inside the 100 units: ~4 episodes/month) | ~$4 |
+
+**Antigravity** (Google's agent IDE; quota comes with AI Pro) does not add GPUs; its GPU access is the same
+Colab units. The Colab CLI works from our current setup, so a rebuild in Antigravity would cost weeks and
+change nothing in the bill. Keep the code; add Colab as a provider.
+
+Free GPU the owner already has each month: Colab Pro 100 units (≈ 14–19 A100 h) + Modal $30 (≈ 6 H100 h).
