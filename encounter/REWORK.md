@@ -193,3 +193,16 @@ baseline would swap hard and stall everything else (the web app, Claude workers,
 
 Plan: Mac now → Oracle Always Free when episodes must run while the Mac is off → paid VM when clients pay.
 The code stays the same: the control room only orchestrates; per-frame work is in render jobs (§7.3).
+
+### 8.1 Google Cloud (owner has Google AI Pro)
+
+| What | Detail | Use |
+|---|---|---|
+| **$10/month Google Cloud credits** in Google AI Pro (since 27 Jan 2026; grants stack month to month) | Claim: Developer Program profile + linked Cloud billing, in Google AI Studio | Gemini API image generation for frames (automates the manual Nano Banana step; public-figure guests stay manual), Cloud Run, small tests |
+| $300 trial (if this Google account never had one), 90 days | GPUs only after upgrading to a paid account, then a GPU quota request (often slow or refused for new accounts); since 16 Nov 2026 the credit no longer pays Vertex AI | Could pay the engine bake-off and 1–2 tests on A100 80 GB spot |
+| Google for Startups Cloud, Start tier | Up to $2,000, no investors needed; needs a company and a working product | Later |
+| GPU prices | H100 spot $4.25–6.59/h (asia-south1 ≈ $6.15); A100 80 GB spot ≈ $1.75–3.04/h | 2–4× Vast.ai: not the main render provider |
+| Control room | Always-free e2-micro has 1 GB RAM; a usable VM ≈ $12–25/month | Oracle Always Free is better |
+
+Verdict: Google Cloud is a **credit source** (frames via Gemini API now, bake-off on trial credit),
+not the main GPU or control-room provider.
