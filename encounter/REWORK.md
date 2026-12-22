@@ -256,3 +256,15 @@ Colab units. The Colab CLI works from our current setup, so a rebuild in Antigra
 change nothing in the bill. Keep the code; add Colab as a provider.
 
 Free GPU the owner already has each month: Colab Pro 100 units (≈ 14–19 A100 h) + Modal $30 (≈ 6 H100 h).
+
+### 10.1 Owner's Colab account (screenshot 2026-12-23)
+
+- **600 compute units available now** (expire 90 days after purchase). Prices shown: Pay As You Go
+  $11.79 / 100 units or $58.99 / 500; Pro $11.79/month (100 units); Pro+ $58.99/month (600 units,
+  priority premium GPUs, background execution up to 24 h).
+- At ≈ $0.118/unit: A100 40 GB ≈ 5.3 units/h ≈ $0.62/h; A100 80 GB ≈ 7 units/h ≈ $0.83/h (unverified).
+  Pro+ only: H100 ≈ 18 units/h ≈ $1.77/h; G4 (RTX PRO 6000 96 GB) ≈ 8.9 units/h ≈ $0.87/h.
+- 600 units ≈ 85–113 A100-hours: covers the whole stabilisation phase (bake-off ≈ 10–20 units, all
+  pipeline tests, first full episodes) with no new money.
+- Pro+ later, when: the blind test says LongCat needs H100 speed-ups (FP8/FA3 are Hopper-only), or
+  monthly episodes need more than the units on hand.
