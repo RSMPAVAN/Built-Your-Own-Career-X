@@ -122,5 +122,47 @@ def approve(gate: str, words: str = typer.Option(..., help="the owner's own word
     typer.echo(f"{gate} approved")
 
 
+@app.command()
+def bakeoff(step: str = typer.Argument(..., help="plan | run | compare"), engine: str = typer.Option(None),
+            project: str = P, production: str = D):
+    """The blind engine test. plan costs nothing; run rents a Colab GPU for one engine; compare makes A/B/C."""
+    from os_core import bakeoff as bo
+    from os_core import colab_bridge as cb
+    pr = Project(project)
+    prod = pr.production(production)
+    if engine and engine not in bo.ENGINES:
+        raise typer.BadParameter(f"one of {', '.join(bo.ENGINES)}")
+    if step == "plan":
+        total = 0.0
+        for e in [engine] if engine else bo.ENGINES:
+            job, src = bo.build(pr, prod, e)
+            sec = sum(i["frames"] for i in job["items"]) / job["fps"]
+            total += (units := cb.cu(cb.test_estimate_s(e, sec) + cb.GRACE_S))
+            size = cb.pack(job, src, src.parent / "job.tar.gz").stat().st_size / 1e6
+            typer.echo(f"{e:10s} {len(job['items'])} shots, {sec:.1f} s, up to {units:.1f} units, upload {size:.1f} MB")
+        typer.echo(f"up to {total:.1f} units (limit {cb.TEST_CU:g}); speeds are estimates until the test runs")
+    elif step == "run":
+        if not engine:
+            raise typer.BadParameter("choose one --engine")
+        job, src = bo.build(pr, prod, engine)
+        led = ledger.Ledger(ROOT / "ledger.db")
+        try:
+            res = cb.run(prod, job, src, src.parent / "clips", led)
+        except (cb.BridgeError, ledger.OverBudget) as e:
+            typer.echo(str(e))
+            raise typer.Exit(1)
+        write_json(prod / "reports" / f"bakeoff_{engine}.json", res)
+        typer.echo(json.dumps(res, indent=1))
+        if res["left"]:
+            raise typer.Exit(1)
+    elif step == "compare":
+        for letter, rows in bo.compare(pr, prod).items():
+            typer.echo(f"\n{letter}")
+            _show(rows)
+        typer.echo(f"\n{prod / 'render/bakeoff/blind'}")
+    else:
+        raise typer.BadParameter("plan, run or compare")
+
+
 if __name__ == "__main__":
     app()

@@ -9,6 +9,9 @@ The build of `docs/DESIGN.md`. Run it with `./navura` (uses the Python environme
 | `./navura extract-style a.mp4 b.mp4 c.mp4` | Measures reference videos into `viral_dna.json` and `style_sheet.md` |
 | `./navura animatic` | Stems, shot plan, checks and the $0 preview at 1080p, 24 fps |
 | `./navura budget --seconds 600` | Units and dollars for each engine |
+| `./navura bakeoff plan` | Builds the 30 s engine test and its unit estimate. Costs nothing |
+| `./navura bakeoff run --engine liveact` | Rents a Colab A100 for one engine, saves the clips, stops the VM |
+| `./navura bakeoff compare` | Blind films A, B, C. `render/bakeoff/key.json` says which is which: open it after picking |
 | `./navura approve animatic --words "..."` | Records the owner's approval; it lapses if the cut or the sound changes |
 
 Tests: `../encounter/.venv/bin/python -m pytest`
@@ -21,7 +24,7 @@ Guest pictures and all voice files stay on the owner's Mac. The repository is pu
 |---|---|
 | M1 scaffold and assets | Built. The style sheet needs three reference videos from the owner |
 | M2 stems and animatic | Built and run on the real 92 s Gandhi scene. The 10-minute version needs a 10-minute script. Kokoro/Edge drafts and ElevenLabs stitching are not built |
-| M3 Colab engine test | Not started |
+| M3 Colab engine test | Code built and tested against a stand-in for Colab; never run on a real VM. Waits for the Colab command line, sign-in and the content-rule decision. SyncNet and the video matte are not built |
 | M4, M5 | Not started |
 
 ## Where the build differs from the design, and why
@@ -38,3 +41,7 @@ Guest pictures and all voice files stay on the owner's Mac. The repository is pu
    that is resolved. The estimate counts listening shots as engine-generated.
 6. **Colab content rule.** Google's Colab FAQ prohibits "creating deepfakes". Talking runs wait for the owner's
    written decision (`approve colab_rules`).
+7. **No Google Drive on the VM.** Each finished clip is copied straight to the Mac and checked, and a second run makes
+   only what is missing. This avoids a Drive sign-in on the VM.
+8. **Engine test picture.** All engines are enlarged 2x (over the 1.5x limit) so the whole person fits, and the window
+   is still. Both are for the test only; M4 must settle them. Test units are capped at 30, counted at the highest rate.

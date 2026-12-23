@@ -6,6 +6,7 @@ Read at the start of every session; update at the end.
 - Design: `AI_VIDEO_OS/docs/DESIGN.md` (copy of the owner's PROJECT_B file). Status and deviations: `AI_VIDEO_OS/README.md`.
 - M1 (assets, cost gate, style decoder, doctor) and M2 (stems, shot plan, 24 fps $0 animatic) are built and tested; no GPU or voice spend.
 - 16:9 only and quality first (owner). Owner approval still needed: install the Colab command line, Colab sign-in, the Colab "deepfakes" rule, the animatic itself; three reference videos for the style sheet.
+- Later on 2026-12-23: owner approved the 92 s animatic. M3 code built (`os_core/colab_bridge.py`, `os_core/bakeoff.py`, `colab/`), tested only against a fake Colab. Test scene: s015-s022 (30 s), up to 28.7 of 30 units. Next: owner decides the content rule, OKs the Colab CLI (googlecolab/google-colab-cli, Python 3.12+, was removed 2026-12-12) and signs in; then `./navura bakeoff run --engine liveact`.
 - `encounter/` code is unchanged; the new OS only copies assets from it.
 
 ## Last session (2026-12-12): Phase 1 setup + M0
