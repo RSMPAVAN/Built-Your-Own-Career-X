@@ -38,3 +38,4 @@ One line per milestone or plugin commit: `<date> <hash> <message>`.
 - 17f96de feat(voice): guest speech profile from the archive recording (style card, lint, delivery, pace fit)
 - 52b27f9 feat(consent): living guests need a verified approval email
 - 3e21bb3 fix(m7): library plates, Nithya v3 voice, keep-awake, speaker-visible QA
+- e7de097 feat(os): AI_VIDEO_OS M3 code (Colab bridge, workers, blind bake-off); no GPU run yet
